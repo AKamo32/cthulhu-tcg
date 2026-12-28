@@ -9,20 +9,38 @@ with open(DATA_DIR / "set1_cards.json", "r", encoding="utf-8") as f:
 with open(DATA_DIR / "set1_starter_decks.json", "r", encoding="utf-8") as f:
     starters_data = json.load(f)
 
+all_raw_cards = []
+for c in cards_data["cards"]:
+    cc = dict(c); cc["_set_code"] = "S1"; all_raw_cards.append(cc)
+s2_cards_file = DATA_DIR / "set2_cards.json"
+if s2_cards_file.exists():
+    with open(s2_cards_file, "r", encoding="utf-8") as f:
+        s2_cards_data = json.load(f)
+    for c in s2_cards_data["cards"]:
+        cc = dict(c); cc["_set_code"] = "S2"; all_raw_cards.append(cc)
+
+all_raw_starters = list(starters_data["decks"])
+s2_starters_file = DATA_DIR / "set2_starter_decks.json"
+if s2_starters_file.exists():
+    with open(s2_starters_file, "r", encoding="utf-8") as f:
+        all_raw_starters.extend(json.load(f)["decks"])
+
 cards_compact = [{
-    "id": c["id"], "num": c["number"], "is_god": bool(c.get("is_god")),
+    "id": c["id"], "num": c["number"], "set": c["_set_code"], "is_god": bool(c.get("is_god")),
     "name": c["full_name"], "cost": c["cost"], "atk": c["atk"],
     "type": c["card_type"], "kw": c.get("keywords") or [],
     "text": c.get("text") or "", "orig": c.get("original_text") or "",
     "note": c.get("v13_note") or c.get("rebalance_note") or "",
     "flavor": c.get("flavor") or "",
-} for c in cards_data["cards"]]
+    "deck_rules": c.get("deck_rules") or {},
+    "aliases": c.get("aliases") or [],
+} for c in all_raw_cards]
 
 starters_compact = [{
     "id": d["id"], "name": d["name"], "archetype": d["archetype"],
     "desc": d["description"], "god_id": d["god_card"]["card_id"],
     "cards": [[x["card_id"], x["count"]] for x in d["cards"]],
-} for d in starters_data["decks"]]
+} for d in all_raw_starters]
 
 cards_json = json.dumps(cards_compact, ensure_ascii=False)
 starters_json = json.dumps(starters_compact, ensure_ascii=False)
@@ -412,7 +430,7 @@ html_template = r'''<!DOCTYPE html>
       <nav class="grid grid-cols-4 md:flex items-center gap-1 bg-[#0c1017] p-1 rounded-lg border border-white/[0.08]">
         <button id="tab-lobby" class="nav-tab px-2 sm:px-3 py-1.5 rounded-md text-[11px] sm:text-xs font-bold transition bg-[#d4b06a] text-[#090c12] shadow-sm text-center whitespace-nowrap">ロビー</button>
         <button id="tab-duel" class="nav-tab px-2 sm:px-3 py-1.5 rounded-md text-[11px] sm:text-xs font-semibold transition text-[#9aa3b2] hover:text-[#f5f7fa] hover:bg-white/[0.04] text-center whitespace-nowrap">祭壇盤面</button>
-        <button id="tab-builder" class="nav-tab px-2 sm:px-3 py-1.5 rounded-md text-[11px] sm:text-xs font-semibold transition text-[#9aa3b2] hover:text-[#f5f7fa] hover:bg-white/[0.04] text-center whitespace-nowrap">構築(97)</button>
+        <button id="tab-builder" class="nav-tab px-2 sm:px-3 py-1.5 rounded-md text-[11px] sm:text-xs font-semibold transition text-[#9aa3b2] hover:text-[#f5f7fa] hover:bg-white/[0.04] text-center whitespace-nowrap">構築(281)</button>
         <button id="tab-rules" class="nav-tab px-2 sm:px-3 py-1.5 rounded-md text-[11px] sm:text-xs font-semibold transition text-[#9aa3b2] hover:text-[#f5f7fa] hover:bg-white/[0.04] text-center whitespace-nowrap">ルール</button>
       </nav>
 
@@ -436,8 +454,8 @@ html_template = r'''<!DOCTYPE html>
     <section class="surface-panel rounded-xl p-4 sm:p-5 space-y-3.5">
       <div class="flex flex-wrap items-end justify-between gap-2 border-b border-white/[0.07] pb-3">
         <div>
-          <div class="text-[10px] font-mono uppercase tracking-[0.2em] text-[#d4b06a]">STARTER DECKS · SET 1</div>
-          <h2 class="font-serif-jp text-lg font-bold text-white mt-0.5">第一弾 公式スターター3柱</h2>
+          <div class="text-[10px] font-mono uppercase tracking-[0.2em] text-[#d4b06a]">STARTER DECKS · SET 1 + SET 2</div>
+          <h2 class="font-serif-jp text-lg font-bold text-white mt-0.5">公式スターター6柱（第一弾＋第二弾）</h2>
         </div>
         <div class="text-[11px] text-[#9aa3b2]">
           <span class="px-2.5 py-1 rounded bg-white/[0.03] border border-white/[0.07]">3すくみ相性: <b class="text-[#7ae0c0]">クトゥルフ</b> › <b class="text-[#b8a8e0]">ツァトゥグア</b> › <b class="text-[#f0c869]">ハスター</b> › <b class="text-[#7ae0c0]">クトゥルフ</b></span>
@@ -599,6 +617,7 @@ html_template = r'''<!DOCTYPE html>
         </label>
         <span id="test-rules-badge" class="hidden md:inline text-[10px] font-bold text-[#e2b14a] px-1.5 py-0.5 rounded border border-[#e2b14a]/45 bg-[#e2b14a]/10"></span>
         <span id="mode-badge" class="hidden sm:inline text-[10px] text-[#9aa3b2] px-1.5 py-0.5 rounded border border-[#3b4454]/40 bg-[#17111a]">CPU練習戦</span>
+        <button id="btn-rules-duel" title="対戦を中断せずにルールと用語を確認" class="px-2 py-0.5 rounded border border-[#e2b14a]/50 bg-[#17111a] text-[10px] font-bold text-[#f0c869] hover:bg-[#e2b14a] hover:text-[#111317] transition">ルール確認</button>
         <button id="btn-speed-duel" title="効果演出とCPUの進行速度を切替" class="px-2 py-0.5 rounded border border-[#3b4454]/45 bg-[#17111a] text-[10px] font-bold text-[#f3f5f8] hover:border-[#e2b14a] transition">演出:通常</button>
         <button id="btn-sfx-config-duel" title="効果音ラボ等のMP3を登録・差し替え" class="px-2 py-0.5 rounded border border-[#3b4454]/45 bg-[#17111a] text-[10px] font-bold text-[#f3f5f8] hover:border-[#e2b14a] transition">SE設定</button>
         <button id="btn-sound-duel" title="効果音オン/オフ" class="p-1 rounded border border-[#3b4454]/45 bg-[#17111a] text-[#f3f5f8] hover:border-[#e2b14a] transition">
@@ -656,6 +675,7 @@ html_template = r'''<!DOCTYPE html>
         <button id="pop-btn-mana" class="px-2.5 py-1 rounded text-[11px] font-bold border border-[#36b38f] text-[#36b38f] hover:bg-[#36b38f]/15 transition">マナに置く</button>
         <button id="pop-btn-play" class="px-3 py-1 rounded text-[11px] font-extrabold bg-[#e2b14a] hover:bg-[#edc266] text-[#120c08] transition">プレイ</button>
         <button id="pop-btn-sacfree" class="hidden px-3 py-1 rounded text-[11px] font-extrabold bg-[#6a5899] hover:bg-[#7c68b0] text-white transition">落とし子破壊で無コスト召喚</button>
+        <button id="pop-btn-jihi" class="hidden px-3 py-1 rounded text-[11px] font-extrabold bg-[#285947] hover:bg-[#326e58] border border-[#36b38f]/50 text-[#f3e6d6] transition">慈悲発動…</button>
         <button id="pop-btn-mixed" class="px-2 py-1 rounded text-[11px] font-bold border border-[#8b7ab8]/70 text-[#d7a4dd] hover:bg-[#8b7ab8]/20 transition">贄送り混在…</button>
         <button id="pop-btn-detail" class="px-2 py-1 rounded text-[11px] border border-[#3b4454]/60 text-[#f3f5f8] hover:border-[#e2b14a] transition">詳細</button>
       </div>
@@ -672,6 +692,7 @@ html_template = r'''<!DOCTYPE html>
         <button id="btn-p2-coin" class="hidden px-2.5 py-1 rounded border border-[#e2b14a]/75 bg-[#2a1d10] hover:bg-[#3a2815] text-[#f3d19c] font-bold text-[11px] transition" title="後攻専用：1試合1回、このターンだけ使用可能マナ+1">神託マナ +1</button>
         <button id="btn-s070-revive" class="hidden px-2.5 py-1 rounded bg-[#7b3182] hover:bg-[#933b9c] text-[#f3f5f8] font-bold text-[11px] transition">贄の[不定形の存在]起動</button>
         <button id="btn-s009-revive" class="hidden px-2.5 py-1 rounded bg-cyan-900/80 hover:bg-cyan-800 border border-cyan-500/60 text-cyan-100 font-bold text-[11px] transition">イソグサ像：贄召喚</button>
+        <button id="btn-nyar-act" class="hidden px-2.5 py-1 rounded bg-[#7a2433] hover:bg-[#932d3f] border border-[#e05561]/60 text-[#f3e6d6] font-bold text-[11px] transition" title="G・ニャルラトホテプ：1ターンに1回、4択の策謀を発動">混沌の策謀</button>
         <button id="btn-end-turn" class="px-3.5 py-1.5 rounded bg-[#e2b14a] hover:bg-[#edc266] disabled:opacity-35 text-xs font-extrabold text-[#120c08] transition shadow">
           ターン終了 <span class="hidden sm:inline opacity-70 ml-0.5">[E]</span>
         </button>
@@ -736,6 +757,11 @@ html_template = r'''<!DOCTYPE html>
             <option value="儀式">儀式</option>
             <option value="印">印</option>
           </select>
+          <select id="db-set" class="bg-[#070a10] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-[#e2e6ec]">
+            <option value="ALL">全弾</option>
+            <option value="S1">第一弾</option>
+            <option value="S2">第二弾</option>
+          </select>
           <select id="db-cost" class="bg-[#070a10] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-[#e2e6ec]">
             <option value="ALL">全コスト</option>
             <option value="0-2">0〜2</option>
@@ -743,7 +769,7 @@ html_template = r'''<!DOCTYPE html>
             <option value="5-6">5〜6</option>
             <option value="7+">7以上</option>
           </select>
-          <span id="db-count" class="text-xs font-mono text-[#f0c869] font-bold">97件</span>
+          <span id="db-count" class="text-xs font-mono text-[#f0c869] font-bold">281件</span>
         </div>
         <div id="db-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5 max-h-[72vh] overflow-y-auto pr-1 scrollbar-thin"></div>
       </section>
@@ -765,9 +791,12 @@ html_template = r'''<!DOCTYPE html>
           <div id="saved-decks-list" class="space-y-1 max-h-28 overflow-y-auto pr-0.5 scrollbar-thin"></div>
         </div>
         <div class="flex flex-wrap gap-1.5">
-          <button data-load-starter="0" class="btn-load-starter px-2.5 py-1 rounded bg-[#238a6d]/12 hover:bg-[#2ba381]/20 border border-[#2ea885]/35 text-[11px] text-[#7ae0c0] font-semibold transition">クトゥルフ</button>
-          <button data-load-starter="1" class="btn-load-starter px-2.5 py-1 rounded bg-amber-500/10 hover:bg-[#e2b14a]/18 border border-amber-500/30 text-[11px] text-[#f0c869] font-semibold transition">ハスター</button>
-          <button data-load-starter="2" class="btn-load-starter px-2.5 py-1 rounded bg-[#7c68b0]/10 hover:bg-[#6a5899]/24 border border-fuchsia-500/30 text-[11px] text-[#b8a8e0] font-semibold transition">ツァトゥグア</button>
+          <button data-load-starter="0" class="btn-load-starter px-2 py-1 rounded bg-[#238a6d]/12 hover:bg-[#2ba381]/20 border border-[#2ea885]/35 text-[11px] text-[#7ae0c0] font-semibold transition">クトゥルフ</button>
+          <button data-load-starter="1" class="btn-load-starter px-2 py-1 rounded bg-amber-500/10 hover:bg-[#e2b14a]/18 border border-amber-500/30 text-[11px] text-[#f0c869] font-semibold transition">ハスター</button>
+          <button data-load-starter="2" class="btn-load-starter px-2 py-1 rounded bg-[#7c68b0]/10 hover:bg-[#6a5899]/24 border border-fuchsia-500/30 text-[11px] text-[#b8a8e0] font-semibold transition">ツァトゥグア</button>
+          <button data-load-starter="3" class="btn-load-starter px-2 py-1 rounded bg-sky-500/10 hover:bg-sky-500/20 border border-sky-400/35 text-[11px] text-[#7dd3fc] font-semibold transition">ダオロス</button>
+          <button data-load-starter="4" class="btn-load-starter px-2 py-1 rounded bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-400/35 text-[11px] text-[#6ee7b7] font-semibold transition">ウボ=サスラ</button>
+          <button data-load-starter="5" class="btn-load-starter px-2 py-1 rounded bg-rose-500/10 hover:bg-rose-500/20 border border-rose-400/35 text-[11px] text-[#fda4af] font-semibold transition">ニャルラトホテプ</button>
           <button id="btn-clear-deck" class="px-2.5 py-1 rounded bg-white/[0.05] hover:bg-white/[0.1] text-[11px] text-[#9aa3b2] transition">クリア</button>
         </div>
         <div class="surface-inset rounded-lg p-2.5 flex items-center justify-between gap-2">
@@ -782,6 +811,9 @@ html_template = r'''<!DOCTYPE html>
             <option value="S1-001">クトゥルフ</option>
             <option value="S1-002">ハスター</option>
             <option value="S1-003">ツァトゥグア</option>
+            <option value="S2-001">ダオロス</option>
+            <option value="S2-002">ウボ=サスラ</option>
+            <option value="S2-003">ニャルラトホテプ</option>
           </select>
         </div>
         <div id="builder-list" class="flex-1 max-h-[38vh] overflow-y-auto space-y-1 pr-1 scrollbar-thin text-xs"></div>
@@ -805,13 +837,13 @@ html_template = r'''<!DOCTYPE html>
 
   <!-- VIEW 3: RULES -->
   <main id="view-rules" class="hidden max-w-5xl mx-auto px-3 sm:px-4 py-5 space-y-4">
-    <!-- HERO: 60-SECOND QUICK START -->
-    <section class="surface-panel rounded-xl p-5 space-y-4">
+    <!-- HERO & SUB-TAB BAR -->
+    <section class="surface-panel rounded-xl p-4 sm:p-5 space-y-4">
       <div class="flex items-start justify-between flex-wrap gap-3">
         <div>
-          <div class="text-[10px] font-mono tracking-widest text-[#e2b14a] uppercase mb-1">FIRST-TIME GUIDE · SET 1 v1.3</div>
-          <h2 class="font-serif-jp text-lg sm:text-xl font-bold text-[#f3f5f8]">60秒でわかる クトゥルフTCG の遊び方</h2>
-          <p class="text-xs text-[#9aa3b2] mt-1">ゴッド1柱と50枚のデッキで戦う1対1のカードゲームです。まずは「勝利条件」と「4ステップのターン進行」だけ覚えればすぐ遊べます。</p>
+          <div class="text-[10px] font-mono tracking-widest text-[#e2b14a] uppercase mb-1">FIRST-TIME GUIDE · SET 1 + SET 2 (v1.3)</div>
+          <h2 class="font-serif-jp text-lg sm:text-xl font-bold text-[#f3f5f8]">ひと目でわかる クトゥルフTCG 遊び方ガイド</h2>
+          <p class="text-xs text-[#9aa3b2] mt-1">ゴッド1柱と50枚のデッキで戦う1対1のカードゲームです。下のタブから知りたい項目だけすぐ確認できます。</p>
         </div>
         <div class="flex items-center gap-2">
           <button id="btn-rules-start-cpu" class="px-3.5 py-2 rounded-lg bg-[#e2b14a] hover:bg-[#edc266] text-[#111317] text-xs font-bold transition">CPU練習戦をすぐ始める</button>
@@ -819,163 +851,329 @@ html_template = r'''<!DOCTYPE html>
         </div>
       </div>
 
-      <!-- GOAL & SETUP -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs leading-relaxed">
-        <div class="surface-inset rounded-lg p-3.5 border border-[#e2b14a]/35 space-y-1">
-          <div class="text-[11px] font-bold text-[#e2b14a]">勝利条件（ゴール）</div>
-          <p class="text-[#e2e6ec]">相手の<strong class="text-white">封印（6枚）</strong>をすべて外したあと、相手<strong class="text-white">ゴッドへもう1回直接攻撃</strong>を通せば勝利！（相手が山札切れでドロー不能になっても勝利）</p>
-        </div>
-        <div class="surface-inset rounded-lg p-3.5 space-y-1">
-          <div class="text-[11px] font-bold text-[#f3f5f8]">試合開始の準備</div>
-          <p class="text-[#c5ccd6]">デッキ50枚から自動で<strong class="text-white">封印6枚</strong>を裏向きセットし、<strong class="text-white">初期手札5枚</strong>で開始。最初に1回だけ好きな枚数を引き直す<strong class="text-white">マリガン</strong>ができます。</p>
-        </div>
-        <div class="surface-inset rounded-lg p-3.5 space-y-1">
-          <div class="text-[11px] font-bold text-[#f3f5f8]">先攻・後攻の違い</div>
-          <p class="text-[#c5ccd6]"><strong class="text-white">先攻</strong>は1ターン目のドローなし。<strong class="text-white">後攻</strong>は1ターン目から2枚ドローでき、さらに1試合1回だけマナを+1できる<strong class="text-white">「神託マナ」</strong>ボタンが使えます。</p>
-        </div>
+      <div class="flex items-center gap-1.5 flex-wrap pt-2 border-t border-white/[0.08]" role="tablist" aria-label="ルールガイドセクション">
+        <button type="button" data-rules-tab="basic" class="rules-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-[#e2b14a] text-[#111317] transition">基本ルール（図解）</button>
+        <button type="button" data-rules-tab="faq" class="rules-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/[0.05] text-[#c5ccd6] hover:bg-white/[0.10] border border-white/10 transition">操作＆よくある疑問</button>
+        <button type="button" data-rules-tab="keywords" class="rules-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/[0.05] text-[#c5ccd6] hover:bg-white/[0.10] border border-white/10 transition">キーワード＆カード種別</button>
+        <button type="button" data-rules-tab="gods" class="rules-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/[0.05] text-[#c5ccd6] hover:bg-white/[0.10] border border-white/10 transition">全6柱ゴッドガイド</button>
+        <button type="button" data-rules-tab="story" class="rules-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/[0.05] text-[#c5ccd6] hover:bg-white/[0.10] border border-white/10 transition">世界観・ストーリー</button>
       </div>
     </section>
 
-    <!-- TURN FLOW: 4 STEPS -->
-    <section class="surface-panel rounded-xl p-5 space-y-3">
-      <div class="flex items-center justify-between flex-wrap gap-2">
-        <h3 class="font-serif-jp text-base font-bold text-[#f3f5f8]">1. 1ターンの流れ（4ステップ）</h3>
-        <span class="text-[11px] text-[#9aa3b2]">ポイント：毎ターン最初に「マナを置く」のがコツ</span>
-      </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs leading-relaxed">
-        <div class="surface-inset rounded-lg p-3.5 space-y-1.5">
-          <div class="flex items-center gap-2"><span class="px-1.5 py-0.5 rounded bg-white/[0.07] text-[#e2b14a] text-[10px] font-mono font-bold">STEP 1</span><span class="font-bold text-[#f3f5f8]">回復＆2ドロー</span></div>
-          <p class="text-[#c5ccd6]">タップ済みマナがすべて回復し、山札から<strong class="text-white">2枚ドロー</strong>（エリア《カルコサ》展開中は3枚）。前のターンに出したユニットの召喚酔いが解けます。</p>
+    <!-- TAB 1: BASIC VISUAL GUIDE -->
+    <div id="rules-panel-basic" class="rules-panel space-y-4">
+      <!-- WIN FLOW DIAGRAM -->
+      <section class="surface-panel rounded-xl p-5 space-y-3.5">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <h3 class="font-serif-jp text-base font-bold text-[#f3f5f8]">1. ゴールはこれだけ！勝利までの流れ</h3>
+          <span class="text-[11px] text-[#9aa3b2]">※相手が山札切れでドロー不能になっても勝利</span>
         </div>
-        <div class="surface-inset rounded-lg p-3.5 space-y-1.5">
-          <div class="flex items-center gap-2"><span class="px-1.5 py-0.5 rounded bg-white/[0.07] text-[#e2b14a] text-[10px] font-mono font-bold">STEP 2</span><span class="font-bold text-[#f3f5f8]">マナを1枚置く</span></div>
-          <p class="text-[#c5ccd6]">手札を1枚選んで<strong class="text-white">「マナに置く」</strong>（1ターン1回・任意）。<strong class="text-[#f0c869]">プレイや攻撃の後だと置けなくなる</strong>ので先に置きましょう。</p>
-        </div>
-        <div class="surface-inset rounded-lg p-3.5 space-y-1.5">
-          <div class="flex items-center gap-2"><span class="px-1.5 py-0.5 rounded bg-white/[0.07] text-[#e2b14a] text-[10px] font-mono font-bold">STEP 3</span><span class="font-bold text-[#f3f5f8]">プレイ＆攻撃</span></div>
-          <p class="text-[#c5ccd6]">マナを払ってユニット召喚や呪文を使用し、攻撃可能なユニットで攻撃！プレイと攻撃は<strong class="text-white">順不同・何度でも</strong>行えます。</p>
-        </div>
-        <div class="surface-inset rounded-lg p-3.5 space-y-1.5">
-          <div class="flex items-center gap-2"><span class="px-1.5 py-0.5 rounded bg-white/[0.07] text-[#e2b14a] text-[10px] font-mono font-bold">STEP 4</span><span class="font-bold text-[#f3f5f8]">終了＆手札調整</span></div>
-          <p class="text-[#c5ccd6]"><strong class="text-white">「ターン終了」</strong>を押します。手札が<strong class="text-white">5枚</strong>（カルコサ時は7枚）を超えている場合、超過分を選んで<strong class="text-white">贄（墓地）</strong>へ送ります。</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- CORE MECHANICS -->
-    <section class="surface-panel rounded-xl p-5 space-y-3">
-      <h3 class="font-serif-jp text-base font-bold text-[#f3f5f8]">2. これだけは押さえたい3つのしくみ</h3>
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-[#c5ccd6] leading-relaxed">
-        <div class="surface-inset rounded-lg p-3.5 space-y-2">
-          <h4 class="font-bold text-[#f3f5f8] pb-1 border-b border-white/[0.08]">マナの払い方（タップ vs 贄送り）</h4>
-          <ul class="space-y-1.5 list-disc pl-4">
-            <li><strong class="text-white">タップ（通常）</strong>：マナを横向きにして支払います。次の自分ターンに自動で回復します。</li>
-            <li><strong class="text-white">贄送り（混在可）</strong>：マナを<strong class="text-white">贄（墓地）</strong>に送って支払います。マナ総数は減りますが、贄を参照するコンボを加速できます（「贄送り混在…」から選択）。</li>
-            <li><strong class="text-white">祭壇の上限</strong>：ユニット・魔法陣などを並べる祭壇は最大<strong class="text-white">6枠</strong>までです。</li>
-          </ul>
-        </div>
-        <div class="surface-inset rounded-lg p-3.5 space-y-2">
-          <h4 class="font-bold text-[#f3f5f8] pb-1 border-b border-white/[0.08]">バトル・召喚酔い・守護</h4>
-          <ul class="space-y-1.5 list-disc pl-4">
-            <li><strong class="text-white">召喚酔い</strong>：場に出たターンは攻撃できません（<strong class="text-white">恩恵</strong>持ちは即攻撃できます）。</li>
-            <li><strong class="text-white">ユニット同士の戦闘</strong>：<strong class="text-white">ATKが高い方</strong>が勝ち、低い方を破壊します。同じATKなら相打ちで両方破壊されます。</li>
-            <li><strong class="text-white">守護の壁</strong>：相手盤面に<strong class="text-white">守護</strong>（盾アイコン）がいる間は、相手ゴッドへ直接攻撃できません。</li>
-          </ul>
-        </div>
-        <div class="surface-inset rounded-lg p-3.5 space-y-2">
-          <h4 class="font-bold text-[#f3f5f8] pb-1 border-b border-white/[0.08]">封印・解放・ゴッド覚醒</h4>
-          <ul class="space-y-1.5 list-disc pl-4">
-            <li><strong class="text-white">封印ブレイク</strong>：ゴッドに攻撃が通ると封印が1枚めくれ、攻撃された側の手札に加わります。</li>
-            <li><strong class="text-white">解放（トリガー）</strong>：めくれた封印に<strong class="text-white">解放</strong>があれば、コストを払わず即発動できます。</li>
-            <li><strong class="text-white">ゴッド覚醒</strong>：自分の封印が残り<strong class="text-white">3枚以下</strong>になるとゴッドが<strong class="text-white">覚醒</strong>し、切り札の固有能力が解放されます。</li>
-          </ul>
-        </div>
-      </div>
-    </section>
-
-    <!-- CONTROLS & CARD TYPES -->
-    <section class="surface-panel rounded-xl p-5 space-y-4">
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div class="space-y-2.5">
-          <h3 class="font-serif-jp text-base font-bold text-[#f3f5f8]">3. 画面の操作方法</h3>
-          <div class="surface-inset rounded-lg p-3.5 space-y-2.5 text-xs text-[#c5ccd6] leading-relaxed">
-            <div class="flex items-start gap-2.5"><span class="shrink-0 px-2 py-0.5 rounded bg-white/[0.07] border border-white/10 text-[#f3f5f8] text-[10px] font-bold">手札を左クリック</span><span>画面下に操作メニューが出ます。<strong class="text-white">「マナに置く」「プレイ」「贄送り混在…」「無コスト召喚」</strong>を選んで実行します。</span></div>
-            <div class="flex items-start gap-2.5"><span class="shrink-0 px-2 py-0.5 rounded bg-white/[0.07] border border-white/10 text-[#f3f5f8] text-[10px] font-bold">ユニットをクリック</span><span>攻撃可能なユニットを選ぶと、攻撃先が赤枠で光ります。狙いたい相手ユニットか相手ゴッドをクリックしてください。</span></div>
-            <div class="flex items-start gap-2.5"><span class="shrink-0 px-2 py-0.5 rounded bg-white/[0.07] border border-white/10 text-[#f3f5f8] text-[10px] font-bold">ホバー / 右クリック</span><span>盤面・手札・構築画面のどのカードでも、カーソルを乗せるか右クリック（またはダブルクリック）で全文詳細が拡大表示されます。</span></div>
-            <div class="flex items-start gap-2.5"><span class="shrink-0 px-2 py-0.5 rounded bg-white/[0.07] border border-white/10 text-[#f3f5f8] text-[10px] font-bold">構築・保存・SE設定</span><span>上部の<strong class="text-white">「構築(97)」</strong>タブで全97枚からデッキを組んで名前付き保存でき、<strong class="text-white">「SE設定」</strong>で効果音の差し替えも可能です。</span></div>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-2.5 text-xs">
+          <div class="surface-inset rounded-lg p-3 border border-white/10 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-mono font-bold text-[#9aa3b2]">START</span>
+              <span class="flex gap-1"><span class="w-2 h-2 rounded-full bg-[#e2b14a]"></span><span class="w-2 h-2 rounded-full bg-[#e2b14a]"></span><span class="w-2 h-2 rounded-full bg-[#e2b14a]"></span><span class="w-2 h-2 rounded-full bg-[#e2b14a]"></span><span class="w-2 h-2 rounded-full bg-[#e2b14a]"></span><span class="w-2 h-2 rounded-full bg-[#e2b14a]"></span></span>
+            </div>
+            <div class="font-bold text-white">封印6枚＆初期手札5枚</div>
+            <p class="text-[11px] text-[#c5ccd6] leading-relaxed">50枚デッキから自動で封印6枚がセットされ、最初に1回だけ<strong class="text-white">マリガン</strong>（引き直し）ができます。</p>
+          </div>
+          <div class="surface-inset rounded-lg p-3 border border-white/10 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-mono font-bold text-[#e2b14a]">BREAK</span>
+              <span class="flex gap-1"><span class="w-2 h-2 rounded-full bg-[#e2b14a]"></span><span class="w-2 h-2 rounded-full bg-[#e2b14a]"></span><span class="w-2 h-2 rounded-full bg-[#e2b14a]"></span><span class="w-2 h-2 rounded-full bg-white/15"></span><span class="w-2 h-2 rounded-full bg-white/15"></span><span class="w-2 h-2 rounded-full bg-white/15"></span></span>
+            </div>
+            <div class="font-bold text-white">残り3枚以下でゴッド覚醒</div>
+            <p class="text-[11px] text-[#c5ccd6] leading-relaxed">ゴッドへ攻撃するたび封印が1枚外れて相手の手札へ。残り3枚以下になると<strong class="text-[#f0c869]">覚醒能力</strong>が解禁！</p>
+          </div>
+          <div class="surface-inset rounded-lg p-3 border border-white/10 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-mono font-bold text-[#d9434e]">ZERO SEALS</span>
+              <span class="flex gap-1"><span class="w-2 h-2 rounded-full bg-white/15"></span><span class="w-2 h-2 rounded-full bg-white/15"></span><span class="w-2 h-2 rounded-full bg-white/15"></span><span class="w-2 h-2 rounded-full bg-white/15"></span><span class="w-2 h-2 rounded-full bg-white/15"></span><span class="w-2 h-2 rounded-full bg-white/15"></span></span>
+            </div>
+            <div class="font-bold text-white">封印を6枚すべて破壊</div>
+            <p class="text-[11px] text-[#c5ccd6] leading-relaxed">6枚目が外れた時点ではまだ決着しません。相手ゴッドが無防備になり、次の一撃が勝負の分かれ目！</p>
+          </div>
+          <div class="surface-inset rounded-lg p-3 border border-[#e2b14a]/50 bg-[#1a1710] space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-mono font-bold text-[#e2b14a]">FINISH</span>
+              <span class="px-1.5 py-0.5 rounded bg-[#e2b14a] text-[#111317] text-[9px] font-black">WIN!</span>
+            </div>
+            <div class="font-bold text-[#f0c869]">ゴッドへ最後の一撃！</div>
+            <p class="text-[11px] text-[#e2e6ec] leading-relaxed">封印0枚の相手ゴッドにもう1回直接攻撃を通せば<strong class="text-white">勝利確定</strong>です！</p>
           </div>
         </div>
+      </section>
 
-        <div class="space-y-2.5">
-          <h3 class="font-serif-jp text-base font-bold text-[#f3f5f8]">4. 8種のカードタイプ</h3>
-          <div id="rules-card-types" class="surface-inset rounded-lg p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[#c5ccd6] leading-relaxed"></div>
+      <!-- VISUAL BOARD MAP -->
+      <section class="surface-panel rounded-xl p-5 space-y-3">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <h3 class="font-serif-jp text-base font-bold text-[#f3f5f8]">2. 盤面の見かた（図解マップ）</h3>
+          <span class="text-[11px] text-[#9aa3b2]">祭壇は最大6枠・エリアは両者で1枠を共有</span>
         </div>
-      </div>
-    </section>
+        <div class="surface-inset rounded-lg p-3 border border-white/[0.08] overflow-x-auto">
+          <svg viewBox="0 0 720 245" class="w-full min-w-[540px] h-auto" role="img" aria-label="クトゥルフTCGの盤面配置図">
+            <rect x="6" y="6" width="708" height="233" rx="10" fill="#0f1115" stroke="#2c3340" stroke-width="1.2"/>
+            <!-- Opponent Row -->
+            <rect x="18" y="16" width="142" height="62" rx="7" fill="#181c22" stroke="#d9434e" stroke-opacity="0.65" stroke-width="1.2"/>
+            <text x="89" y="38" text-anchor="middle" fill="#f7adb2" font-size="11" font-weight="700">相手ゴッド＆封印(6)</text>
+            <text x="89" y="55" text-anchor="middle" fill="#9aa3b2" font-size="9.5">封印0で直接攻撃→勝利</text>
 
-    <!-- STARTER GODS & RPS -->
-    <section class="surface-panel rounded-xl p-5 space-y-3">
-      <div class="flex items-center justify-between flex-wrap gap-2">
-        <h3 class="font-serif-jp text-base font-bold text-[#f3f5f8]">5. スターター3柱と相性</h3>
-        <span class="text-[11px] text-[#9aa3b2]">3すくみ相性：クトゥルフ ＞ ツァトゥグア ＞ ハスター ＞ クトゥルフ</span>
-      </div>
-      <div id="rules-starter-gods" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs leading-relaxed"></div>
-    </section>
+            <rect x="170" y="16" width="380" height="62" rx="7" fill="#141820" stroke="#3b4454" stroke-width="1.2"/>
+            <text x="360" y="38" text-anchor="middle" fill="#f3f5f8" font-size="11" font-weight="700">相手 祭壇（最大6枠）</text>
+            <text x="360" y="55" text-anchor="middle" fill="#9aa3b2" font-size="9.5">神話生物・探索者・魔法陣・儀式・裏向きの印</text>
 
-    <!-- STORY / LORE SECTION (DA CAPO) -->
-    <section class="surface-panel rounded-xl p-5 space-y-3.5">
-      <div class="flex items-center justify-between flex-wrap gap-2">
-        <div>
-          <div class="text-[10px] font-mono tracking-widest text-[#e2b14a] uppercase">WORLD &amp; STORY · SET 1</div>
-          <h3 class="font-serif-jp text-base font-bold text-[#f3f5f8]">第一弾ストーリー『ダカーポ — 星辰の再演』</h3>
-        </div>
-        <span class="text-[11px] text-[#9aa3b2]">カード詳細パネルで主要カードのフレーバーテキストも読めます</span>
-      </div>
-      <div class="surface-inset rounded-lg p-4 space-y-2.5 text-xs text-[#c5ccd6] leading-relaxed font-serif-jp">
-        <p>星辰は再び、太古の破滅と同じ配列へと巡りつつあった。楽譜の冒頭へ還れと告げる記号——<strong class="text-white">「ダカーポ（Da Capo）」</strong>。かつて旧支配者たちが海と空を裂いて争った神話の夜が、いま一度、最初から奏でられようとしている。</p>
-        <p>海底の沈める都市ルルイエが微かに身じろぎした瞬間、異界都市カルコサから黄衣の風が吹き抜けた。深海と暴風、宿命の二柱が相まみえた余波は地底の暗闇ンカイにまで届き、永き眠りにあった古神の安眠をも引き裂く。召喚者たるプレイヤーは敵対ゴッドの<strong class="text-white">6枚の封印</strong>を砕き、覚醒の災厄を潜り抜けて、現世との楔を失った本体へ最後の一撃を叩き込む。</p>
-      </div>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs text-[#c5ccd6] leading-relaxed">
-        <div class="surface-inset rounded-lg p-3 space-y-1">
-          <div class="font-bold text-[#f3f5f8]">深海の呼び声（クトゥルフ陣営）</div>
-          <p>インスマスとダゴン秘密教団の混血を足場に、四柱の子ら（ガタノソア／イソグサ／ゾス＝オムモグ／クティーラ）が集う「大団円」へ。『星辰の変化』が刻まれるたびルルイエ浮上が迫る。</p>
-        </div>
-        <div class="surface-inset rounded-lg p-3 space-y-1">
-          <div class="font-bold text-[#f3f5f8]">黄衣の旋風（ハスター陣営）</div>
-          <p>戯曲『黄衣の王』と黒きハリ湖からイタクァ、双子ロイガー＆ツァール、ビヤーキーが飛来。古い信仰を風化させた『無名都市』を越え、謎の『黄色フードの少年』が正体解放へと至る。</p>
-        </div>
-        <div class="surface-inset rounded-lg p-3 space-y-1">
-          <div class="font-bold text-[#f3f5f8]">地底の増殖（ツァトゥグア陣営）</div>
-          <p>クン＝ヤンと暗闇のンカイで惰眠を貪っていた温和なる古神が、二柱の衝突に安眠を破られ『逆鱗』に触れる。溶け合い肥大する『無形の落とし子』の群れで戦場を地底から飲み込む。</p>
-        </div>
-        <div class="surface-inset rounded-lg p-3 space-y-1">
-          <div class="font-bold text-[#f3f5f8]">名もなき人類（中立・探索者）</div>
-          <p>組織的反撃の前夜。いけにえや狂信者が翻弄される中、名もなき探索者たちは『エルダーサイン』と『儀式中断』、そして折れぬ『精神論』だけを頼りに終焉へ抗う。</p>
-        </div>
-      </div>
-    </section>
+            <rect x="560" y="16" width="142" height="62" rx="7" fill="#141820" stroke="#2c3340" stroke-width="1.2"/>
+            <text x="631" y="38" text-anchor="middle" fill="#c5ccd6" font-size="10.5" font-weight="700">相手マナ / 贄 / 山札</text>
+            <text x="631" y="55" text-anchor="middle" fill="#7b8494" font-size="9.5">相手の残りリソース</text>
 
-    <!-- KEYWORD LEGEND -->
-    <section class="surface-panel rounded-xl p-5 space-y-3">
-      <div class="flex items-center justify-between flex-wrap gap-2">
-        <h3 class="font-serif-jp text-base font-bold text-[#f3f5f8]">6. キーワード能力・アイコン凡例（全14種）</h3>
-        <span class="text-[11px] text-[#9aa3b2]">カード右上のマークやテキスト内のバッジと対応しています</span>
-      </div>
-      <div id="rules-keyword-legend" class="surface-inset rounded-lg p-3.5 grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs text-[#c5ccd6] leading-relaxed"></div>
-    </section>
+            <!-- Center Shared Area -->
+            <rect x="210" y="88" width="300" height="30" rx="6" fill="#19211d" stroke="#2ea885" stroke-opacity="0.65" stroke-width="1.2"/>
+            <text x="360" y="107" text-anchor="middle" fill="#7ae0c0" font-size="10.5" font-weight="700">共有エリア（1枠のみ・新しく出すと上書き）</text>
 
-    <!-- V1.3 ERRATA -->
-    <details class="surface-panel rounded-xl p-5 group">
-      <summary class="cursor-pointer list-none flex items-center justify-between flex-wrap gap-2 select-none">
-        <div class="flex items-center gap-2">
-          <h2 class="font-serif-jp text-sm sm:text-base font-bold text-[#f3f5f8]">v1.3 公式バランス改訂（第1弾抑制版・3すくみ検証済）</h2>
-          <span class="text-[10px] px-2 py-0.5 rounded bg-white/[0.06] text-[#c5ccd6] group-open:hidden">クリックして詳細を開く</span>
-          <span class="text-[10px] px-2 py-0.5 rounded bg-white/[0.06] text-[#c5ccd6] hidden group-open:inline">閉じる</span>
+            <!-- Player Row -->
+            <rect x="18" y="128" width="142" height="62" rx="7" fill="#181c22" stroke="#e2b14a" stroke-opacity="0.7" stroke-width="1.2"/>
+            <text x="89" y="150" text-anchor="middle" fill="#f0c869" font-size="11" font-weight="700">自分ゴッド＆封印(6)</text>
+            <text x="89" y="167" text-anchor="middle" fill="#9aa3b2" font-size="9.5">残り3枚以下で覚醒！</text>
+
+            <rect x="170" y="128" width="380" height="62" rx="7" fill="#141820" stroke="#e2b14a" stroke-opacity="0.4" stroke-width="1.2"/>
+            <text x="360" y="150" text-anchor="middle" fill="#f3f5f8" font-size="11" font-weight="700">自分 祭壇（最大6枠）</text>
+            <text x="360" y="167" text-anchor="middle" fill="#9aa3b2" font-size="9.5">出したターンは眩暈（恩恵・祝福なら即攻撃可）</text>
+
+            <rect x="560" y="128" width="142" height="62" rx="7" fill="#181c22" stroke="#8b7ab8" stroke-opacity="0.6" stroke-width="1.2"/>
+            <text x="631" y="149" text-anchor="middle" fill="#e0a9ff" font-size="10.5" font-weight="700">贄（墓地）・除外</text>
+            <text x="631" y="166" text-anchor="middle" fill="#9aa3b2" font-size="9.5">破壊されたカード置場</text>
+
+            <!-- Bottom Hand & Mana -->
+            <rect x="18" y="198" width="242" height="32" rx="6" fill="#181c22" stroke="#e2b14a" stroke-opacity="0.55" stroke-width="1.2"/>
+            <text x="139" y="218" text-anchor="middle" fill="#f0c869" font-size="10.5" font-weight="700">マナゾーン（毎ターン最初に1枚置く）</text>
+
+            <rect x="270" y="198" width="432" height="32" rx="6" fill="#181c22" stroke="#4a5568" stroke-width="1.2"/>
+            <text x="486" y="218" text-anchor="middle" fill="#f3f5f8" font-size="10.5" font-weight="700">自分の手札（クリックでマナ置き・プレイ・慈悲発動 ／ 終了時上限5枚）</text>
+          </svg>
         </div>
-        <span class="text-xs font-mono text-[#9aa3b2]">1,500戦検証: 先攻49.6% · C 50.6% / H 47.5% / T 51.9%</span>
-      </summary>
-      <div id="errata-table" class="space-y-2 text-xs mt-3 pt-3 border-t border-white/10"></div>
-    </details>
+      </section>
+
+      <!-- TURN FLOW: 4 STEPS -->
+      <section class="surface-panel rounded-xl p-5 space-y-3">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <h3 class="font-serif-jp text-base font-bold text-[#f3f5f8]">3. 1ターンの流れ（4ステップ）</h3>
+          <span class="text-[11px] font-semibold text-[#f0c869]">一番大事なコツ：毎ターンまず最初に「マナを1枚置く」！</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs leading-relaxed">
+          <div class="surface-inset rounded-lg p-3.5 space-y-1.5 border border-white/[0.08]">
+            <div class="flex items-center gap-2"><span class="px-1.5 py-0.5 rounded bg-white/[0.08] text-[#e2b14a] text-[10px] font-mono font-bold">STEP 1</span><span class="font-bold text-[#f3f5f8]">回復＆2ドロー</span></div>
+            <p class="text-[#c5ccd6]">タップ済みマナが全回復し、<strong class="text-white">2枚ドロー</strong>（先攻1ターン目のみドローなし）。前のターンに出したユニットの眩暈が解けます。</p>
+          </div>
+          <div class="surface-inset rounded-lg p-3.5 space-y-1.5 border border-[#e2b14a]/45">
+            <div class="flex items-center gap-2"><span class="px-1.5 py-0.5 rounded bg-[#e2b14a]/20 text-[#f0c869] text-[10px] font-mono font-bold">STEP 2</span><span class="font-bold text-[#f0c869]">マナを1枚置く</span></div>
+            <p class="text-[#c5ccd6]">手札を1枚選んで<strong class="text-white">「マナに置く」</strong>（1ターン1回・任意）。<strong class="text-[#f0c869]">プレイや攻撃を先にすると置けなくなる</strong>ので要注意！</p>
+          </div>
+          <div class="surface-inset rounded-lg p-3.5 space-y-1.5 border border-white/[0.08]">
+            <div class="flex items-center gap-2"><span class="px-1.5 py-0.5 rounded bg-white/[0.08] text-[#e2b14a] text-[10px] font-mono font-bold">STEP 3</span><span class="font-bold text-[#f3f5f8]">プレイ＆攻撃</span></div>
+            <p class="text-[#c5ccd6]">マナを払って召喚・呪文・印セットを行い、攻撃可能なユニットで攻撃！プレイと攻撃は<strong class="text-white">順不同・何度でも</strong>できます。</p>
+          </div>
+          <div class="surface-inset rounded-lg p-3.5 space-y-1.5 border border-white/[0.08]">
+            <div class="flex items-center gap-2"><span class="px-1.5 py-0.5 rounded bg-white/[0.08] text-[#e2b14a] text-[10px] font-mono font-bold">STEP 4</span><span class="font-bold text-[#f3f5f8]">終了＆手札調整</span></div>
+            <p class="text-[#c5ccd6]"><strong class="text-white">「ターン終了」</strong>を押します。手札が<strong class="text-white">5枚</strong>（カルコサ展開時は7枚）を超えていたら、超過分を選んで<strong class="text-white">贄（墓地）</strong>へ送ります。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3 CORE MECHANICS -->
+      <section class="surface-panel rounded-xl p-5 space-y-3">
+        <h3 class="font-serif-jp text-base font-bold text-[#f3f5f8]">4. バトル・マナ・封印の3大ポイント</h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-[#c5ccd6] leading-relaxed">
+          <div class="surface-inset rounded-lg p-3.5 space-y-2 border border-white/[0.07]">
+            <h4 class="font-bold text-[#f3f5f8] pb-1 border-b border-white/[0.08]">バトルの勝敗と「守護」</h4>
+            <div class="rounded bg-[#0f1115] border border-white/[0.06] p-2 font-mono text-[11px] flex items-center justify-between">
+              <span class="text-[#7ae0c0] font-bold">ATK 500</span>
+              <span class="text-[#9aa3b2]">vs</span>
+              <span class="text-[#f7adb2]">ATK 300</span>
+              <span class="text-[#e2b14a] font-bold">→ 500の勝ち</span>
+            </div>
+            <ul class="space-y-1 list-disc pl-4 text-[11px]">
+              <li><strong class="text-white">高い方が勝ち</strong>、低い方を破壊。同値なら相打ちで両方破壊。</li>
+              <li><strong class="text-white">守護（盾）</strong>が相手盤面にいる間は、相手ゴッドへ直接攻撃不可。</li>
+              <li>出したターンは<strong class="text-white">眩暈</strong>（<strong class="text-white">恩恵</strong>・<strong class="text-white">祝福</strong>持ちは即攻撃可）。</li>
+            </ul>
+          </div>
+          <div class="surface-inset rounded-lg p-3.5 space-y-2 border border-white/[0.07]">
+            <h4 class="font-bold text-[#f3f5f8] pb-1 border-b border-white/[0.08]">マナの払い方（2通り）</h4>
+            <div class="grid grid-cols-2 gap-1.5 text-[10.5px]">
+              <div class="rounded bg-[#0f1115] border border-white/[0.06] p-2">
+                <div class="font-bold text-[#f0c869]">タップ払い</div>
+                <div class="text-[#9aa3b2] mt-0.5">基本の払い方。次ターン全回復！</div>
+              </div>
+              <div class="rounded bg-[#0f1115] border border-white/[0.06] p-2">
+                <div class="font-bold text-[#e0a9ff]">贄送り払い</div>
+                <div class="text-[#9aa3b2] mt-0.5">マナは減るが墓地コンボが加速！</div>
+              </div>
+            </div>
+            <p class="text-[11px]">手札メニューの<strong class="text-white">「贄送り混在…」</strong>で好きな枚数だけ贄送りにできます。後攻は1試合1回<strong class="text-white">「神託マナ(+1)」</strong>も使用可能。</p>
+          </div>
+          <div class="surface-inset rounded-lg p-3.5 space-y-2 border border-white/[0.07]">
+            <h4 class="font-bold text-[#f3f5f8] pb-1 border-b border-white/[0.08]">封印ブレイク＆「解放」</h4>
+            <ul class="space-y-1.5 list-disc pl-4 text-[11px]">
+              <li>ゴッドに攻撃が通ると封印が1枚めくれ、<strong class="text-white">攻撃された側の手札</strong>に加わります（ピンチほど手札が増える逆転設計）。</li>
+              <li>めくれたカードに<strong class="text-[#f0c869]">解放</strong>があれば、コスト0で即発動できます。</li>
+              <li>自分の封印が<strong class="text-white">残り3枚以下</strong>になるとゴッドが<strong class="text-[#f0c869]">覚醒</strong>します。</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- TAB 2: CONTROLS & FAQ -->
+    <div id="rules-panel-faq" class="rules-panel hidden space-y-4">
+      <section class="surface-panel rounded-xl p-5 space-y-3">
+        <h3 class="font-serif-jp text-base font-bold text-[#f3f5f8]">画面の基本操作</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs text-[#c5ccd6] leading-relaxed">
+          <div class="surface-inset rounded-lg p-3 flex items-start gap-2.5"><span class="shrink-0 px-2 py-0.5 rounded bg-white/[0.07] border border-white/10 text-[#f3f5f8] text-[10px] font-bold">手札をクリック</span><span>画面下に操作メニューが出ます。<strong class="text-white">「マナに置く」「プレイ」「贄送り混在…」「慈悲発動」「無コスト召喚」</strong>を選んで実行します。</span></div>
+          <div class="surface-inset rounded-lg p-3 flex items-start gap-2.5"><span class="shrink-0 px-2 py-0.5 rounded bg-white/[0.07] border border-white/10 text-[#f3f5f8] text-[10px] font-bold">ユニットをクリック</span><span>攻撃可能なユニットを選ぶと攻撃先が赤枠で光ります。狙いたい相手ユニットか相手ゴッドをクリックして攻撃します。</span></div>
+          <div class="surface-inset rounded-lg p-3 flex items-start gap-2.5"><span class="shrink-0 px-2 py-0.5 rounded bg-white/[0.07] border border-white/10 text-[#f3f5f8] text-[10px] font-bold">ホバー / 右クリック</span><span>盤面・手札・マリガン・構築画面のどこでも、カーソルを乗せるか右クリック（ダブルクリック）でカード全文と用語解説を確認できます。</span></div>
+          <div class="surface-inset rounded-lg p-3 flex items-start gap-2.5"><span class="shrink-0 px-2 py-0.5 rounded bg-white/[0.07] border border-white/10 text-[#f3f5f8] text-[10px] font-bold">構築(281) / SE設定</span><span>上部の<strong class="text-white">「構築(281)」</strong>タブで第一弾＋第二弾の全281枚からデッキを組んで保存でき、<strong class="text-white">「SE設定」</strong>で効果音の差し替えも可能です。</span></div>
+        </div>
+      </section>
+
+      <section class="surface-panel rounded-xl p-5 space-y-3">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <h3 class="font-serif-jp text-base font-bold text-[#f3f5f8]">よくある疑問（初心者Q&amp;A）</h3>
+          <span class="text-[11px] text-[#9aa3b2]">クリックすると回答が開きます</span>
+        </div>
+        <div class="space-y-2 text-xs text-[#c5ccd6]">
+          <details class="surface-inset rounded-lg p-3 border border-white/[0.08]" open>
+            <summary class="cursor-pointer font-bold text-[#f3f5f8] select-none">Q. 手札を「マナに置く」ボタンが押せないのはなぜ？</summary>
+            <p class="mt-2 pl-3 border-l-2 border-[#e2b14a]/60 leading-relaxed">マナ置きは<strong class="text-white">1ターンに1回、かつカードプレイや攻撃を行う前</strong>にしかできません。毎ターン始まったらまず最初にマナを1枚置く習慣をつけるとスムーズです。</p>
+          </details>
+          <details class="surface-inset rounded-lg p-3 border border-white/[0.08]">
+            <summary class="cursor-pointer font-bold text-[#f3f5f8] select-none">Q. 召喚したユニットですぐ攻撃できないのはなぜ？</summary>
+            <p class="mt-2 pl-3 border-l-2 border-[#e2b14a]/60 leading-relaxed">場に出たターンは<strong class="text-white">眩暈（めまい）</strong>のため攻撃できません。ただし<strong class="text-white">「恩恵」</strong>持ちは出したターンからゴッドにも即攻撃でき、<strong class="text-white">「祝福」</strong>持ちは出したターンから相手ユニットへ攻撃できます。</p>
+          </details>
+          <details class="surface-inset rounded-lg p-3 border border-white/[0.08]">
+            <summary class="cursor-pointer font-bold text-[#f3f5f8] select-none">Q. 相手のゴッドを攻撃できないのはなぜ？</summary>
+            <p class="mt-2 pl-3 border-l-2 border-[#e2b14a]/60 leading-relaxed">相手の祭壇に<strong class="text-white">「守護」（盾アイコン）</strong>を持つユニットがいる間は、ゴッドへの直接攻撃がブロックされます。先に守護ユニットを倒すか除去呪文でどかしましょう。</p>
+          </details>
+          <details class="surface-inset rounded-lg p-3 border border-white/[0.08]">
+            <summary class="cursor-pointer font-bold text-[#f3f5f8] select-none">Q. 第二弾の「慈悲」はどうやって使うの？</summary>
+            <p class="mt-2 pl-3 border-l-2 border-[#e2b14a]/60 leading-relaxed">手札の慈悲持ちカードをクリックすると<strong class="text-white">「慈悲発動」</strong>ボタンが表示されます。本来のコストを払わずに、手元のマナで払える段階（例：`[無限の姿]ニャルラトホテプ'`なら0〜10の11段階）を選んで呪文として発動できます。</p>
+          </details>
+          <details class="surface-inset rounded-lg p-3 border border-white/[0.08]">
+            <summary class="cursor-pointer font-bold text-[#f3f5f8] select-none">Q. 「効果なし」と「免疫：ゴッド効果」の違いは？</summary>
+            <p class="mt-2 pl-3 border-l-2 border-[#e2b14a]/60 leading-relaxed"><strong class="text-white">「効果なし」</strong>は能力を持たないバニラ状態（またはウボ=サスラの能力で効果を失って出た状態）で、原初系シナジーの対象になります。<strong class="text-white">「免疫：ゴッド効果」</strong>はゴッドの破壊・弱体化効果から守られている保護状態です。</p>
+          </details>
+          <details class="surface-inset rounded-lg p-3 border border-white/[0.08]">
+            <summary class="cursor-pointer font-bold text-[#f3f5f8] select-none">Q. 先攻と後攻で何が違うの？</summary>
+            <p class="mt-2 pl-3 border-l-2 border-[#e2b14a]/60 leading-relaxed"><strong class="text-white">先攻</strong>は1ターン目の2ドローがありません。<strong class="text-white">後攻</strong>は1ターン目から2枚ドローでき、さらに1試合に1回だけマナを+1できる<strong class="text-white">「神託マナ」</strong>ボタンを使えます。</p>
+          </details>
+        </div>
+      </section>
+    </div>
+
+    <!-- TAB 3: KEYWORDS & CARD TYPES -->
+    <div id="rules-panel-keywords" class="rules-panel hidden space-y-4">
+      <section class="surface-panel rounded-xl p-5 space-y-3">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <h3 class="font-serif-jp text-base font-bold text-[#f3f5f8]">8種のカードタイプ</h3>
+          <span class="text-[11px] text-[#9aa3b2]">祭壇には神話生物・探索者・魔法陣・儀式・印を合計6枚まで配置可能</span>
+        </div>
+        <div id="rules-card-types" class="surface-inset rounded-lg p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-[#c5ccd6] leading-relaxed"></div>
+      </section>
+
+      <section class="surface-panel rounded-xl p-5 space-y-3">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <h3 class="font-serif-jp text-base font-bold text-[#f3f5f8]">キーワード能力・用語辞典（第一弾＋第二弾）</h3>
+          <input id="rules-kw-search" type="search" placeholder="キーワードを検索（例：慈悲・守護・隠匿）" class="w-full sm:w-64 px-3 py-1.5 rounded-lg bg-[#0f1115] border border-white/15 text-xs text-white placeholder-[#7b8494] focus:outline-none focus:border-[#e2b14a]"/>
+        </div>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button type="button" data-rules-kw-cat="all" class="rules-kw-cat-btn px-2.5 py-1 rounded text-[11px] font-bold bg-[#e2b14a] text-[#111317]">すべて</button>
+          <button type="button" data-rules-kw-cat="offense" class="rules-kw-cat-btn px-2.5 py-1 rounded text-[11px] font-semibold bg-white/[0.06] text-[#c5ccd6] hover:bg-white/[0.12]">攻撃・速攻</button>
+          <button type="button" data-rules-kw-cat="defense" class="rules-kw-cat-btn px-2.5 py-1 rounded text-[11px] font-semibold bg-white/[0.06] text-[#c5ccd6] hover:bg-white/[0.12]">防御・状態・耐性</button>
+          <button type="button" data-rules-kw-cat="set2" class="rules-kw-cat-btn px-2.5 py-1 rounded text-[11px] font-semibold bg-white/[0.06] text-[#c5ccd6] hover:bg-white/[0.12]">第二弾・特殊</button>
+        </div>
+        <div id="rules-keyword-legend" class="surface-inset rounded-lg p-3.5 grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs text-[#c5ccd6] leading-relaxed"></div>
+      </section>
+    </div>
+
+    <!-- TAB 4: ALL 6 GODS GUIDE -->
+    <div id="rules-panel-gods" class="rules-panel hidden space-y-4">
+      <section class="surface-panel rounded-xl p-5 space-y-3">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div>
+            <h3 class="font-serif-jp text-base font-bold text-[#f3f5f8]">全6柱ゴッドガイド（第一弾＋第二弾）</h3>
+            <p class="text-[11px] text-[#9aa3b2] mt-0.5">初めて遊ぶなら「クトゥルフ」が扱いやすくおすすめです。各カードからそのままCPU練習戦を起動できます。</p>
+          </div>
+          <span class="text-[11px] px-2.5 py-1 rounded bg-white/[0.05] border border-white/10 text-[#c5ccd6]">第一弾3すくみ：クトゥルフ ＞ ツァトゥグア ＞ ハスター ＞ クトゥルフ</span>
+        </div>
+        <div id="rules-starter-gods" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs leading-relaxed"></div>
+      </section>
+    </div>
+
+    <!-- TAB 5: STORY & V1.3 ERRATA -->
+    <div id="rules-panel-story" class="rules-panel hidden space-y-4">
+      <section class="surface-panel rounded-xl p-5 space-y-3.5">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div>
+            <div class="text-[10px] font-mono tracking-widest text-[#e2b14a] uppercase">WORLD &amp; STORY · SET 1</div>
+            <h3 class="font-serif-jp text-base font-bold text-[#f3f5f8]">第一弾ストーリー『ダカーポ — 星辰の再演』</h3>
+          </div>
+          <span class="text-[11px] text-[#9aa3b2]">カード詳細パネルで主要カードのフレーバーテキストも読めます</span>
+        </div>
+        <div class="surface-inset rounded-lg p-4 space-y-2.5 text-xs text-[#c5ccd6] leading-relaxed font-serif-jp">
+          <p>星辰は再び、太古の破滅と同じ配列へと巡りつつあった。楽譜の冒頭へ還れと告げる記号——<strong class="text-white">「ダカーポ（Da Capo）」</strong>。かつて旧支配者たちが海と空を裂いて争った神話の夜が、いま一度、最初から奏でられようとしている。</p>
+          <p>海底の沈める都市ルルイエが微かに身じろぎした瞬間、異界都市カルコサから黄衣の風が吹き抜けた。深海と暴風、宿命の二柱が相まみえた余波は地底の暗闇ンカイにまで届き、永き眠りにあった古神の安眠をも引き裂く。召喚者たるプレイヤーは敵対ゴッドの<strong class="text-white">6枚の封印</strong>を砕き、覚醒の災厄を潜り抜けて、現世との楔を失った本体へ最後の一撃を叩き込む。</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs text-[#c5ccd6] leading-relaxed">
+          <div class="surface-inset rounded-lg p-3 space-y-1">
+            <div class="font-bold text-[#f3f5f8]">深海の呼び声（クトゥルフ陣営）</div>
+            <p>インスマスとダゴン秘密教団の混血を足場に、四柱の子ら（ガタノソア／イソグサ／ゾス＝オムモグ／クティーラ）が集う「大団円」へ。『星辰の変化』が刻まれるたびルルイエ浮上が迫る。</p>
+          </div>
+          <div class="surface-inset rounded-lg p-3 space-y-1">
+            <div class="font-bold text-[#f3f5f8]">黄衣の旋風（ハスター陣営）</div>
+            <p>戯曲『黄衣の王』と黒きハリ湖からイタクァ、双子ロイガー＆ツァール、ビヤーキーが飛来。古い信仰を風化させた『無名都市』を越え、謎の『黄色フードの少年』が正体解放へと至る。</p>
+          </div>
+          <div class="surface-inset rounded-lg p-3 space-y-1">
+            <div class="font-bold text-[#f3f5f8]">地底の増殖（ツァトゥグア陣営）</div>
+            <p>クン＝ヤンと暗闇のンカイで惰眠を貪っていた温和なる古神が、二柱の衝突に安眠を破られ『逆鱗』に触れる。溶け合い肥大する『無形の落とし子』の群れで戦場を地底から飲み込む。</p>
+          </div>
+          <div class="surface-inset rounded-lg p-3 space-y-1">
+            <div class="font-bold text-[#f3f5f8]">名もなき人類（中立・探索者）</div>
+            <p>組織的反撃の前夜。いけにえや狂信者が翻弄される中、名もなき探索者たちは『エルダーサイン』と『儀式中断』、そして折れぬ『精神論』だけを頼りに終焉へ抗う。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="surface-panel rounded-xl p-5 space-y-3.5">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div>
+            <div class="text-[10px] font-mono tracking-widest text-[#8ac4f4] uppercase">WORLD &amp; STORY · SET 2</div>
+            <h3 class="font-serif-jp text-base font-bold text-[#f3f5f8]">第二弾ストーリー — ヴェール・原初・混沌の交錯</h3>
+          </div>
+          <span class="text-[11px] text-[#9aa3b2]">新ゴッド3柱と『幻夢境』『ノーデンス』『グール』が参戦</span>
+        </div>
+        <div class="surface-inset rounded-lg p-4 space-y-2.5 text-xs text-[#c5ccd6] leading-relaxed font-serif-jp">
+          <p>星辰の再演が引き起こした綻びは、やがて物質界と夢の境界をも塗り替えてゆく。見る者の理性を砕くヴェールが垂れ下がり、すべての命が還る原初の澱が脈打ち、そして開幕から封印を解かれた<strong class="text-white">這いよる混沌</strong>が戦場の法則そのものを書き換え始めた。</p>
+          <p>一方で地下には『グールの地下トンネル』が広がり、夢の領域『幻夢境(ドリームランド)』は現実と記憶（マナと贄）を幾度も入れ替える。秩序を守る旧神『ノーデンス』、再び交差する『伝説なる二柱』、そして『人類の反逆』——第二弾では、神話の理と狂気がより深く絡み合う。</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs text-[#c5ccd6] leading-relaxed">
+          <div class="surface-inset rounded-lg p-3 space-y-1 border border-[#5ea8e6]/25">
+            <div class="font-bold text-[#8ac4f4]">ダオロス陣営（ヴェールを被るもの）</div>
+            <p>ヴェールを剥がした者を狂気で討つ無機質の外なる神。『ダオロスの模型』や『狂気』『福音』の連鎖を軸に、全解放の災厄で敵の召喚そのものを封じ込める。</p>
+          </div>
+          <div class="surface-inset rounded-lg p-3 space-y-1 border border-[#2ea885]/25">
+            <div class="font-bold text-[#7ae0c0]">ウボ=サスラ陣営（万物の造物主）</div>
+            <p>『創世の刻』とともに『ウボ=サスラの雛』『ウボ=サスラからの生き物』が湧き出す原初の源。能力を持たない「効果なし」の姿こそが最大の武器となり、圧倒的な物量で盤面を埋め尽くす。</p>
+          </div>
+          <div class="surface-inset rounded-lg p-3 space-y-1 border border-[#d9434e]/30">
+            <div class="font-bold text-[#f7adb2]">ニャルラトホテプ陣営（這いよる混沌）</div>
+            <p>『輝くトラペゾヘドロン』と『型なき千の姿』を操る千の貌のトリックスター。開幕から封印0で常時ルールを書き換え、11段階の『慈悲』や『神の御戯れ』『憎しみの像'』で戦況を自在に揺さぶる。</p>
+          </div>
+          <div class="surface-inset rounded-lg p-3 space-y-1 border border-[#e2b14a]/25">
+            <div class="font-bold text-[#f0c869]">幻夢境・秩序・地下の蠢き</div>
+            <p>『神の秩序の番人 ノーデンス』がナイトゴーントと「印」を束ねて秩序を保ち、地下からは『グール』と『バイアティス』が台頭。『移り行く歴史』や『幻夢境(ドリームランド)』が時間と領域を歪める中、『人類の反逆』はなお続く。</p>
+          </div>
+        </div>
+      </section>
+    </div>
   </main>
 
   <!-- MODAL: GENERIC -->
@@ -1006,6 +1204,62 @@ html_template = r'''<!DOCTYPE html>
       </div>
       <div id="modal-generic-body" class="overflow-y-auto flex-1 pr-1 scrollbar-thin text-xs space-y-2"></div>
       <div id="modal-generic-footer" class="flex justify-end gap-2 pt-2 border-t border-white/[0.08]"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: IN-DUEL QUICK RULES -->
+  <div id="modal-duel-rules" class="fixed inset-0 z-[60] hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="w-full max-w-2xl brass-panel rounded-xl p-4 space-y-3 max-h-[86vh] flex flex-col">
+      <div class="flex items-center justify-between gap-2 pb-2 border-b border-white/[0.08]">
+        <div>
+          <h3 class="font-serif-jp text-sm font-bold text-[#f3f5f8]">対戦中ルール・用語クイック確認</h3>
+          <p class="text-[10px] text-[#9aa3b2]">盤面を保持したままルールやキーワードを確認できます</p>
+        </div>
+        <button id="btn-close-duel-rules" class="px-2.5 py-1 rounded bg-white/[0.06] hover:bg-white/[0.14] text-xs font-bold text-[#e2e6ec] transition">✕ 閉じる</button>
+      </div>
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <button type="button" data-dr-tab="summary" class="dr-tab-btn px-2.5 py-1 rounded-md text-xs font-bold bg-[#e2b14a] text-[#111317]">早見表</button>
+        <button type="button" data-dr-tab="keywords" class="dr-tab-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-white/[0.06] text-[#c5ccd6] hover:bg-white/[0.12]">用語・キーワード検索</button>
+        <button type="button" data-dr-tab="types" class="dr-tab-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-white/[0.06] text-[#c5ccd6] hover:bg-white/[0.12]">カード種別</button>
+      </div>
+      <div class="overflow-y-auto flex-1 pr-1 scrollbar-thin text-xs space-y-3">
+        <div id="dr-panel-summary" class="dr-panel space-y-2.5">
+          <div class="surface-inset rounded-lg p-3 border border-[#e2b14a]/35 space-y-1">
+            <div class="font-bold text-[#f0c869]">勝利条件</div>
+            <p class="text-[#e2e6ec] leading-relaxed">相手の<strong class="text-white">封印6枚</strong>をすべて外した後、相手ゴッドへ<strong class="text-white">もう1回直接攻撃</strong>を通せば勝利（相手の山札切れドロー不能でも勝利）。</p>
+          </div>
+          <div class="surface-inset rounded-lg p-3 border border-white/[0.08] space-y-1.5">
+            <div class="font-bold text-white">1ターンの流れ（4ステップ）</div>
+            <ol class="list-decimal pl-4 space-y-1 text-[#c5ccd6] leading-relaxed">
+              <li><strong class="text-white">回復＆2ドロー</strong>：マナ全回復・眩暈解除・2枚ドロー（先攻1T目のみドローなし）。</li>
+              <li><strong class="text-[#f0c869]">マナを1枚置く</strong>：プレイや攻撃の<strong class="text-[#f0c869]">前に</strong>手札から1枚（1T1回・任意）。</li>
+              <li><strong class="text-white">プレイ＆攻撃</strong>：順不同・何度でも可。タップ払いと贄送り払いを混在可能。</li>
+              <li><strong class="text-white">ターン終了</strong>：手札が<strong class="text-white">5枚</strong>（カルコサ時は7枚）を超えていたら超過分を贄へ。</li>
+            </ol>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div class="surface-inset rounded-lg p-3 border border-white/[0.08] space-y-1">
+              <div class="font-bold text-white">バトル・守護・眩暈</div>
+              <p class="text-[#c5ccd6] leading-relaxed">ATKが高い方が勝ち（同値は相打ち）。相手盤面に<strong class="text-white">守護</strong>がいる間はゴッドへ直接攻撃不可。出したターンは<strong class="text-white">眩暈</strong>で攻撃不可（<strong class="text-white">恩恵</strong>・<strong class="text-white">祝福</strong>なら即攻撃可）。</p>
+            </div>
+            <div class="surface-inset rounded-lg p-3 border border-white/[0.08] space-y-1">
+              <div class="font-bold text-white">封印・解放・覚醒・慈悲</div>
+              <p class="text-[#c5ccd6] leading-relaxed">割られた封印は手札へ（<strong class="text-white">解放</strong>持ちはコスト0で即発動）。残り3枚以下でゴッド覚醒。手札の<strong class="text-white">慈悲</strong>持ちは「慈悲発動」から段階を選んで呪文発動可能。</p>
+            </div>
+          </div>
+        </div>
+        <div id="dr-panel-keywords" class="dr-panel hidden space-y-2.5">
+          <input id="duel-rules-kw-search" type="search" placeholder="用語を検索（例：眩暈・慈悲・守護・隠匿・福音）" class="w-full px-3 py-1.5 rounded-lg bg-[#0f1115] border border-white/15 text-xs text-white placeholder-[#7b8494] focus:outline-none focus:border-[#e2b14a]"/>
+          <div id="duel-rules-kw-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#c5ccd6] leading-relaxed"></div>
+        </div>
+        <div id="dr-panel-types" class="dr-panel hidden">
+          <div id="duel-rules-type-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#c5ccd6] leading-relaxed"></div>
+        </div>
+      </div>
+      <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/[0.08]">
+        <span class="text-[10px] text-[#9aa3b2]">※閉じても現在の対戦盤面はそのまま続行されます</span>
+        <button id="btn-close-duel-rules-foot" class="px-3.5 py-1.5 rounded bg-[#e2b14a] hover:bg-[#edc266] text-xs font-extrabold text-[#111317] transition">盤面に戻る</button>
+      </div>
     </div>
   </div>
 
@@ -1073,6 +1327,28 @@ function godSigilSvg(godId, size = 32) {
       <circle cx="20" cy="20" r="2.5" fill="#e5c06b"/>
     </svg>`;
   }
+  if (godId === 'S2-001') {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 40 40" fill="none" stroke="#7dd3fc" stroke-width="1.5">
+      <polygon points="20 3 36 20 20 37 4 20" stroke-opacity="0.75"/>
+      <polygon points="20 9 31 20 20 31 9 20" fill="rgba(125,211,252,0.12)"/>
+      <path d="M12 12 L28 28 M28 12 L12 28" stroke-opacity="0.8"/>
+      <circle cx="20" cy="20" r="2.6" fill="#7dd3fc"/>
+    </svg>`;
+  }
+  if (godId === 'S2-002') {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 40 40" fill="none" stroke="#6ee7b7" stroke-width="1.5">
+      <circle cx="20" cy="20" r="15" stroke-opacity="0.65"/>
+      <circle cx="20" cy="20" r="9" fill="rgba(110,231,183,0.14)"/>
+      <circle cx="14" cy="17" r="2.2" fill="#6ee7b7"/><circle cx="26" cy="17" r="2.2" fill="#6ee7b7"/><circle cx="20" cy="26" r="2.5" fill="#6ee7b7"/>
+    </svg>`;
+  }
+  if (godId === 'S2-003') {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 40 40" fill="none" stroke="#f28b92" stroke-width="1.5">
+      <polygon points="20 3 34 14 29 34 11 34 6 14" stroke-opacity="0.75"/>
+      <polygon points="20 10 29 27 11 27" fill="rgba(242,139,146,0.16)"/>
+      <circle cx="20" cy="21" r="2.6" fill="#f28b92"/>
+    </svg>`;
+  }
   return `<svg width="${size}" height="${size}" viewBox="0 0 40 40" fill="none" stroke="#bfa993" stroke-width="1.5">
     <polygon points="20 4 35 20 20 36 5 20" stroke-opacity="0.65"/>
     <circle cx="20" cy="20" r="10" stroke-dasharray="3 3" stroke-opacity="0.75"/>
@@ -1099,10 +1375,19 @@ const KEYWORD_GLOSSARY = {
   'デュオ': 'ゴッドへの攻撃で封印を2枚外す。',
   'トリオ': 'ゴッドへの攻撃で封印を3枚外す。',
   'カルテット': 'ゴッドへの攻撃で封印を4枚外す。',
-  'クインテット': 'ゴッドへの攻撃で封印を5枚外す。'
+  'クインテット': 'ゴッドへの攻撃で封印を5枚外す。',
+  'セクステット': 'ゴッドへの攻撃で封印を6枚外す。',
+  '祝福': '召喚したターンから相手の神話生物・探索者へ攻撃できる（ゴッドへの直接攻撃は不可）。',
+  '狂気': '祭壇に出た時、自身を破壊することで発動する効果。',
+  '福音': '祭壇に出たターン中に破壊された時に発動する効果。',
+  '天啓': '自身のゴッドの封印がすべて外れている（0枚の）時に有効になる効果。',
+  '効果なし': '能力を持たない、または効果を失った原初状態。ウボ=サスラ系シナジーの対象になる。',
+  '慈悲': '通常コストが払えない時、指定の慈悲コストを支払って呪文扱いで発動できる効果。',
+  '贄喰らい': '自分の祭壇の「いけにえ」魔法陣を指定枚数破壊して発動する効果。',
+  '眩暈': '祭壇に出たターンは攻撃できない状態。次の自分ターン開始時に解除される（恩恵・祝福なら即攻撃可）。'
 };
 
-const STANDALONE_KW_RE = /^(守護|貫通|道連れ|恩恵|解放|リベンジ|隠匿|ライド|デュオ|トリオ|カルテット|クインテット|免疫：[^\s　]+|かたき討ち：[^\s　]+)$/;
+const STANDALONE_KW_RE = /^(守護|貫通|道連れ|恩恵|祝福|解放|リベンジ|隠匿|加護|ライド|デュオ|トリオ|カルテット|クインテット|セクステット|免疫：[^\s　]+|かたき討ち：[^\s　]+)$/;
 
 function parseCardAbilities(rawText, kwList = []) {
   const lines = String(rawText || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
@@ -1167,7 +1452,7 @@ function getAbilityStyle(rawKey) {
   if (k === '共鳴' || k.startsWith('共鳴：')) return { icon: 'resonance', cls: 'bg-purple-500/20 border-purple-400/60 text-[#d2c7ed]', tip: KEYWORD_GLOSSARY['共鳴'] };
   if (['ライド','スワップ','加護'].includes(k)) return { icon: 'link', cls: 'bg-teal-500/20 border-teal-400/60 text-teal-200', tip: '' };
   if (k === '硬直') return { icon: 'stun', cls: 'bg-rose-950/85 border-rose-500/65 text-[#f7adb2]', tip: 'このターン攻撃できない硬直状態。' };
-  if (k === '酔い') return { icon: 'sick', cls: 'bg-[#222730]/85 border-slate-500/50 text-[#c5ccd6]', tip: '召喚酔い（このターンは攻撃不可）。' };
+  if (k === '眩暈') return { icon: 'sick', cls: 'bg-[#222730]/85 border-slate-500/50 text-[#c5ccd6]', tip: '祭壇に出たターンは攻撃できない状態（恩恵・祝福なら即攻撃可）。' };
   if (k === '行動済') return { icon: 'done', cls: 'bg-[#181c22]/85 border-slate-600/45 text-[#9aa3b2]', tip: 'このターンすでに攻撃済み。' };
   if (k === '無コスト召喚') return { icon: 'release', cls: 'bg-[#6a5899]/24 border-[#9b87cc]/55 text-[#d2c7ed]', tip: '効果によってコスト0で召喚されたユニット。' };
   if (k === '登場時') return { icon: 'enter', cls: 'bg-[#261b10] border-[#e2b14a]/55 text-[#f0c869]', tip: '祭壇に出た時に発動する効果を持つ。' };
@@ -1831,9 +2116,12 @@ function showToast(msg, tone = 'info') {
 }
 
 function godTheme(godId) {
-  if (godId === 'S1-001') return { cls: 'border-[#2ea885]/45 bg-[#0c1415]', accent: 'text-[#7ae0c0]', bar: 'bg-emerald-400', tag: '対ツァトゥグア有利' };
-  if (godId === 'S1-002') return { cls: 'border-amber-500/40 bg-[#15120c]', accent: 'text-[#f0c869]', bar: 'bg-[#e2b14a]', tag: '対クトゥルフ有利' };
-  return { cls: 'border-fuchsia-500/40 bg-[#140e18]', accent: 'text-[#b8a8e0]', bar: 'bg-fuchsia-400', tag: '対ハスター有利' };
+  if (godId === 'S1-001') return { cls: 'border-[#2ea885]/45 bg-[#0c1415]', accent: 'text-[#7ae0c0]', bar: 'bg-emerald-400', tag: '第一弾・対ツァトゥグア有利' };
+  if (godId === 'S1-002') return { cls: 'border-amber-500/40 bg-[#15120c]', accent: 'text-[#f0c869]', bar: 'bg-[#e2b14a]', tag: '第一弾・対クトゥルフ有利' };
+  if (godId === 'S1-003') return { cls: 'border-fuchsia-500/40 bg-[#140e18]', accent: 'text-[#b8a8e0]', bar: 'bg-fuchsia-400', tag: '第一弾・対ハスター有利' };
+  if (godId === 'S2-001') return { cls: 'border-sky-400/45 bg-[#0c1218]', accent: 'text-[#7dd3fc]', bar: 'bg-sky-400', tag: '第二弾・カウンター＆福音' };
+  if (godId === 'S2-002') return { cls: 'border-emerald-400/45 bg-[#0c1512]', accent: 'text-[#6ee7b7]', bar: 'bg-emerald-400', tag: '第二弾・原初バニラ展開' };
+  return { cls: 'border-rose-400/45 bg-[#180d12]', accent: 'text-[#fda4af]', bar: 'bg-rose-400', tag: '第二弾・開幕封印0変則' };
 }
 
 function typeVisual(t) {
@@ -2108,12 +2396,12 @@ function makePlayer(pid, label, deckSpec, initHand = 5) {
   deckSpec.cards.forEach(([cid, cnt]) => { for (let i = 0; i < cnt; i++) deck.push(cid); });
   deck = shuffle(deck);
   const seals = deck.splice(0, 6), hand = deck.splice(0, initHand);
-  return { pid, label, deckName: deckSpec.name, godId: deckSpec.god_id, deck, seals, hand, matReady: [], matTapped: [], altar: [], magicCircles: [], rituals: [], signs: [], grave: [], exile: [], hasturTriggered: false, tsathUpgraded: false, coinAvail: pid === 1, honeyMeadFetched: false, noLoseUntilTurn: 0, pendingLoseReason: '', s009UsedTurn: 0, s079Toggle: false };
+  return { pid, label, deckName: deckSpec.name, godId: deckSpec.god_id, deck, seals, hand, matReady: [], matTapped: [], altar: [], magicCircles: [], rituals: [], signs: [], grave: [], exile: [], hasturTriggered: false, tsathUpgraded: false, daolothTriggered: false, usedDaoCounterTurn: 0, usedDaoMadnessTurn: 0, usedUbboTurn: 0, usedNyarActTurn: 0, cantSummonTurn: 0, noFreeSummonTurn: 0, s2040Turn: 0, extraTurns: 0, coinAvail: pid === 1, honeyMeadFetched: false, noLoseUntilTurn: 0, pendingLoseReason: '', s009UsedTurn: 0, s079Toggle: false };
 }
 function makeUnit(cid, owner, freeSummon = false) {
   const c = CARD_MAP[cid];
   const freeEnkei = freeSummon && (!G || !G.rules || G.rules.freeSummonEnkei !== false);
-  return { uid: uidSeq++, cid, owner, freeSummon, summonedThisTurn: true, attacked: false, stunned: false, atkMod: 0, immuneAtkDown: c.text.includes('免疫：ATKダウン'), immuneStun: c.text.includes('免疫：硬直'), immuneGodEffect: false, extraGuardian: false, extraDuo: false, extraEnkei: freeEnkei, extraPierce: false, indestructibleUntilTurn: 0, ridingUnder: null, revealed: false };
+  return { uid: uidSeq++, cid, owner, originalOwner: owner, freeSummon, silenced: false, summonedThisTurn: true, attacked: false, extraAttacks: 0, stunned: false, atkMod: 0, tempAtkMod: 0, tempAtkUntilTurn: 0, immuneAtkDown: c.text.includes('免疫：ATKダウン'), immuneStun: c.text.includes('免疫：硬直'), immuneGodEffect: false, immuneOwnGodDebuff: c.text.includes('免疫：自身のゴッドによるデバフ'), extraGuardian: false, extraDuo: false, extraEnkei: freeEnkei, extraShukufuku: false, extraDeathlink: false, extraPierce: false, indestructibleUntilTurn: 0, ridingUnder: null, revealed: false };
 }
 
 function initGame(mode, p1Spec, p2Spec, p1Name = 'プレイヤー1', p2Name = 'プレイヤー2', privacyCurtain = true, silent = false, rulesOverride = null) {
@@ -2135,6 +2423,28 @@ function initGame(mode, p1Spec, p2Spec, p1Name = 'プレイヤー1', p2Name = '�
     addLog(`ターン1：${p1Name}の先攻（1ターン目はドローなし）`, 'system');
   }
   applyAutoMana(G.players[0]);
+  for (const pl of G.players) {
+    if (pl.godId === 'S2-003' && pl.seals.length > 0) {
+      const opened = pl.seals.splice(0);
+      const kaihouCands = opened.filter(cid => (CARD_MAP[cid].kw || []).includes('解放'));
+      pl.grave.push(...opened);
+      addLog(`【G・ニャルラトホテプ開幕】${pl.label}の封印6枚がすべて外れ贄に置かれた（解放最大1枚発動可）！`, 'danger');
+      if (kaihouCands.length > 0) {
+        const isAuto = (mode === 'cpu' && pl.pid === 1) || (mode === 'online' && pl.pid !== G.perspective);
+        if (isAuto) {
+          const pick = kaihouCands[0];
+          const gi = pl.grave.lastIndexOf(pick);
+          if (gi !== -1) pl.grave.splice(gi, 1);
+          const pc = CARD_MAP[pick];
+          addLog(`【開幕解放】${pl.label}が ${pc.name} を無コスト発動！`, 'accent');
+          if (['神話生物', '探索者'].includes(pc.type)) summonUnit(pl, pick, true, { source: 'seal' });
+          else if (pc.type === '呪文') resolveSpell(pl, pick);
+        } else if (!silent) {
+          pendingModalQueue.push({ type: 'nyar_opening_kaihou', pid: pl.pid, cands: kaihouCands });
+        }
+      }
+    }
+  }
   inspectCard(G.players[0].godId);
   clearEffectBanners();
   renderAll();
@@ -2153,9 +2463,48 @@ function virtualGrave(p) {
   for (const pl of G.players) if (pl.godId === 'S1-002' && pl.seals.length === 0) bonus += 15;
   return p.grave.length + bonus;
 }
+function isVanillaUnit(u) {
+  if (!u) return false;
+  const c = CARD_MAP[u.cid], p = G.players[u.owner];
+  if (u.silenced) return true;
+  if (!c.text || c.text.trim() === '' || c.text.includes('効果なしとして扱う')) return true;
+  if (G.area && G.area.cid === 'S2-004' && G.area.owner === p.pid) return true;
+  return false;
+}
+function hasShukufuku(u) {
+  if (!u || u.stunned) return false;
+  const c = CARD_MAP[u.cid], p = G.players[u.owner], opp = G.players[1 - u.owner];
+  if (u.extraShukufuku) return true;
+  if (!u.silenced && (c.kw || []).includes('祝福')) return true;
+  if (isVanillaUnit(u) && p.magicCircles.includes('S2-032')) return true;
+  if (opp.godId === 'S2-003' && hasRawEnkei(u)) return true;
+  return false;
+}
+function hasRawEnkei(u) {
+  const c = CARD_MAP[u.cid], p = G.players[u.owner];
+  if (u.extraEnkei) return true;
+  if (!u.silenced && (c.kw || []).includes('恩恵')) return true;
+  if (c.name.includes('深き者ども') && p.altar.some(x => x.cid === 'S1-018' && !x.stunned && !x.silenced)) return true;
+  if (isVanillaUnit(u) && p.altar.some(x => x.cid === 'S2-030' && !x.stunned && !x.silenced) && p.magicCircles.some(m => CARD_MAP[m].name.includes('ゾン・メザマレックの水晶'))) return true;
+  if (!u.silenced && u.cid === 'S2-099' && p.seals.length === 0) return true;
+  if (!u.silenced && u.cid === 'S2-095' && virtualGrave(p) >= 15) return true;
+  return false;
+}
+function canAttackAny(u) {
+  if (!u || u.stunned || u.attacked || effAtk(u) <= 0) return false;
+  if (['S1-049', 'S1-050', 'S2-034', 'S2-047', 'S2-090', 'S2-153', 'S2-156'].includes(u.cid) && !u.silenced) return false;
+  if (u.summonedThisTurn && !hasEnkei(u) && !hasShukufuku(u)) return false;
+  return true;
+}
+function canAttackGodNow(u) {
+  if (!canAttackAny(u)) return false;
+  if (['S1-094', 'S2-078', 'S2-094', 'S2-098'].includes(u.cid) && !u.silenced) return false;
+  if (u.summonedThisTurn && !hasEnkei(u)) return false;
+  return true;
+}
 function effAtk(u) {
   const p = G.players[u.owner], opp = G.players[1 - u.owner], c = CARD_MAP[u.cid];
-  let atk = (c.atk || 0) + u.atkMod;
+  let atk = (c.atk || 0) + u.atkMod + (u.tempAtkMod || 0);
   const areaCid = G.area ? G.area.cid : null;
   if (areaCid === 'S1-005' && c.name.includes('深き者ども')) atk += 100;
   if (areaCid === 'S1-029' && c.name === '[クトゥルフ信仰]深き者ども') atk += 300;
@@ -2171,6 +2520,14 @@ function effAtk(u) {
     if (topTarget && topTarget.uid === u.uid) atk -= 200;
   }
   if (G.area && G.area.owner === opp.pid && areaCid === 'S1-030' && !u.immuneAtkDown) atk -= 100 * opp.altar.filter(x => CARD_MAP[x.cid].name.includes('深き者ども')).length;
+  if (isVanillaUnit(u) && p.altar.some(x => x.cid === 'S2-020' && !x.stunned && !x.silenced)) atk += 300;
+  if (areaCid === 'S2-028' && G.area.owner === p.pid) atk += p.altar.some(x => CARD_MAP[x.cid].name.includes('古のもの')) ? 200 : 100;
+  if (!u.silenced && u.cid === 'S2-095' && p.seals.length === 0) atk += 800;
+  if (!u.silenced && u.cid === 'S2-014' && opp.altar.length >= 0) {}
+  if (opp.altar.some(x => x.cid === 'S2-014' && !x.stunned && !x.silenced) && !u.immuneAtkDown) atk -= 50;
+  if (opp.altar.some(x => x.cid === 'S2-172' && !x.stunned && !x.silenced) && !u.immuneAtkDown) atk -= 100;
+  if (p.altar.some(x => x.cid === 'S2-117' && !x.stunned && !x.silenced) && c.name.includes('いけにえ')) atk += 100;
+  if (p.magicCircles.includes('S2-023') && c.name.includes('いけにえ')) atk = Math.max(0, 1000 - (c.atk || 0)) + u.atkMod;
   if (opp.godId === 'S1-001' && opp.seals.length > 0 && !u.immuneAtkDown && !u.immuneGodEffect) {
     if (opp.altar.some(x => x.cid === 'S1-018') && areaCid === 'S1-005') atk -= 400;
     else if (atk > 50) atk = Math.max(50, atk - 100);
@@ -2180,7 +2537,10 @@ function effAtk(u) {
 function isGuardian(u) {
   if (u.stunned) return false;
   const c = CARD_MAP[u.cid], p = G.players[u.owner];
-  if (u.extraGuardian || c.kw.includes('守護')) { if ((u.cid === 'S1-047' || u.cid === 'S1-073') && p.seals.length > 0) return false; return true; }
+  if (p.godId === 'S2-003' && !isStealthed(u)) return true;
+  if (u.extraGuardian || (!u.silenced && c.kw.includes('守護'))) { if ((u.cid === 'S1-047' || u.cid === 'S1-073') && p.seals.length > 0) return false; return true; }
+  if (isVanillaUnit(u) && p.magicCircles.includes('S2-035')) return true;
+  if (G.area && G.area.cid === 'S2-184' && (c.name.includes("'") || c.name.includes('ニャルラトホテプ'))) return true;
   if (c.name.includes('深き者ども') && p.altar.some(x => x.cid === 'S1-017' && !x.stunned)) return true;
   if (u.cid === 'S1-021' && G.area && G.area.cid === 'S1-029') return true;
   if (G.area && G.area.cid === 'S1-057' && (c.name.includes('ツァール') || c.name.includes('ロイガー'))) return true;
@@ -2188,25 +2548,36 @@ function isGuardian(u) {
 }
 function isDeathlink(u) {
   if (u.stunned) return false;
-  const c = CARD_MAP[u.cid];
-  return c.kw.includes('道連れ') || (u.freeSummon && G.area && G.area.cid === 'S1-066' && c.type === '神話生物');
+  const c = CARD_MAP[u.cid], p = G.players[u.owner];
+  if (u.extraDeathlink) return true;
+  if (!u.silenced && c.kw.includes('道連れ')) return true;
+  if (p.magicCircles.includes('S2-016') && c.name.includes('いけにえ')) return true;
+  if (G.area && G.area.cid === 'S2-184' && (c.name.includes("'") || c.name.includes('ニャルラトホテプ'))) return true;
+  return !!(u.freeSummon && G.area && G.area.cid === 'S1-066' && c.type === '神話生物');
 }
 function hasEnkei(u) {
-  const c = CARD_MAP[u.cid], p = G.players[u.owner];
-  return u.extraEnkei || c.kw.includes('恩恵') || (c.name.includes('深き者ども') && p.altar.some(x => x.cid === 'S1-018' && !x.stunned));
+  if (!u || u.stunned) return false;
+  const opp = G.players[1 - u.owner];
+  if (opp.godId === 'S2-003') return false;
+  return hasRawEnkei(u);
 }
 function isStealthed(u) {
-  return !!(u && !u.revealed && !u.stunned && (CARD_MAP[u.cid].kw || []).includes('隠匿'));
+  return !!(u && !u.revealed && !u.stunned && !u.silenced && (CARD_MAP[u.cid].kw || []).includes('隠匿'));
 }
 function hasKago(u) {
-  return !!(u && !u.stunned && (CARD_MAP[u.cid].kw || []).includes('加護'));
+  if (!u || u.stunned || u.silenced) return false;
+  const opp = G.players[1 - u.owner];
+  if (opp.godId === 'S2-003') return false;
+  return !!((CARD_MAP[u.cid].kw || []).includes('加護'));
 }
 function isRideHost(u) {
-  return !!(u && !u.stunned && !u.ridingUnder && (CARD_MAP[u.cid].kw || []).includes('ライド'));
+  return !!(u && !u.stunned && !u.silenced && !u.ridingUnder && (CARD_MAP[u.cid].kw || []).includes('ライド'));
 }
 function sealPower(u) {
-  if (['S1-049', 'S1-050', 'S1-094'].includes(u.cid)) return 0;
+  if (['S1-049', 'S1-050', 'S1-094', 'S2-078', 'S2-090', 'S2-094', 'S2-098'].includes(u.cid) && !u.silenced) return 0;
+  if (u.silenced) return u.extraDuo ? 2 : 1;
   const kw = CARD_MAP[u.cid].kw;
+  if (kw.includes('セクステット')) return 6;
   if (kw.includes('クインテット')) return 5;
   if (kw.includes('カルテット')) return 4;
   if (kw.includes('トリオ')) return 3;
@@ -2233,6 +2604,108 @@ function getFormlessSacReq(cid) {
   if (cid === 'S1-074') return 5;
   return 0;
 }
+function getJihiOptions(cid) {
+  const c = CARD_MAP[cid];
+  if (!c || !c.text) return [];
+  const opts = [];
+  const lines = c.text.split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const m = lines[i].match(/^慈悲[：:]?\s*[（(](\d+)[）)][：:]?(.*)$/);
+    if (m) {
+      let desc = m[2].trim();
+      if (!desc && lines[i + 1]) desc = lines[i + 1].trim();
+      opts.push({ cost: Number(m[1]), desc });
+    }
+  }
+  return opts.sort((a, b) => b.cost - a.cost);
+}
+
+function executeJihiEffect(p, cid, tierCost) {
+  const opp = G.players[1 - p.pid], c = CARD_MAP[cid];
+  SFX.spell();
+  addLog(`【慈悲(${tierCost})】${p.label}が ${c.name} の慈悲効果を発動！`, 'accent');
+  queueEffectBanner({ tag: `慈悲(${tierCost})`, title: c.name, desc: `コスト${tierCost}で慈悲効果を発動`, tone: 'violet', actor: p.label, duration: 1700 });
+  if (cid === 'S2-067') {
+    if (tierCost === 10) { breakSeals(opp, 2, null); }
+    else if (tierCost === 9) { [...opp.altar].forEach(u => destroyUnit(opp, u)); }
+    else if (tierCost === 8) { for (let k = 0; k < 2; k++) if (opp.hand.length) opp.grave.push(opp.hand.pop()); }
+    else if (tierCost === 7) { const u = p.altar[0]; if (u) u.extraEnkei = true; }
+    else if (tierCost === 6) { breakSeals(opp, 1, null); }
+    else if (tierCost === 5) { drawCards(p, 2); }
+    else if (tierCost === 4) { queueOppUnitPick(p, opp, { title: '慈悲(4)：破壊する相手ユニットを選択', effect: 'destroy', filterFn: () => true, sourceName: "[無限の姿]ニャルラトホテプ'" }); }
+    else if (tierCost === 3) { drawCards(p, 1); }
+    else if (tierCost === 2) { if (p.seals.length === 0) drawCards(p, 1); }
+    else if (tierCost === 1) { const u = p.altar[0]; if (u) u.atkMod += 100; }
+    else if (tierCost === 0) { if (p.hand.length) p.grave.push(p.hand.pop()); }
+  } else if (cid === 'S2-064') {
+    if (tierCost === 9) { [...opp.altar].forEach(u => destroyUnit(opp, u)); }
+    else if (tierCost === 5) { breakSeals(opp, 1, null); }
+  } else if (cid === 'S2-095') {
+    for (let k = 0; k < 2; k++) if (p.deck.length) p.grave.push(p.deck.pop());
+  } else if (cid === 'S2-114') {
+    drawCards(p, 1);
+    const tg = opp.altar.find(x => CARD_MAP[x.cid].type === '神話生物' && !x.immuneAtkDown);
+    if (tg) tg.atkMod -= 100;
+  } else if (cid === 'S2-119') {
+    if (tierCost === 6) queueOppUnitPick(p, opp, { title: '慈悲(6)：破壊する相手神話生物を選択', effect: 'destroy', filterFn: x => CARD_MAP[x.cid].type === '神話生物', sourceName: '[夢への一歩]いけにえ' });
+    else if (tierCost === 4) { const u = p.altar[0]; if (u) u.atkMod += 100; }
+    else if (tierCost === 3) drawCards(p, 1);
+  } else if (cid === 'S2-138') {
+    drawCards(p, 1);
+  } else if (cid === 'S2-182') {
+    const su = summonUnit(p, cid, true, { source: 'hand', silenced: true });
+    if (su) su.atkMod = 100 - (CARD_MAP[cid].atk || 0);
+    return;
+  } else if (cid === 'S2-183') {
+    if (opp.altar.length >= 2) opp.altar.forEach(x => { if (!x.immuneAtkDown) x.atkMod -= 200; });
+    else if (opp.altar.length === 1 && !opp.altar[0].immuneAtkDown) opp.altar[0].atkMod -= 600;
+  }
+  p.grave.push(cid);
+  checkStateDeaths();
+}
+
+function triggerSignEffect(ownerP, oppP, cid, freeNoCost = false) {
+  const c = CARD_MAP[cid];
+  const cost = freeNoCost ? 0 : (c.cost || 0);
+  if (cost > 0) {
+    if (ownerP.matReady.length < cost) return false;
+    payCost(ownerP, cost, 'tap');
+  }
+  const si = ownerP.signs.indexOf(cid);
+  if (si !== -1) ownerP.signs.splice(si, 1);
+  ownerP.grave.push(cid);
+  SFX.spell();
+  addLog(`【印発動】${ownerP.label}の ${c.name}${freeNoCost ? '（無コスト）' : ''}！`, 'danger');
+  showCutin('印発動', `${c.name}`, cid);
+  if (cid === 'S2-025') { breakSeals(oppP, 2, null); }
+  else if (cid === 'S2-046') {
+    const ti = ownerP.hand.findIndex(x => CARD_MAP[x].name.includes('ティンダロスの猟犬'));
+    if (ti !== -1) { const [got] = ownerP.hand.splice(ti, 1); summonUnit(ownerP, got, true, { source: 'hand' }); }
+  } else if (cid === 'S2-075') {
+    addLog(`【黒い風'】現在行動中のターンを強制終了する！`, 'danger');
+    setTimeout(() => { if (G && G.winner === null) finishEndTurnAfterCap(); }, 300);
+  } else if (cid === 'S2-123') {
+    queueOppUnitPick(ownerP, oppP, { title: '意味ある犠牲：破壊する相手ユニットを選択', effect: 'destroy', filterFn: () => true, sourceName: '意味ある犠牲' });
+  } else if (cid === 'S2-135') {
+    drawCards(ownerP, 1);
+  } else if (cid === 'S2-137') {
+    breakSeals(oppP, 1, null);
+  } else if (cid === 'S2-142') {
+    const isAuto = (G.mode === 'cpu' && ownerP.pid === 1) || (G.mode === 'online' && ownerP.pid !== G.perspective);
+    if (isAuto) {
+      if (oppP.altar.length >= 2) { [...oppP.altar].forEach(u => destroyUnit(oppP, u)); addLog(`【沈黙の印】相手盤面をすべて破壊！`, 'danger'); }
+      else if (oppP.seals.length > 0) { breakSeals(oppP, 2, null); addLog(`【沈黙の印】相手封印を2枚外した！`, 'danger'); }
+      else { drawCards(ownerP, 3); addLog(`【沈黙の印】3枚ドロー！`, 'accent'); }
+    } else {
+      pendingModalQueue.push({ type: 'silence_sign_pick', pid: ownerP.pid });
+    }
+  } else if (cid === 'S2-143') {
+    if (ownerP.deck.length) ownerP.matReady.push(ownerP.deck.pop());
+  }
+  checkStateDeaths();
+  return true;
+}
+
 function canPlayCard(p, cid) {
   const opp = G.players[1 - p.pid], cost = effectiveCost(p, cid);
   const sacReq = getFormlessSacReq(cid);
@@ -2257,7 +2730,13 @@ function canPlayCard(p, cid) {
   if (cid === 'S1-040' && p.grave.length < 3) return { ok: false, reason: '贄が3枚必要' };
   if (cid === 'S1-042' && p.grave.length < 5) return { ok: false, reason: '贄が5枚必要' };
   if (cid === 'S1-039' && p.grave.length < 5) return { ok: false, reason: '贄が5枚必要' };
-  return { ok: true, cost, canNormal, canSacFree, sacReq };
+  const c = CARD_MAP[cid];
+  if (p.cantSummonTurn === G.turn && ['神話生物', '探索者'].includes(c.type)) return { ok: false, reason: 'G・ダオロス全解放効果によりこのターン祭壇に出せない' };
+  if (G.area && G.area.cid === 'S2-007' && G.area.owner !== p.pid && ['神話生物', '探索者'].includes(c.type) && (c.cost || 0) >= 7) return { ok: false, reason: '狂気山脈の効果で7コスト以上は出せない' };
+  if (cid === 'S2-026' && p.altar.filter(isVanillaUnit).length < 2) return { ok: false, reason: '効果なしの生命系が祭壇に2体必要' };
+  if (cid === 'S2-165' && virtualGrave(p) < 50) return { ok: false, reason: '自身の贄が50枚以上必要' };
+  const canS2Free = (cid === 'S2-029' && p.altar.filter(isVanillaUnit).length >= 5) || (cid === 'S2-154' && p.hand.length === 1);
+  return { ok: true, cost: canS2Free ? 0 : cost, canNormal: canNormal || canS2Free, canSacFree, sacReq };
 }
 function drawCards(p, n = 1) {
   for (let i = 0; i < n; i++) {
@@ -2344,6 +2823,34 @@ function destroyUnit(p, u, reason = '') {
   p.altar.splice(idx, 1); p.grave.push(u.cid);
   if ((u.cid === 'S1-064' || u.cid === 'S1-068') && p.deck.length > 0) p.grave.push(p.deck.pop());
   if (u.cid === 'S1-087') { drawCards(p, 1); addLog(`いけにえの破壊時効果で1ドロー！`, 'info'); }
+  if (p.s2040Turn === G.turn) { drawCards(p, 1); addLog(`【サーマーの儀式】自軍破壊により1ドロー！`, 'accent'); }
+  if (p.signs.includes('S2-123') && opp.altar.length) { triggerSignEffect(p, opp, 'S2-123'); }
+  if (u.cid === 'S2-071' && !u.silenced) {
+    const avs = p.grave.filter(g => g !== 'S2-071' && CARD_MAP[g].name.includes("'") && ['神話生物', '探索者'].includes(CARD_MAP[g].type) && !CARD_MAP[g].text.includes('無コストで'));
+    if (avs.length) {
+      const pk = avs.sort((a, b) => (CARD_MAP[b].atk || 0) - (CARD_MAP[a].atk || 0))[0];
+      p.grave.splice(p.grave.indexOf(pk), 1);
+      addLog(`[型なき千の姿]無貌の神'：贄から ${CARD_MAP[pk].name} を無コスト召喚！`, 'accent');
+      summonUnit(p, pk, true, { source: 'grave' });
+    }
+  }
+  if (u.cid === 'S2-173' && !u.silenced) {
+    const gi = p.grave.lastIndexOf('S2-173');
+    if (gi !== -1) { p.deck.push(p.grave.splice(gi, 1)[0]); p.deck = shuffle(p.deck); addLog(`[悠久の堕落]ツァトゥグアは破壊時に山札へ戻った！`, 'accent'); }
+  }
+  if (u.cid === 'S2-022' && !u.silenced) { const gi = p.grave.lastIndexOf(u.cid); if (gi !== -1) { p.grave.splice(gi, 1); p.matReady.push(u.cid); addLog(`[運命に逆らう]ウボ=サスラの雛がマナゾーンへ置かれた！`, 'accent'); } }
+  if (u.summonedThisTurn && !u.silenced) {
+    if (u.cid === 'S2-039') { drawCards(p, 2); addLog(`【福音】ミ=ゴ：山札から2枚ドロー！`, 'accent'); }
+    else if (u.cid === 'S2-041') { drawCards(p, 1); addLog(`【福音】[不快なる羽音]ミ=ゴ：1枚ドロー！`, 'accent'); }
+    else if (u.cid === 'S2-042' && opp.altar.length) { queueOppUnitPick(p, opp, { title: '【福音】[雪男]ミ=ゴ：破壊する相手ユニットを選択', effect: 'destroy', filterFn: () => true, sourceName: '[雪男]ミ=ゴの福音' }); }
+    else if (u.cid === 'S2-044' && p.deck.length) { p.matReady.push(p.deck.pop()); addLog(`【福音】[共闘]ミ=ゴ：山札上1枚をマナへ！`, 'accent'); }
+    else if (u.cid === 'S2-051') { if (p.deck.length) p.grave.push(p.deck.pop()); if (p.deck.length) p.matReady.push(p.deck.pop()); addLog(`【福音】暗黒を剝ぎ取るもの：山札上から1枚ずつ贄とマナへ！`, 'accent'); }
+    else if (u.cid === 'S2-053' || u.cid === 'S2-057') { addLog(`【福音】${CARD_MAP[u.cid].name}：相手のゴッドの封印を1枚外す！`, 'accent'); breakSeals(opp, 1, null); }
+    else if (u.cid === 'S2-059') { drawCards(p, 2); addLog(`【福音】[逃れられぬ恐怖]ティンダロスの猟犬：2枚ドロー！`, 'accent'); }
+    else if (u.cid === 'S2-155') { drawCards(p, 1); addLog(`【福音】[墓場からの腐臭]グール：1枚ドロー！`, 'accent'); }
+    else if (u.cid === 'S2-156') { drawCards(p, 1); addLog(`【福音】[囚われはりつけ]グール：1ドロー＆相手封印1枚外し！`, 'accent'); breakSeals(opp, 1, null); }
+    else if (u.cid === 'S2-146' && opp.hand.length) { opp.grave.push(opp.hand.pop()); addLog(`【福音】[姿見し哀れなるもの]いけにえ：相手の手札を1枚贄に置いた！`, 'accent'); }
+  }
   if (u.cid === 'S1-088') {
     const si = p.deck.findIndex(x => x === 'S1-087' || x === 'S1-088' || x === 'S1-089');
     if (si !== -1) { const [got] = p.deck.splice(si, 1); p.hand.push(got); addLog(`[犠牲の経験]いけにえの効果で ${CARD_MAP[got].name} を手札に加えた！`, 'accent'); }
@@ -2415,6 +2922,9 @@ function queueOppUnitPick(actorP, oppP, { title, effect, filterFn, count = 1, so
 
 function summonUnit(p, cid, freeSummon = false, opts = {}) {
   const opp = G.players[1 - p.pid], c = CARD_MAP[cid];
+  if (freeSummon && opp.signs.includes('S2-122')) {
+    if (triggerSignEffect(opp, p, 'S2-122')) { p.grave.push(cid); addLog(`【禁忌の無贄】無コストの ${c.name} を無効化し破壊！`, 'danger'); return null; }
+  }
   if (opp.signs.includes('S1-083') && ['神話生物', '探索者'].includes(c.type)) {
     opp.signs.splice(opp.signs.indexOf('S1-083'), 1); opp.grave.push('S1-083');
     p.exile.push(cid); SFX.destroy();
@@ -2435,6 +2945,7 @@ function summonUnit(p, cid, freeSummon = false, opts = {}) {
   }
   for (const x of [...p.altar]) if (x.cid === 'S1-049') destroyUnit(p, x);
   const u = makeUnit(cid, p.pid, freeSummon);
+  if (opts.silenced && !u.immuneOwnGodDebuff) u.silenced = true;
   p.altar.push(u); SFX.summon();
   addLog(`${p.label}が ${c.name} を召喚${freeSummon ? '（無コスト）' : ''}`, 'info');
   queueEffectBanner({
@@ -2542,6 +3053,121 @@ function summonUnit(p, cid, freeSummon = false, opts = {}) {
     const sac = p.altar.find(x => x !== u && CARD_MAP[x.cid].name.includes('いけにえ'));
     if (sac) { destroyUnit(p, sac); u.atkMod += 200; u.extraPierce = true; addLog(`狂信者共鳴『いけにえ』！ ATK+200＆貫通獲得！`, 'accent'); }
   }
+  if (!u.silenced) {
+    if (cid === 'S2-008') {
+      if (p.seals.length > 0) { u.atkMod += 500; u.extraGuardian = true; addLog(`[反旗翻す]ショゴス：自身の封印を1つ外しATK+500＆守護を獲得！`, 'accent'); breakSeals(p, 1, null); }
+    } else if (cid === 'S2-012') {
+      drawCards(p, 1);
+      if (p.hand.length >= 4) opp.noFreeSummonTurn = G.turn + 1;
+    } else if (cid === 'S2-022') {
+      u.atkMod += p.grave.length * 100;
+    } else if (cid === 'S2-027') {
+      const van = p.altar.find(x => x !== u && isVanillaUnit(x));
+      if (van) { van.extraDeathlink = true; addLog(`ウボ=サスラの雛：${CARD_MAP[van.cid].name} に道連れを付与！`, 'accent'); }
+    } else if (cid === 'S2-051') {
+      if (p.seals.length > 0) { addLog(`暗黒を剝ぎ取るもの：自身の封印を1つ外した！`, 'accent'); breakSeals(p, 1, null); }
+    } else if (cid === 'S2-062') {
+      if (p.seals.length === 0 && p.deck.length) { p.matReady.push(p.deck.pop()); addLog(`【天啓】闇をさまようもの'：山札上1枚をマナゾーンへ！`, 'accent'); }
+    } else if (cid === 'S2-063') {
+      if (p.grave.length) { const got = p.grave.pop(); p.hand.push(got); addLog(`ナイ神父'：贄から ${CARD_MAP[got].name} を回収！`, 'accent'); }
+      if (opp.hand.length) { opp.grave.push(opp.hand.pop()); addLog(`ナイ神父'：相手の手札を1枚贄に置いた！`, 'accent'); }
+      if (p.seals.length === 0) { addLog(`【天啓】ナイ神父'：相手のゴッドの封印を1枚外す！`, 'accent'); breakSeals(opp, 1, null); }
+    } else if (cid === 'S2-065') {
+      const n = Math.min(4, p.grave.length - (p.grave.length % 2));
+      if (n >= 2) { for (let k = 0; k < n; k++) p.exile.push(p.grave.pop()); drawCards(p, n / 2); addLog(`アフトゥ'：贄${n}枚を除外して${n / 2}枚ドロー！`, 'accent'); }
+    } else if (cid === 'S2-070') {
+      if (p.seals.length > 0) breakSeals(p, 1, null); else breakSeals(opp, 1, null);
+    } else if (cid === 'S2-073') {
+      const dc = p.seals.length === 0 ? 2 : 1;
+      drawCards(p, dc); addLog(`暗黒のファラオ'：${dc}枚ドロー${dc === 2 ? '（天啓）' : ''}！`, 'accent');
+    } else if (cid === 'S2-097' && p.seals.length === 0) {
+      declareWinner(p.pid, `[邪神トリックスター]ニャルラトホテプの天啓効果により特殊勝利！`); return u;
+    } else if (cid === 'S2-100') {
+      const aA = p.altar.filter(x => CARD_MAP[x.cid].name.includes("アフトゥ'")).length;
+      const aG = p.grave.filter(x => CARD_MAP[x].name.includes("アフトゥ'")).length;
+      const aM = [...p.matReady, ...p.matTapped].filter(x => CARD_MAP[x] && CARD_MAP[x].name.includes("アフトゥ'")).length;
+      const aH = p.hand.filter(x => CARD_MAP[x].name.includes("アフトゥ'")).length;
+      if (aA === 4 && p.altar.length === 4 && aG === 4 && p.grave.length === 4 && aM >= 4 && aH === 4 && p.hand.length === 4) {
+        declareWinner(p.pid, `[蠢く密林]アフトゥ'の条件を達成し特殊勝利！`); return u;
+      }
+    } else if (cid === 'S2-102') {
+      if (p.deck.length) p.matReady.push(p.deck.pop());
+      if (p.seals.length === 0) {
+        if (p.matTapped.length) p.grave.push(p.matTapped.pop()); else if (p.matReady.length) p.grave.push(p.matReady.pop());
+        if (opp.matTapped.length) opp.grave.push(opp.matTapped.pop()); else if (opp.matReady.length) opp.grave.push(opp.matReady.pop());
+        addLog(`【天啓】赤の女王'：お互いのマナを1枚ずつ贄に置いた！`, 'accent');
+      }
+    } else if (cid === 'S2-119') {
+      drawCards(p, 1); u.atkMod += p.altar.length * 100;
+    } else if (cid === 'S2-155' && p.hand.length === 0) {
+      addLog(`[墓場からの腐臭]グール：手札0枚のため相手封印を1枚外す！`, 'accent'); breakSeals(opp, 1, null);
+    } else if (cid === 'S2-157') {
+      drawCards(p, 1);
+    } else if (cid === 'S2-165' && virtualGrave(p) >= 50) {
+      declareWinner(p.pid, `[破滅の風]ハスター降臨（贄50枚以上）により特殊勝利！`); return u;
+    } else if (cid === 'S2-178' && p.signs.length > 0) {
+      drawCards(p, p.signs.length);
+    } else if (cid === 'S2-009') {
+      const shogs = [];
+      for (let i = p.grave.length - 1; i >= 0 && shogs.length < 5; i--) {
+        if (CARD_MAP[p.grave[i]].name.includes('ショゴス')) shogs.push(p.grave.splice(i, 1)[0]);
+      }
+      if (shogs.length) { u.atkMod += shogs.length * 100; addLog(`[独立する高度文明]古のもの：贄のショゴス${shogs.length}体を下に敷きATK+${shogs.length * 100}！`, 'accent'); }
+    } else if (cid === 'S2-015') {
+      if (p.grave.length) { const got = p.grave.pop(); p.hand.push(got); addLog(`[主人の声真似テケリ リ]ショゴス：贄から ${CARD_MAP[got].name} を回収！`, 'accent'); }
+      if (p.altar.some(x => CARD_MAP[x.cid].name.includes('古のもの'))) u.extraEnkei = true;
+    } else if (cid === 'S2-129') {
+      [...opp.altar].forEach(ou => destroyUnit(opp, ou));
+      for (let k = 0; k < 2; k++) { if (opp.matTapped.length) opp.exile.push(opp.matTapped.pop()); else if (opp.matReady.length) opp.exile.push(opp.matReady.pop()); }
+      p.altar.forEach(au => { au.atkMod += 100; });
+      showCutin('伝説なる二柱 降臨', '相手盤面全破壊＆相手マナ2除外＆自軍ATK+100！', 'S2-129');
+    } else if (cid === 'S2-140') {
+      const toFlip = [...p.signs];
+      if (toFlip.length) {
+        showCutin('神の秩序の番人 ノーデンス', `裏向きの印 ${toFlip.length} 枚を無条件・無コストで一括発動！`, 'S2-140');
+        toFlip.forEach(scid => triggerSignEffect(p, opp, scid, true));
+      }
+    } else if (cid === 'S2-180') {
+      if (p.altar.some(x => CARD_MAP[x.cid].name.includes('ノーデンス'))) {
+        const si = p.grave.findIndex(g => CARD_MAP[g].type === '印');
+        if (si !== -1) { p.signs.push(p.grave.splice(si, 1)[0]); addLog(`[ノーデンスに仕える]ナイトゴーント：贄から印を1枚裏向きで再セット！`, 'accent'); }
+      }
+    } else if (cid === 'S2-183') {
+      const modded = p.altar.filter(x => effAtk(x) !== (CARD_MAP[x.cid].atk || 0)).length;
+      if (modded >= 6) { [...opp.altar].forEach(ou => destroyUnit(opp, ou)); addLog(`[解放されし力]クトゥルフ：ATK補正あり6体以上→相手盤面全破壊！`, 'danger'); }
+      else if (modded >= 2) { breakSeals(opp, 1, null); addLog(`[解放されし力]クトゥルフ：ATK補正あり2体以上→相手封印1枚外し！`, 'accent'); }
+    }
+    if (c.name.includes('∩')) {
+      if (p.altar.some(x => x.cid === 'S2-164' && !x.silenced)) { drawCards(p, 1); addLog(`[配下を従えて]クトゥルフ：∩召喚により1ドロー！`, 'accent'); }
+      if (p.altar.some(x => x.cid === 'S2-163' && !x.silenced) && p.deck.length) { p.grave.push(p.deck.pop()); }
+      if (p.altar.some(x => x.cid === 'S2-181' && !x.silenced)) { u.atkMod += 100; }
+    }
+    if (freeSummon && opp.signs.includes('S2-075')) {
+      triggerSignEffect(opp, p, 'S2-075');
+    }
+    const darkRoomOn = G.area && G.area.cid === 'S2-037';
+    if (!darkRoomOn && p.altar.includes(u)) {
+      const hasDaoModel = p.magicCircles.includes('S2-049');
+      const hasDaoMatModel = p.magicCircles.includes('S2-043');
+      const hasDaoAwakened = p.godId === 'S2-001' && p.seals.length === 0 && p.usedDaoMadnessTurn !== G.turn;
+      if (hasDaoModel || hasDaoMatModel || hasDaoAwakened) {
+        const isAuto = (G.mode === 'cpu' && p.pid === 1) || (G.mode === 'online' && p.pid !== G.perspective);
+        if (isAuto) {
+          const hasGospel = ['S2-039', 'S2-041', 'S2-042', 'S2-044', 'S2-051', 'S2-053', 'S2-057', 'S2-059', 'S2-156'].includes(cid);
+          if (hasDaoAwakened && (hasGospel || (c.cost || 0) <= 3)) {
+            p.usedDaoMadnessTurn = G.turn;
+            addLog(`【G・ダオロス狂気】${c.name} が自壊し、相手封印を1枚外す！`, 'accent');
+            destroyUnit(p, u); breakSeals(opp, 1, null);
+          } else if (hasDaoModel && hasGospel) {
+            addLog(`【ダオロスの模型・狂気】${c.name} が自壊して1ドロー！`, 'accent');
+            destroyUnit(p, u); drawCards(p, 1);
+          }
+        } else {
+          pendingModalQueue.push({ type: 'dao_madness_prompt', pid: p.pid, unitUid: u.uid, hasDaoModel, hasDaoMatModel, hasDaoAwakened });
+        }
+      }
+    }
+  }
   const rideHost = p.altar.find(x => x !== u && isRideHost(x));
   if (rideHost && !c.kw.includes('ライド') && p.altar.includes(u)) {
     const isAuto = (G.mode === 'cpu' && p.pid === 1) || (G.mode === 'online' && p.pid !== G.perspective);
@@ -2564,7 +3190,15 @@ function playArea(p, cid) {
   const ac = CARD_MAP[cid];
   addLog(`${p.label}がエリア ${ac.name} を展開！`, 'accent');
   queueEffectBanner({ tag: 'エリア展開', title: ac.name, desc: (ac.text || '').split('\n')[0].slice(0, 68), tone: 'gold', actor: p.label, duration: 1950 });
-  if (cid === 'S1-065' && p.deck.length) {
+  if (cid === 'S2-093') {
+    for (const pl of G.players) {
+      const oldMana = [...pl.matReady, ...pl.matTapped].filter(x => x !== '__COIN__');
+      const oldGrave = [...pl.grave];
+      pl.matReady = oldGrave; pl.matTapped = []; pl.grave = oldMana;
+    }
+    showCutin('幻夢境 展開', 'お互いのマナゾーンと贄がすべて入れ替わった！', 'S2-093');
+    addLog(`【幻夢境(ドリームランド)】お互いのマナゾーンと贄のカードがすべて入れ替わった！`, 'accent');
+  } else if (cid === 'S1-065' && p.deck.length) {
     p.grave.push(p.deck.pop()); addLog(`[暗き地下世界]クン=ヤンの効果で山札上1枚を贄に置いた！`, 'info');
   } else if (cid === 'S1-029' || cid === 'S1-030') {
     for (let i = 0; i < 2; i++) {
@@ -2579,7 +3213,21 @@ function playMagicCircle(p, cid) {
   p.magicCircles.push(cid); SFX.spell();
   addLog(`${p.label}が魔法陣 ${c.name} を配置！`, 'accent');
   queueEffectBanner({ tag: '魔法陣配置', title: c.name, desc: (c.text || '').replace(/\n/g, ' ').slice(0, 72), tone: 'violet', actor: p.label, duration: 1700 });
-  if (cid === 'S1-025') {
+  if (cid === 'S2-032') {
+    drawCards(p, 1); addLog(`[追憶の恐怖]ゾン・メザマレックの水晶：1枚ドロー！`, 'accent');
+  } else if (cid === 'S2-035' && p.deck.length) {
+    p.matReady.push(p.deck.pop()); addLog(`[生命誕生の軌跡]ゾン・メザマレックの水晶：山札上1枚をマナへ！`, 'accent');
+  } else if (cid === 'S2-016') {
+    const sacs = p.grave.filter(g => CARD_MAP[g].name.includes('いけにえ') && ['神話生物', '探索者'].includes(CARD_MAP[g].type) && (CARD_MAP[g].cost || 0) <= 4);
+    if (sacs.length >= 5) {
+      const giveShuku = sacs.length >= 10;
+      sacs.forEach(sc => {
+        const gi = p.grave.indexOf(sc);
+        if (gi !== -1) { p.grave.splice(gi, 1); const su = summonUnit(p, sc, true, { source: 'grave' }); if (su && giveShuku) su.extraShukufuku = true; }
+      });
+      addLog(`【人類の反逆】贄のコスト4以下いけにえ${sacs.length}体を一斉無コスト召喚！`, 'accent');
+    }
+  } else if (cid === 'S1-025') {
     drawCards(p, 1);
     if (p.deck.length) { const m = p.deck.pop(); p.grave.push(m); addLog(`[揃いし破滅の時]星辰の変化：1枚引き1枚を贄に置いた`, 'info'); }
     const copies = p.magicCircles.filter(x => x === 'S1-025').length;
@@ -2612,6 +3260,11 @@ function playRitual(p, cid) {
     queueOppUnitPick(p, opp, { title: '[集会開く]黄色の印の兄弟団：破壊する相手ユニットを選択', effect: 'destroy', filterFn: () => true, sourceName: '黄色の印の兄弟団' });
   } else if (cid === 'S1-059') {
     if (p.deck.length) { p.exile.push(p.deck.pop()); addLog(`黄金の蜂蜜酒の製法：山札上1枚を除外（2ターン後に黄金の蜂蜜酒をサーチ）`, 'info'); }
+  } else if (cid === 'S2-089') {
+    addLog(`儀式・憎しみの像'：お互いのゴッドの封印を1枚外す（3T経過中に敗北を無効化＋追加ターン1回）！`, 'accent');
+    breakSeals(p, 1, null); breakSeals(opp, 1, null);
+  } else if (cid === 'S2-136') {
+    drawCards(p, 1); addLog(`儀式・神の御戯れ：1ドロー（2T経過後に合計封印の半分を双方解除）！`, 'accent');
   }
   checkStateDeaths();
 }
@@ -2789,6 +3442,109 @@ function resolveSpell(p, cid) {
       return;
     }
   }
+  else if (cid === 'S2-005') {
+    while (p.hand.length) p.grave.push(p.hand.pop());
+    drawCards(p, 1);
+    const cands = p.grave.filter(g => ['神話生物', '探索者'].includes(CARD_MAP[g].type) && !CARD_MAP[g].text.includes('無コストで'));
+    cands.sort((a, b) => (CARD_MAP[b].atk || 0) - (CARD_MAP[a].atk || 0)).slice(0, 2).forEach(pk => {
+      const gi = p.grave.indexOf(pk);
+      if (gi !== -1) { p.grave.splice(gi, 1); summonUnit(p, pk, true, { source: 'grave', silenced: true }); }
+    });
+    addLog(`【創世の刻】手札全捨て1ドロー＆贄から最大2体を効果なしで無コスト召喚！`, 'accent');
+  } else if (cid === 'S2-006') {
+    const gi = p.grave.findIndex(g => CARD_MAP[g].name.includes('いけにえ'));
+    if (gi !== -1) { const [got] = p.grave.splice(gi, 1); p.hand.push(got); addLog(`人類の創造：贄から ${CARD_MAP[got].name} を手札に回収！`, 'accent'); }
+  } else if (cid === 'S2-040') {
+    p.s2040Turn = G.turn;
+    addLog(`【サーマーの儀式】このターン自軍が破壊されるたびに1ドロー！`, 'accent');
+    if (G.area && G.area.cid === 'S2-037') {
+      G.players[G.area.owner].grave.push(G.area.cid); G.area = null;
+      [...p.altar].forEach(u => destroyUnit(p, u));
+      addLog(`【サーマーの儀式・共鳴】暗い部屋と自軍をすべて破壊した！`, 'danger');
+    }
+  } else if (cid === 'S2-061') {
+    const exp = p.altar.find(x => CARD_MAP[x.cid].type === '探索者');
+    if (exp) destroyUnit(p, exp);
+    const exp2 = p.altar.find(x => CARD_MAP[x.cid].type === '探索者');
+    if (exp2) { exp2.extraShukufuku = true; exp2.extraDeathlink = true; }
+    const wi = p.hand.indexOf('S2-062');
+    if (wi !== -1) { p.hand.splice(wi, 1); summonUnit(p, 'S2-062', true, { source: 'hand' }); }
+  } else if (cid === 'S2-091') {
+    if (p.altar.length) {
+      const sac = p.altar[0], tc = CARD_MAP[sac.cid].cost || 0;
+      destroyUnit(p, sac);
+      const gi = p.grave.findIndex(g => (CARD_MAP[g].cost || 0) === tc && g !== sac.cid && !CARD_MAP[g].text.includes('無コストで'));
+      if (gi !== -1) {
+        const [got] = p.grave.splice(gi, 1);
+        const gc = CARD_MAP[got];
+        addLog(`【矛盾する混沌】同コスト(${tc})の ${gc.name} を贄から無コスト発動！`, 'accent');
+        if (['神話生物', '探索者'].includes(gc.type)) summonUnit(p, got, true, { source: 'grave' });
+        else if (gc.type === '呪文') resolveSpell(p, got);
+        else if (gc.type === 'エリア') playArea(p, got);
+        else if (gc.type === '魔法陣') playMagicCircle(p, got);
+      }
+    }
+  } else if (cid === 'S2-124') {
+    const elders = [];
+    for (let i = p.grave.length - 1; i >= 0; i--) {
+      if (CARD_MAP[p.grave[i]].name.includes('エルダーサイン') && p.grave[i] !== 'S2-124') elders.push(p.grave.splice(i, 1)[0]);
+    }
+    elders.forEach(ec => {
+      if (CARD_MAP[ec].type === '印') p.signs.push(ec);
+      else resolveSpell(p, ec);
+    });
+    addLog(`【[部屋にびっしり]エルダーサイン】贄のエルダーサイン${elders.length}枚を無コスト発動！`, 'accent');
+  } else if (cid === 'S2-036') {
+    if (opp.signs.includes('S2-046')) { if (triggerSignEffect(opp, p, 'S2-046')) { p.grave.push(cid); checkStateDeaths(); return; } }
+    const cands = p.grave.filter(g => ['神話生物', '探索者'].includes(CARD_MAP[g].type) && !CARD_MAP[g].text.includes('無コストで'));
+    if (cands.length) {
+      const pk = cands.sort((a, b) => (CARD_MAP[b].atk || 0) - (CARD_MAP[a].atk || 0))[0];
+      p.grave.splice(p.grave.indexOf(pk), 1);
+      const su = summonUnit(p, pk, true, { source: 'grave' });
+      if (su) su.destroyAtTurnEnd = true;
+    } else { p.matReady.push('__COIN__'); }
+  } else if (cid === 'S2-038') {
+    const maxC = p.altar.some(x => CARD_MAP[x.cid].name.includes('ミ=ゴ')) ? 7 : 5;
+    queueOppUnitPick(p, opp, { title: `ミ=ゴの電気銃：コスト${maxC}以下の相手神話生物を破壊`, effect: 'destroy', filterFn: x => CARD_MAP[x.cid].type === '神話生物' && (CARD_MAP[x.cid].cost || 0) <= maxC, sourceName: 'ミ=ゴの電気銃' });
+  } else if (cid === 'S2-048') {
+    if (opp.deck.length) { const stolen = opp.deck.pop(); p.hand.push(stolen); addLog(`【次元移動】相手の山札上1枚を自分の手札に加えた！`, 'accent'); }
+  } else if (cid === 'S2-050') {
+    if (G.area) { G.players[G.area.owner].grave.push(G.area.cid); addLog(`真実の贈り物：エリア ${CARD_MAP[G.area.cid].name} を破壊！`, 'accent'); G.area = null; }
+    else if (opp.magicCircles.length) { const mc = opp.magicCircles.pop(); opp.grave.push(mc); addLog(`真実の贈り物：相手の魔法陣 ${CARD_MAP[mc].name} を破壊！`, 'accent'); }
+    else if (p.altar.length) { destroyUnit(p, p.altar[0]); addLog(`真実の贈り物：自軍ユニットを破壊！`, 'accent'); }
+  } else if (cid === 'S2-054') {
+    for (const pl of G.players) { for (let k = 0; k < 3; k++) if (pl.grave.length) pl.deck.push(pl.grave.pop()); pl.deck = shuffle(pl.deck); drawCards(pl, 1); }
+    addLog(`蘇生術：お互いの贄3枚を山札に戻し1ドロー！`, 'accent');
+  } else if (cid === 'S2-066') {
+    if (p.grave.length) { p.exile.push(p.grave.pop()); queueOppUnitPick(p, opp, { title: 'Queen in Red：マナゾーンに送る相手ユニットを選択', effect: 'to_mana', filterFn: () => true, sourceName: 'Queen in Red' }); }
+  } else if (cid === 'S2-088') {
+    drawCards(p, 1); opp.noFreeSummonTurn = G.turn + 1; addLog(`這いよる霧'：1ドロー＆相手の無コスト召喚を制限！`, 'accent');
+  } else if (cid === 'S2-104' || cid === 'S2-111') {
+    if (p.altar.length) { destroyUnit(p, p.altar[0]); drawCards(p, 1); addLog(`${CARD_MAP[cid].name}：自軍を1体破壊して1ドロー！`, 'accent'); }
+  } else if (cid === 'S2-107') {
+    if (p.grave.length) { p.exile.push(p.grave.pop()); drawCards(p, 2); addLog(`信仰の代償：贄1枚を除外し2枚ドロー！`, 'accent'); }
+  } else if (cid === 'S2-109') {
+    if (p.rituals && p.rituals.length) { p.rituals.forEach(r => r.turns += 1); addLog(`【移り行く歴史】自身の儀式の経過ターンを+1進めた！`, 'accent'); }
+  } else if (cid === 'S2-112') {
+    const extra = p.hand.length <= 2 ? 2 : 1; drawCards(p, extra);
+  } else if (cid === 'S2-113') {
+    drawCards(p, 1); drawCards(opp, 1);
+  } else if (cid === 'S2-125') {
+    queueOppUnitPick(p, opp, { title: '[不気味な模様]エルダーサイン：ATK1000以上の相手を破壊', effect: 'destroy', filterFn: x => effAtk(x) >= 1000, sourceName: '[不気味な模様]エルダーサイン' });
+  } else if (cid === 'S2-127') {
+    if (p.matTapped.length) p.exile.push(p.matTapped.pop()); else if (p.matReady.length) p.exile.push(p.matReady.pop());
+    queueOppUnitPick(p, opp, { title: '[星描く]エルダーサイン：破壊する相手ユニットを選択', effect: 'destroy', filterFn: () => true, sourceName: '[星描く]エルダーサイン' });
+  } else if (cid === 'S2-133') {
+    if (G.area) { G.players[G.area.owner].grave.push(G.area.cid); G.area = null; addLog(`祭壇の支配者：エリアを破壊！`, 'accent'); }
+    else drawCards(p, 1);
+  } else if (cid === 'S2-134') {
+    drawCards(p, 5); for (let k = 0; k < 3; k++) if (p.hand.length) p.grave.push(p.hand.pop());
+  } else if (cid === 'S2-175') {
+    drawCards(p, 1);
+  } else if (cid === 'S2-177') {
+    const tu = p.altar.find(x => x.summonedThisTurn && !hasEnkei(x)) || p.altar[0];
+    if (tu) { tu.extraEnkei = true; addLog(`神のギフト：${CARD_MAP[tu.cid].name} に恩恵を付与！`, 'accent'); }
+  }
   p.grave.push(cid); checkStateDeaths();
 }
 
@@ -2843,6 +3599,38 @@ function breakSeals(targetP, count, attacker) {
       } else targetP.hand.push(sealCid);
     } else targetP.hand.push(sealCid);
 
+    if (targetP.godId === 'S2-001' && attacker && targetP.usedDaoCounterTurn !== G.turn) {
+      const attP = G.players[attacker.owner];
+      if (attP.altar.includes(attacker) && !attacker.immuneGodEffect) {
+        targetP.usedDaoCounterTurn = G.turn;
+        SFX.god();
+        showCutin('G・ダオロス ヴェールの代償', `封印を剥がした ${CARD_MAP[attacker.cid].name} が発狂し破壊！`, 'S2-001');
+        addLog(`【G・ダオロス】1T1回：封印を外した ${CARD_MAP[attacker.cid].name} を破壊した！`, 'danger');
+        destroyUnit(attP, attacker);
+      }
+    }
+    if (targetP.godId === 'S2-002' && targetP.usedUbboTurn !== G.turn) {
+      const rem = targetP.seals.length;
+      const maxC = rem >= 4 ? 6 : (rem >= 2 ? 8 : 999);
+      const cands = targetP.hand.filter(cid => {
+        const cd = CARD_MAP[cid];
+        return ['神話生物', '探索者'].includes(cd.type) && (typeof cd.cost === 'number' ? cd.cost : 99) <= maxC && !cd.text.includes('無コストで');
+      });
+      if (cands.length) {
+        targetP.usedUbboTurn = G.turn;
+        if ((G.mode === 'cpu' && targetP.pid === 1) || (G.mode === 'online' && targetP.pid !== G.perspective)) {
+          const pk = [...cands].sort((a, b) => (CARD_MAP[b].atk || 0) - (CARD_MAP[a].atk || 0))[0];
+          const hi = targetP.hand.indexOf(pk);
+          if (hi !== -1) {
+            targetP.hand.splice(hi, 1);
+            addLog(`【G・ウボ=サスラ】手札から ${CARD_MAP[pk].name} を効果なしで無コスト召喚！`, 'accent');
+            summonUnit(targetP, pk, true, { source: 'hand', silenced: true });
+          }
+        } else {
+          pendingModalQueue.push({ type: 'ubbo_summon', pid: targetP.pid, maxC });
+        }
+      }
+    }
     if (targetP.godId === 'S1-003' && !targetP.tsathUpgraded) {
       const rem = targetP.seals.length, allowSpells = targetP.magicCircles.includes('S1-080'), maxC = allowSpells ? (rem >= 4 ? 4 : (rem >= 2 ? 6 : 8)) : (rem >= 4 ? 5 : (rem >= 2 ? 7 : 9));
       const cands = targetP.grave.filter(cid => {
@@ -2858,7 +3646,11 @@ function breakSeals(targetP, count, attacker) {
       }
     }
 
+    if (targetP.seals.length >= 1 && targetP.seals.length <= 3 && targetP.signs.includes('S2-137')) {
+      triggerSignEffect(targetP, opp, 'S2-137');
+    }
     if (targetP.seals.length === 0) {
+      if (targetP.signs.includes('S2-025') && attacker) { triggerSignEffect(targetP, opp, 'S2-025'); }
       if (targetP.godId === 'S1-002' && !targetP.hasturTriggered) {
         targetP.hasturTriggered = true; SFX.god();
         if (opp.signs.includes('S1-084') && opp.altar.length) {
@@ -2873,6 +3665,12 @@ function breakSeals(targetP, count, attacker) {
         for (let k = 0; k < 2; k++) if (opp.grave.length) opp.exile.push(opp.grave.pop());
         if (opp.matTapped.length) opp.exile.push(opp.matTapped.pop()); else if (opp.matReady.length) opp.exile.push(opp.matReady.pop());
         for (let k = 0; k < 2; k++) if (opp.hand.length) opp.exile.push(opp.hand.pop());
+      } else if (targetP.godId === 'S2-001' && !targetP.daolothTriggered) {
+        targetP.daolothTriggered = true; SFX.god();
+        showCutin('G・ダオロス 全解放', '相手盤面をすべて破壊＆このターン召喚ロック！', 'S2-001');
+        addLog(`【G・ダオロス全解放】相手祭壇の生命系をすべて破壊！ 相手はこのターン祭壇に出せず、自軍は狂気：封印外し（1T1回）を獲得！`, 'danger');
+        [...opp.altar].filter(v => !v.immuneGodEffect).forEach(v => destroyUnit(opp, v));
+        opp.cantSummonTurn = G.turn;
       } else if (targetP.godId === 'S1-003' && targetP.tsathUpgraded) {
         SFX.god();
         showCutin('逆鱗・ツァトゥグア覚醒', '相手盤面を全て贄送り＆贄から2体無コスト召喚！', 'S1-003');
@@ -2898,7 +3696,11 @@ function executeTsathogguaRevive(p, cid) {
 }
 
 function resolveAttackGod(attP, attU, defP) {
-  attU.attacked = true; attU.revealed = true;
+  if (attP.signs.includes('S2-135')) triggerSignEffect(attP, defP, 'S2-135');
+  const canDouble = !attU.silenced && (attU.cid === 'S2-078' || (attU.cid === 'S2-029' && attP.magicCircles.some(m => CARD_MAP[m].name.includes('ゾン・メザマレックの水晶'))));
+  if (canDouble && (attU.extraAttacks || 0) === 0) { attU.extraAttacks = 1; attU.attacked = false; }
+  else { attU.attacked = true; }
+  attU.revealed = true;
   if (attU.cid === 'S1-051') attU.atkMod -= 300;
   SFX.attack();
   if (defP.seals.length === 0) {
@@ -2918,7 +3720,11 @@ function resolveAttackGod(attP, attU, defP) {
 }
 
 function resolveBattle(attP, attU, defP, defU) {
-  attU.attacked = true; attU.revealed = true;
+  if (attP.signs.includes('S2-135')) triggerSignEffect(attP, defP, 'S2-135');
+  const canDouble = !attU.silenced && (attU.cid === 'S2-078' || (attU.cid === 'S2-029' && attP.magicCircles.some(m => CARD_MAP[m].name.includes('ゾン・メザマレックの水晶'))));
+  if (canDouble && (attU.extraAttacks || 0) === 0) { attU.extraAttacks = 1; attU.attacked = false; }
+  else { attU.attacked = true; }
+  attU.revealed = true;
   if (!hasKago(defU)) {
     const kagoU = defP.altar.find(x => x !== defU && hasKago(x));
     if (kagoU) {
@@ -2928,7 +3734,11 @@ function resolveBattle(attP, attU, defP, defU) {
     }
   }
   let aAtk = effAtk(attU);
-  const dAtk = effAtk(defU);
+  let dAtk = effAtk(defU);
+  if (!attU.silenced && attU.cid === 'S2-084' && isGuardian(defU)) aAtk += 500;
+  if (!defU.silenced && defU.cid === 'S2-076' && isGuardian(defU)) dAtk += 300;
+  if (!defU.silenced && defU.cid === 'S2-090' && isGuardian(defU)) dAtk += (6 - defP.seals.length) * 100;
+  if (!defU.silenced && defU.cid === 'S2-072') aAtk = Math.max(0, aAtk - (defP.seals.length === 0 ? 200 : 100));
   if (attU.cid === 'S1-073' && attU.freeSummon) {
     aAtk += 200;
     addLog(`[肥大する形なき者]無形の落とし子（無コスト召喚）：攻撃時ATK+200（ATK ${aAtk}）`, 'accent');
@@ -2938,11 +3748,21 @@ function resolveBattle(attP, attU, defP, defU) {
   if (defU.cid === 'S1-051') defU.atkMod -= 200;
   SFX.attack();
   addLog(`戦闘：${CARD_MAP[attU.cid].name}(ATK ${aAtk}) → ${CARD_MAP[defU.cid].name}(ATK ${dAtk})`, 'info');
-  const attDies = (aAtk <= dAtk) || isDeathlink(defU), defDies = (aAtk >= dAtk) || isDeathlink(attU);
+  const invertAtk = G.area && G.area.cid === 'S2-176';
+  const attDies = (invertAtk ? (aAtk >= dAtk) : (aAtk <= dAtk)) || isDeathlink(defU);
+  const defDies = (invertAtk ? (aAtk <= dAtk) : (aAtk >= dAtk)) || isDeathlink(attU);
   const outcome = (defDies && attDies) ? '相打ち破壊' : defDies ? `${CARD_MAP[defU.cid].name} を破壊` : attDies ? `${CARD_MAP[attU.cid].name} が返り討ち` : '双方生存';
   queueEffectBanner({ tag: 'ユニット戦闘', title: `${CARD_MAP[attU.cid].name} (${aAtk}) → ${CARD_MAP[defU.cid].name} (${dAtk})`, desc: outcome, tone: 'crimson', actor: attP.label, duration: 1750 });
   if (defDies) { SFX.destroy(); destroyUnit(defP, defU); }
   if (attDies) { SFX.destroy(); destroyUnit(attP, attU); }
+  if (defDies && !attU.silenced && attU.cid === 'S2-060' && attP.altar.includes(attU)) {
+    attU.attacked = false;
+    addLog(`血塗られた舌'：相手を破壊したためもう一度攻撃可能！`, 'accent');
+  }
+  if (defDies && !attU.silenced && (attU.cid === 'S2-057' || attU.cid === 'S2-074')) {
+    addLog(`${CARD_MAP[attU.cid].name}：相手を破壊したため相手の封印を1枚外す！`, 'accent');
+    breakSeals(defP, 1, attP.altar.includes(attU) ? attU : null);
+  }
   if (defDies && (CARD_MAP[attU.cid].kw.includes('貫通') || attU.extraPierce)) {
     addLog(`【貫通】相手の封印を1枚外した！`, 'accent');
     breakSeals(defP, 1, attP.altar.includes(attU) ? attU : null);
@@ -2971,6 +3791,17 @@ function showVictoryModal() {
 function declareWinner(pid, reason) {
   if (G.winner !== null) return;
   const loser = G.players[1 - pid];
+  if (loser && loser.rituals) {
+    const hateIdx = loser.rituals.findIndex(r => r.cid === 'S2-089' && r.turns === 3);
+    if (hateIdx !== -1) {
+      loser.grave.push(loser.rituals.splice(hateIdx, 1)[0].cid);
+      loser.extraTurns = (loser.extraTurns || 0) + 1;
+      SFX.god();
+      showCutin("憎しみの像' 発動", `${loser.label}は敗北を無効化し、追加の自分のターンを1回獲得！`, 'S2-089');
+      addLog(`【憎しみの像'】${loser.label}は敗北（${reason}）を無効化し、追加ターンを1回得た！`, 'danger');
+      syncGameStateToPeer(); renderAll(); return;
+    }
+  }
   if (loser && loser.noLoseUntilTurn && loser.noLoseUntilTurn >= G.turn) {
     loser.pendingLoseReason = reason;
     addLog(`【夜空に輝く黄金の蜂蜜酒】${loser.label}は敗北条件（${reason}）を回避し続けている！`, 'accent');
@@ -2999,7 +3830,15 @@ function cleanupTurnEndState(p) {
   p.matReady = p.matReady.filter(x => x !== '__COIN__');
   p.matTapped = p.matTapped.filter(x => x !== '__COIN__');
   p.altar.forEach(u => { u.immuneGodEffect = false; u.extraPierce = false; });
-  [...p.altar].filter(u => u.cid === 'S1-089').forEach(u => { addLog(`狂信者はターン終了時に自壊した`, 'info'); destroyUnit(p, u); });
+  [...p.altar].filter(u => u.cid === 'S1-089' || u.cid === 'S2-085' || u.destroyAtTurnEnd).forEach(u => { addLog(`${CARD_MAP[u.cid].name} はターン終了時に破壊された`, 'info'); destroyUnit(p, u); });
+  p.altar.forEach(u => { if (u.cid === 'S2-169' && !u.silenced) u.atkMod -= 200; });
+  G.players.forEach(pl => pl.altar.forEach(u => { if (u.tempAtkUntilTurn && G.turn >= u.tempAtkUntilTurn) { u.tempAtkMod = 0; u.tempAtkUntilTurn = 0; } }));
+  if (G.area && G.area.cid === 'S2-093') {
+    const oldMana = [...p.matReady, ...p.matTapped].filter(x => x !== '__COIN__');
+    const oldGrave = [...p.grave];
+    p.matReady = oldGrave; p.matTapped = []; p.grave = oldMana;
+    addLog(`【幻夢境】ターン終了時：${p.label}のマナゾーンと贄が入れ替わった！`, 'accent');
+  }
   if (p.noLoseUntilTurn && G.turn >= p.noLoseUntilTurn) {
     p.noLoseUntilTurn = 0;
     if (p.pendingLoseReason) {
@@ -3052,6 +3891,18 @@ function applyStartOfTurnAreaTriggers(p) {
           addLog(`儀式・黄金の蜂蜜酒の製法（2T経過）：山札から ${CARD_MAP[got].name} を手札に加えた！`, 'accent');
         }
         p.grave.push(r.cid); p.rituals.splice(i, 1);
+      } else if (r.cid === 'S2-136' && r.turns >= 2) {
+        const half = Math.floor((p.seals.length + opp.seals.length) / 2);
+        addLog(`儀式・神の御戯れ（2T経過）：お互いの封印を${half}枚ずつ外す！`, 'danger');
+        const pMiss = Math.max(0, half - p.seals.length), oMiss = Math.max(0, half - opp.seals.length);
+        if (p.seals.length) breakSeals(p, Math.min(half, p.seals.length), null);
+        if (opp.seals.length) breakSeals(opp, Math.min(half, opp.seals.length), null);
+        for (let k = 0; k < pMiss; k++) if (p.hand.length) p.grave.push(p.hand.pop());
+        for (let k = 0; k < oMiss; k++) if (opp.hand.length) opp.grave.push(opp.hand.pop());
+        p.grave.push(r.cid); p.rituals.splice(i, 1);
+      } else if (r.cid === 'S2-089' && r.turns >= 4) {
+        addLog(`儀式・憎しみの像'の効果期間が終了した`, 'info');
+        p.grave.push(r.cid); p.rituals.splice(i, 1);
       }
     }
   }
@@ -3065,10 +3916,17 @@ function finishEndTurnAfterCap() {
   const cur = G.players[G.active];
   cleanupTurnEndState(cur);
   selectedAttackerUid = null; selectedHandIdx = null;
-  G.turn += 1; G.active = 1 - G.active; G.matPlaced = false; G.actedMain = false;
+  G.turn += 1;
+  if (cur.extraTurns > 0) {
+    cur.extraTurns -= 1;
+    addLog(`【追加ターン】${cur.label}が続けて自分のターンを行う！`, 'accent');
+  } else {
+    G.active = 1 - G.active;
+  }
+  G.matPlaced = false; G.actedMain = false;
   const p = G.players[G.active];
   p.matReady.push(...p.matTapped); p.matTapped = [];
-  p.altar.forEach(u => { u.summonedThisTurn = false; u.attacked = false; });
+  p.altar.forEach(u => { u.summonedThisTurn = false; u.attacked = false; u.extraAttacks = 0; });
   addLog(`--- ターン${G.turn}：${p.label}のターン ---`, 'system');
   if (!drawCards(p, turnDrawAmount(p))) return;
   applyStartOfTurnAreaTriggers(p);
@@ -3181,14 +4039,18 @@ function stepCpuTurn() {
     while (cpuTurnCtx.attackQueue.length > 0 && G.winner === null) {
       const uid = cpuTurnCtx.attackQueue.shift();
       const u = p.altar.find(x => x.uid === uid);
-      if (!u || u.stunned || u.attacked || (u.summonedThisTurn && !hasEnkei(u)) || ['S1-049', 'S1-050'].includes(u.cid) || effAtk(u) <= 0) continue;
+      if (!canAttackAny(u)) continue;
       const g = opp.altar.filter(x => isGuardian(x));
       if (g.length) {
         const gt = g.sort((a, b) => effAtk(a) - effAtk(b))[0];
         if (effAtk(u) >= effAtk(gt) || isDeathlink(u)) resolveBattle(p, u, opp, gt);
         else continue;
-      } else if (u.cid !== 'S1-094') {
+      } else if (canAttackGodNow(u)) {
         resolveAttackGod(p, u, opp);
+      } else if (opp.altar.length) {
+        const tg = opp.altar.filter(x => !isStealthed(x)).sort((a, b) => effAtk(a) - effAtk(b))[0];
+        if (tg && (effAtk(u) >= effAtk(tg) || isDeathlink(u))) resolveBattle(p, u, opp, tg);
+        else continue;
       } else {
         continue;
       }
@@ -3445,6 +4307,68 @@ function processModalQueue() {
     return;
   }
   const task = pendingModalQueue.shift();
+  if (task.type === 'silence_sign_pick') {
+    const p = G.players[task.pid], opp = G.players[1 - p.pid];
+    const body = `<p class="text-xs text-[#c5ccd6] mb-2">【沈黙の印】発動！以下の3つから1つを選んでください。</p><div class="space-y-1.5">
+      <button id="sil-opt-1" class="w-full text-left px-3 py-2 rounded bg-[#181c22] hover:bg-[#232934] border border-white/15 text-xs font-bold text-[#e2e6ec]">▶ ① 山札からカードを3枚引く</button>
+      <button id="sil-opt-2" class="w-full text-left px-3 py-2 rounded bg-[#181c22] hover:bg-[#232934] border border-amber-400/40 text-xs font-bold text-[#f0c869]">▶ ② 相手のゴッドの封印を2枚外す</button>
+      <button id="sil-opt-3" class="w-full text-left px-3 py-2 rounded bg-[#7a2433]/80 hover:bg-[#932d3f] border border-rose-400/45 text-xs font-bold text-white">▶ ③ 相手の祭壇にいる神話生物・探索者をすべて破壊する</button>
+    </div>`;
+    openGenericModal('【沈黙の印】効果選択', body);
+    document.getElementById('sil-opt-1')?.addEventListener('click', () => { closeGenericModal(); drawCards(p, 3); addLog(`【沈黙の印】3枚ドロー！`, 'accent'); syncGameStateToPeer(); renderAll(); processModalQueue(); });
+    document.getElementById('sil-opt-2')?.addEventListener('click', () => { closeGenericModal(); breakSeals(opp, 2, null); addLog(`【沈黙の印】相手の封印を2枚外した！`, 'danger'); syncGameStateToPeer(); renderAll(); processModalQueue(); });
+    document.getElementById('sil-opt-3')?.addEventListener('click', () => { closeGenericModal(); [...opp.altar].forEach(u => destroyUnit(opp, u)); addLog(`【沈黙の印】相手の祭壇をすべて破壊！`, 'danger'); syncGameStateToPeer(); renderAll(); processModalQueue(); });
+    return;
+  }
+  if (task.type === 'ubbo_summon') {
+    const p = G.players[task.pid];
+    const cands = p.hand.map((cid, idx) => ({ cid, idx, c: CARD_MAP[cid] })).filter(x => ['神話生物', '探索者'].includes(x.c.type) && (typeof x.c.cost === 'number' ? x.c.cost : 99) <= task.maxC && !x.c.text.includes('無コストで'));
+    if (!cands.length) { processModalQueue(); return; }
+    const body = `<p class="text-xs text-[#c5ccd6] mb-2">手札からコスト${task.maxC === 999 ? '無制限' : task.maxC + '以下'}の生命系を1体、<b class="text-white">効果なし</b>で無コスト召喚できます。</p>
+      <div class="space-y-1.5 max-h-60 overflow-y-auto">${cands.map(x => `<button data-ubbo-idx="${x.idx}" class="w-full text-left px-3 py-2 rounded bg-[#0c1512] hover:bg-[#13241e] border border-emerald-400/40 text-xs flex justify-between"><span><b class="text-[#6ee7b7]">[${x.c.cost}]</b> ${x.c.name}</span><span class="font-mono text-[#e2b14a]">ATK ${x.c.atk}</span></button>`).join('')}</div>`;
+    openGenericModal('【G・ウボ=サスラ】原初の生物を召喚', body, `<button id="btn-ubbo-skip" class="px-3 py-1.5 rounded bg-white/10 text-xs">出さない</button>`);
+    document.getElementById('btn-ubbo-skip')?.addEventListener('click', () => { closeGenericModal(); renderAll(); processModalQueue(); });
+    document.querySelectorAll('[data-ubbo-idx]').forEach(b => b.addEventListener('click', () => {
+      const idx = Number(b.dataset.ubboIdx); closeGenericModal();
+      const [cid] = p.hand.splice(idx, 1);
+      addLog(`【G・ウボ=サスラ】手札から ${CARD_MAP[cid].name} を効果なしで無コスト召喚！`, 'accent');
+      summonUnit(p, cid, true, { source: 'hand', silenced: true });
+      syncGameStateToPeer(); renderAll(); processModalQueue();
+    }));
+    return;
+  }
+  if (task.type === 'nyar_opening_kaihou') {
+    const p = G.players[task.pid];
+    const body = `<p class="text-xs text-[#c5ccd6] mb-2">開幕で外れた封印の中に「解放」持ちがありました。最大1枚を無コストで発動できます。</p>
+      <div class="space-y-1.5">${task.cands.map((cid, i) => `<button data-nyar-k="${i}" class="w-full text-left px-3 py-2 rounded bg-[#180d12] hover:bg-[#2a151e] border border-rose-400/45 text-xs"><b class="text-[#fda4af]">${CARD_MAP[cid].name}</b><div class="text-[10px] text-[#c5ccd6] mt-0.5">${CARD_MAP[cid].text}</div></button>`).join('')}</div>`;
+    openGenericModal('【G・ニャルラトホテプ開幕】解放を1枚選択', body, `<button id="btn-nyark-skip" class="px-3 py-1.5 rounded bg-white/10 text-xs">発動しない</button>`);
+    document.getElementById('btn-nyark-skip')?.addEventListener('click', () => { closeGenericModal(); renderAll(); processModalQueue(); });
+    document.querySelectorAll('[data-nyar-k]').forEach(b => b.addEventListener('click', () => {
+      const cid = task.cands[Number(b.dataset.nyarK)]; closeGenericModal();
+      const gi = p.grave.lastIndexOf(cid); if (gi !== -1) p.grave.splice(gi, 1);
+      const pc = CARD_MAP[cid];
+      addLog(`【開幕解放】${pc.name} を無コスト発動！`, 'accent');
+      if (['神話生物', '探索者'].includes(pc.type)) summonUnit(p, cid, true, { source: 'seal' });
+      else if (pc.type === '呪文') resolveSpell(p, cid);
+      syncGameStateToPeer(); renderAll(); processModalQueue();
+    }));
+    return;
+  }
+  if (task.type === 'dao_madness_prompt') {
+    const p = G.players[task.pid], opp = G.players[1 - p.pid], u = p.altar.find(x => x.uid === task.unitUid);
+    if (!u) { processModalQueue(); return; }
+    const cname = CARD_MAP[u.cid].name;
+    let btns = '';
+    if (task.hasDaoAwakened) btns += `<button id="btn-mad-god" class="w-full text-left px-3 py-2 rounded bg-sky-900/60 hover:bg-sky-800/70 border border-sky-400/50 text-xs font-bold text-white">⚡ G・ダオロス狂気（1T1回）：自壊して相手封印を1枚外す</button>`;
+    if (task.hasDaoModel) btns += `<button id="btn-mad-draw" class="w-full text-left px-3 py-2 rounded bg-[#181c22] hover:bg-[#232934] border border-white/15 text-xs font-bold text-[#e2e6ec]">⚡ ダオロスの模型：自壊して1ドロー</button>`;
+    if (task.hasDaoMatModel) btns += `<button id="btn-mad-mana" class="w-full text-left px-3 py-2 rounded bg-[#181c22] hover:bg-[#232934] border border-white/15 text-xs font-bold text-[#e2e6ec]">⚡ 狂気の造形：自壊してこのカードをマナに置く</button>`;
+    openGenericModal(`【狂気発動選択】${cname}`, `<p class="text-xs text-[#c5ccd6] mb-2">${cname} を自壊させて狂気効果を発動しますか？（福音持ちなら同時に福音も発動します）</p><div class="space-y-1.5">${btns}</div>`, `<button id="btn-mad-skip" class="px-3 py-1.5 rounded bg-white/10 text-xs">場に残す</button>`);
+    document.getElementById('btn-mad-skip')?.addEventListener('click', () => { closeGenericModal(); renderAll(); processModalQueue(); });
+    document.getElementById('btn-mad-god')?.addEventListener('click', () => { closeGenericModal(); p.usedDaoMadnessTurn = G.turn; addLog(`【G・ダオロス狂気】${cname} 自壊→相手封印1外し！`, 'accent'); destroyUnit(p, u); breakSeals(opp, 1, null); syncGameStateToPeer(); renderAll(); processModalQueue(); });
+    document.getElementById('btn-mad-draw')?.addEventListener('click', () => { closeGenericModal(); addLog(`【ダオロスの模型・狂気】${cname} 自壊→1ドロー！`, 'accent'); destroyUnit(p, u); drawCards(p, 1); syncGameStateToPeer(); renderAll(); processModalQueue(); });
+    document.getElementById('btn-mad-mana')?.addEventListener('click', () => { closeGenericModal(); addLog(`【狂気の造形・狂気】${cname} 自壊→マナゾーンへ！`, 'accent'); destroyUnit(p, u); const gi = p.grave.lastIndexOf(u.cid); if (gi !== -1) p.matReady.push(p.grave.splice(gi, 1)[0]); syncGameStateToPeer(); renderAll(); processModalQueue(); });
+    return;
+  }
   if (task.type === 'kaihou_prompt') {
     const p = G.players[task.pid], opp = G.players[task.oppPid], c = CARD_MAP[task.cid];
     const hasCost4Target = opp.altar.some(u => (CARD_MAP[u.cid].cost || 0) <= 5);
@@ -3750,21 +4674,80 @@ function processModalQueue() {
     const p = G.players[task.pid];
     const selected = new Set();
     const bodyHtml = `<div class="space-y-2.5">
-      <div class="text-[11px] text-[#c5ccd6]">初期手札から山札に戻して引き直したいカードを選択してください（0枚のまま確定も可）。</div>
-      <div id="mulligan-list" class="space-y-1.5">${p.hand.map((cid, idx) => {
+      <div class="flex items-center justify-between gap-2 text-[11px] text-[#c5ccd6]">
+        <span>初期手札から山札に戻して引き直したいカードを選択してください（0枚のまま確定も可）。</span>
+        <span id="mul-sel-count" class="shrink-0 font-mono font-bold text-[#f0c869]">選択中: 0枚</span>
+      </div>
+      <div id="mulligan-list" class="space-y-2">${p.hand.map((cid, idx) => {
         const c = CARD_MAP[cid];
-        return `<button data-mul-idx="${idx}" class="w-full text-left p-2 rounded-lg bg-[#080b11] hover:bg-[#1a1320] border border-white/10 flex items-center justify-between gap-2 transition">
-          <div class="min-w-0"><span class="mul-chk inline-block w-4 text-center mr-1 text-[#7b8494]">☐</span><span class="font-bold text-white">${c.name}</span> <span class="text-[10px] text-[#9aa3b2]">[${c.type}]</span></div>
-          <span class="font-mono text-[11px] text-[#f0c869] shrink-0">Cost ${c.cost ?? '-'}${c.atk !== null ? ' / ATK ' + c.atk : ''}</span>
-        </button>`;
+        const vis = typeVisual(c.type);
+        const parsed = parseCardAbilities(c.text, c.kw || []);
+        const kwTags = parsed.standaloneKws.map(k => abilityBadgeHtml(k, { size: 'sm' })).join('');
+        const entriesHtml = renderAbilityEntriesHtml(parsed.entries, false)
+          || (!parsed.standaloneKws.length ? '<p class="text-[11px] text-[#7b8494]">（効果なし）</p>' : '');
+        const glossaryKeys = [...new Set([...parsed.standaloneKws, ...(c.kw || [])])].filter(k => KEYWORD_GLOSSARY[k]);
+        const glossaryHtml = glossaryKeys.length ? `
+          <div data-mul-gloss="${idx}" class="hidden mt-2 pt-2 border-t border-white/[0.08] space-y-1.5 bg-[#0d121b]/80 rounded p-2">
+            ${glossaryKeys.map(k => `<div class="flex items-start gap-2"><span class="shrink-0 mt-0.5">${abilityBadgeHtml(k, { size: 'sm' })}</span><span class="text-[10px] text-[#c5ccd6] leading-snug">${KEYWORD_GLOSSARY[k]}</span></div>`).join('')}
+          </div>` : '';
+        return `<div data-mul-idx="${idx}" data-mul-cid="${cid}" role="button" tabindex="0" class="w-full text-left rounded-lg bg-[#080b11] hover:bg-[#131823] border border-white/10 overflow-hidden cursor-pointer transition">
+          <div class="h-[2px] w-full ${vis.bar}"></div>
+          <div class="p-2.5 space-y-1.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0 flex items-center flex-wrap gap-1.5">
+                <span class="mul-chk inline-block w-4 text-center text-[#7b8494] font-bold">☐</span>
+                <span class="cost-crest shrink-0">${c.cost ?? '-'}</span>
+                <span class="font-bold text-white text-[13px] leading-snug">${c.name}</span>
+                <span class="px-1.5 py-0.5 rounded border text-[10px] font-bold ${vis.badge}">${c.type}</span>
+                ${c.atk !== null ? `<span class="font-mono text-[11px] font-bold text-[#7ae0c0]">ATK ${c.atk}</span>` : ''}
+                ${kwTags}
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="mul-badge hidden px-1.5 py-0.5 rounded bg-[#e2b14a]/20 border border-[#e2b14a]/50 text-[10px] font-bold text-[#f0c869]">引き直し</span>
+                ${glossaryKeys.length ? `<button type="button" data-mul-gloss-btn="${idx}" class="px-1.5 py-0.5 rounded bg-white/[0.06] hover:bg-white/[0.14] border border-white/10 text-[10px] text-[#c5ccd6]">用語</button>` : ''}
+              </div>
+            </div>
+            <div class="pl-5 space-y-1">${entriesHtml}${glossaryHtml}</div>
+          </div>
+        </div>`;
       }).join('')}</div>
     </div>`;
     openGenericModal('初期マリガン（手札引き直し）', bodyHtml, `<button id="btn-mul-keep" class="px-3 py-1.5 rounded bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-bold text-[#e2e6ec]">そのまま開始</button><button id="btn-mul-confirm" class="px-4 py-1.5 rounded bg-[#e2b14a] hover:bg-[#edc266] text-xs font-extrabold text-[#120c08]">選択した枚数を引き直す</button>`);
-    document.querySelectorAll('[data-mul-idx]').forEach(btn => btn.addEventListener('click', () => {
-      const idx = Number(btn.dataset.mulIdx);
-      if (selected.has(idx)) { selected.delete(idx); btn.classList.remove('border-[#e2b14a]', 'bg-[#211810]'); btn.querySelector('.mul-chk').textContent = '☐'; }
-      else { selected.add(idx); btn.classList.add('border-[#e2b14a]', 'bg-[#211810]'); btn.querySelector('.mul-chk').textContent = '☑'; }
+    const syncMulUi = () => {
+      const cntEl = document.getElementById('mul-sel-count');
+      if (cntEl) cntEl.textContent = `選択中: ${selected.size}枚`;
+      const confBtn = document.getElementById('btn-mul-confirm');
+      if (confBtn) confBtn.textContent = selected.size > 0 ? `選択した${selected.size}枚を引き直す` : '選択した枚数を引き直す';
+    };
+    document.querySelectorAll('[data-mul-gloss-btn]').forEach(gbtn => gbtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const idx = gbtn.dataset.mulGlossBtn;
+      const box = document.querySelector(`[data-mul-gloss="${idx}"]`);
+      if (box) box.classList.toggle('hidden');
     }));
+    document.querySelectorAll('[data-mul-idx]').forEach(cardEl => {
+      const toggleCard = () => {
+        const idx = Number(cardEl.dataset.mulIdx);
+        const badge = cardEl.querySelector('.mul-badge');
+        if (selected.has(idx)) {
+          selected.delete(idx);
+          cardEl.classList.remove('border-[#e2b14a]', 'bg-[#211810]');
+          cardEl.querySelector('.mul-chk').textContent = '☐';
+          cardEl.querySelector('.mul-chk').classList.remove('text-[#f0c869]');
+          if (badge) badge.classList.add('hidden');
+        } else {
+          selected.add(idx);
+          cardEl.classList.add('border-[#e2b14a]', 'bg-[#211810]');
+          cardEl.querySelector('.mul-chk').textContent = '☑';
+          cardEl.querySelector('.mul-chk').classList.add('text-[#f0c869]');
+          if (badge) badge.classList.remove('hidden');
+        }
+        syncMulUi();
+      };
+      cardEl.addEventListener('click', toggleCard);
+      cardEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleCard(); } });
+      cardEl.addEventListener('mouseenter', () => { if (cardEl.dataset.mulCid) inspectCard(cardEl.dataset.mulCid); });
+    });
     document.getElementById('btn-mul-keep')?.addEventListener('click', () => { closeGenericModal(); processModalQueue(); });
     document.getElementById('btn-mul-confirm')?.addEventListener('click', () => {
       closeGenericModal();
@@ -3893,10 +4876,12 @@ function inspectCard(cid, unitInst = null) {
   const parsed = parseCardAbilities(c.text, c.kw || []);
   const tags = parsed.standaloneKws.map(k => abilityBadgeHtml(k, { size: 'md' }));
   if (unitInst && unitInst.stunned) tags.push(abilityBadgeHtml('硬直', { size: 'md' }));
+  const isMemai = !!(unitInst && unitInst.summonedThisTurn && !hasEnkei(unitInst) && !hasShukufuku(unitInst));
+  if (isMemai) tags.push(abilityBadgeHtml('眩暈', { size: 'md' }));
   if (unitInst && unitInst.immuneGodEffect) tags.push(abilityBadgeHtml('免疫：ゴッド効果', { size: 'md' }));
   if (unitInst && unitInst.freeSummon) tags.push(abilityBadgeHtml('無コスト召喚', { size: 'md' }));
 
-  const glossaryKeys = [...new Set([...parsed.standaloneKws, ...(c.kw || []), ...(unitInst && unitInst.immuneGodEffect ? ['免疫：ゴッド効果'] : [])])].filter(k => KEYWORD_GLOSSARY[k]);
+  const glossaryKeys = [...new Set([...parsed.standaloneKws, ...(c.kw || []), ...(isMemai ? ['眩暈'] : []), ...(unitInst && unitInst.immuneGodEffect ? ['免疫：ゴッド効果'] : [])])].filter(k => KEYWORD_GLOSSARY[k]);
   const glossaryHtml = glossaryKeys.map(k => `
     <div class="flex items-start gap-2 pt-1.5 first:pt-0">
       <span class="shrink-0 mt-0.5">${abilityBadgeHtml(k, { size: 'sm' })}</span>
@@ -3989,7 +4974,7 @@ function bindDetailEvents(el, cid, unitObj = null) {
 
 function renderUnitCard(u, isMine) {
   const c = CARD_MAP[u.cid], atk = effAtk(u);
-  const canAtk = isMine && isMyControl() && !activeBoardTarget && !u.stunned && !u.attacked && (!u.summonedThisTurn || hasEnkei(u)) && !['S1-049','S1-050'].includes(u.cid) && atk > 0;
+  const canAtk = isMine && isMyControl() && !activeBoardTarget && canAttackAny(u);
   const isSel = selectedAttackerUid === u.uid;
   const opp = G.players[1 - G.perspective], oppG = opp.altar.filter(x => isGuardian(x));
   const isAtkTarget = !isMine && selectedAttackerUid !== null && !isStealthed(u) && (oppG.length === 0 || isGuardian(u));
@@ -4010,7 +4995,9 @@ function renderUnitCard(u, isMine) {
 
   const kws = [];
   if (guardOn) kws.push('守護');
+  if (u.silenced) kws.push('効果なし');
   if (hasEnkei(u) && u.summonedThisTurn) kws.push('恩恵');
+  else if (hasShukufuku(u) && u.summonedThisTurn) kws.push('祝福');
   if (isDeathlink(u)) kws.push('道連れ');
   if (c.kw.includes('貫通') || u.extraPierce) kws.push('貫通');
   if (u.immuneGodEffect) kws.push('神免疫');
@@ -4020,7 +5007,7 @@ function renderUnitCard(u, isMine) {
   if (u.ridingUnder || isRideHost(u)) kws.push('ライド');
   if (sealPower(u) >= 2) kws.push(`封印${sealPower(u)}`);
   if (u.stunned) kws.push('硬直');
-  else if (u.summonedThisTurn && !hasEnkei(u)) kws.push('酔い');
+  else if (u.summonedThisTurn && !hasEnkei(u) && !hasShukufuku(u)) kws.push('眩暈');
   else if (u.attacked) kws.push('行動済');
   if (kws.length < 2) {
     for (const tr of extractCardTriggerTags(c)) {
@@ -4107,7 +5094,8 @@ function renderAll() {
   const renderGod = (pl, prefix) => {
     const btn = document.getElementById(`${prefix}-god-card`);
     const oppG = opp.altar.filter(x => isGuardian(x));
-    const canHitOppGod = prefix === 'opp' && selectedAttackerUid !== null && !activeBoardTarget && oppG.length === 0;
+    const selAtt = selectedAttackerUid !== null ? me.altar.find(x => x.uid === selectedAttackerUid) : null;
+    const canHitOppGod = prefix === 'opp' && selAtt !== null && canAttackGodNow(selAtt) && !activeBoardTarget && oppG.length === 0;
     btn.className = `group text-left pr-2.5 pl-1.5 py-1 rounded border border-[#3b4454]/65 bg-[#18121b] transition flex items-center gap-2 min-w-0 ${pl.seals.length === 0 ? 'god-awakened' : ''} ${canHitOppGod ? 'card-target cursor-pointer' : ''}`;
     document.getElementById(`${prefix}-god-sigil`).innerHTML = godSigilSvg(pl.godId, 22);
     document.getElementById(`${prefix}-god-name`).textContent = CARD_MAP[pl.godId].name;
@@ -4144,6 +5132,8 @@ function renderAll() {
   document.getElementById('btn-s070-revive').classList.toggle('hidden', !(myTurn && !activeBoardTarget && me.grave.includes('S1-070') && me.grave.filter(g => CARD_MAP[g].name.includes('無形の落とし子')).length >= 3));
   const canS009 = myTurn && !activeBoardTarget && me.magicCircles.includes('S1-009') && me.s009UsedTurn !== G.turn && me.grave.some(g => ['神話生物','探索者'].includes(CARD_MAP[g].type) && g !== 'S1-052' && effectiveCost(me, g) <= me.matReady.length);
   document.getElementById('btn-s009-revive')?.classList.toggle('hidden', !canS009);
+  const canNyar = myTurn && !activeBoardTarget && me.godId === 'S2-003' && me.usedNyarActTurn !== G.turn;
+  document.getElementById('btn-nyar-act')?.classList.toggle('hidden', !canNyar);
 
   const renderExtras = (pl, elId) => {
     const parts = [];
@@ -4193,7 +5183,7 @@ function renderAll() {
         return;
       }
       if (isMine) {
-        const canAtk = !u.stunned && !u.attacked && (!u.summonedThisTurn || hasEnkei(u)) && !['S1-049','S1-050'].includes(u.cid) && effAtk(u) > 0;
+        const canAtk = canAttackAny(u);
         if (!canAtk) { showToast('このユニットはこのターン攻撃できません', 'warn'); return; }
         selectedHandIdx = null;
         selectedAttackerUid = (selectedAttackerUid === uid) ? null : uid;
@@ -4288,6 +5278,12 @@ function renderAll() {
       sacBtn.classList.toggle('hidden', !chk.canSacFree);
       if (chk.canSacFree) sacBtn.textContent = `落とし子${chk.sacReq}体破壊で無コスト召喚`;
     }
+    const jihiBtn = document.getElementById('pop-btn-jihi');
+    if (jihiBtn) {
+      const jOpts = getJihiOptions(cid).filter(o => o.cost <= me.matReady.length);
+      jihiBtn.classList.toggle('hidden', jOpts.length === 0);
+      if (jOpts.length > 0) jihiBtn.textContent = `慈悲発動 (${jOpts[0].cost}〜${jOpts[jOpts.length - 1].cost}マナ)`;
+    }
     document.getElementById('pop-btn-mixed').classList.toggle('hidden', !(normalOk && c.type !== '印' && chk.cost > 0));
     pop.classList.remove('hidden');
   } else {
@@ -4316,14 +5312,20 @@ function showZoneModal(title, cidList) {
   openGenericModal(`${title}（計${cidList.length}枚）`, rows);
 }
 
+function cardMaxCopies(cid) {
+  const c = CARD_MAP[cid];
+  return (c && c.deck_rules && c.deck_rules.max_copies) ? c.deck_rules.max_copies : 4;
+}
 function renderBuilder() {
-  const q = document.getElementById('db-search').value.trim().toLowerCase(), tp = document.getElementById('db-type').value, cf = document.getElementById('db-cost').value;
+  const q = document.getElementById('db-search').value.trim().toLowerCase(), tp = document.getElementById('db-type').value, cf = document.getElementById('db-cost').value, sf = document.getElementById('db-set')?.value || 'ALL';
   const filtered = ALL_CARDS.filter(c => {
+    if (sf !== 'ALL' && (c.set || 'S1') !== sf) return false;
     if (tp !== 'ALL' && c.type !== tp) return false;
-    if (cf === '0-2' && (c.cost === null || c.cost > 2)) return false;
-    if (cf === '3-4' && (c.cost === null || c.cost < 3 || c.cost > 4)) return false;
-    if (cf === '5-6' && (c.cost === null || c.cost < 5 || c.cost > 6)) return false;
-    if (cf === '7+' && (c.cost === null || c.cost < 7)) return false;
+    const nc = typeof c.cost === 'number' ? c.cost : null;
+    if (cf === '0-2' && (nc === null || nc > 2)) return false;
+    if (cf === '3-4' && (nc === null || nc < 3 || nc > 4)) return false;
+    if (cf === '5-6' && (nc === null || nc < 5 || nc > 6)) return false;
+    if (cf === '7+' && (nc === null || nc < 7)) return false;
     if (q && !(c.name.toLowerCase().includes(q) || c.text.toLowerCase().includes(q) || c.kw.join(' ').toLowerCase().includes(q))) return false;
     return true;
   });
@@ -4358,7 +5360,7 @@ function renderBuilder() {
         ${bodyHtml}
         <div class="flex items-center justify-between pt-1.5 border-t border-white/[0.07]">
           ${c.is_god ? `<button data-set-god="${c.id}" class="w-full py-1 rounded bg-[#d4b06a]/15 hover:bg-[#d4b06a]/25 border border-[#d4b06a]/40 text-[11px] font-bold text-[#e8cf95] transition">ゴッドに設定</button>`
-          : `<span class="text-[11px] text-[#9aa3b2] tabular-nums">投入 <b class="text-[#f5f7fa]">${cnt}/4</b></span><div class="flex gap-1"><button data-dec="${c.id}" class="w-6 h-6 rounded bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-bold text-[#e2e6ec] transition">-</button><button data-inc="${c.id}" class="w-6 h-6 rounded bg-[#238a6d]/22 hover:bg-[#2ba381]/35 border border-[#4cc29e]/40 text-xs font-bold text-[#a8edd7] transition">+</button></div>`}
+          : `<span class="text-[11px] text-[#9aa3b2] tabular-nums">投入 <b class="text-[#f5f7fa]">${cnt}/${cardMaxCopies(c.id) >= 50 ? '∞' : cardMaxCopies(c.id)}</b></span><div class="flex gap-1"><button data-dec="${c.id}" class="w-6 h-6 rounded bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-bold text-[#e2e6ec] transition">-</button><button data-inc="${c.id}" class="w-6 h-6 rounded bg-[#238a6d]/22 hover:bg-[#2ba381]/35 border border-[#4cc29e]/40 text-xs font-bold text-[#a8edd7] transition">+</button></div>`}
         </div>
       </div>
     </div>`;
@@ -4407,7 +5409,8 @@ function renderBuilder() {
 
 function changeDeckCard(cid, delta) {
   const map = new Map(customDeck.cards);
-  const next = Math.max(0, Math.min(4, (map.get(cid) || 0) + delta));
+  const maxC = cardMaxCopies(cid);
+  const next = Math.max(0, Math.min(maxC, (map.get(cid) || 0) + delta));
   if (next === 0) map.delete(cid); else map.set(cid, next);
   customDeck.cards = Array.from(map.entries()); saveCustomDeck(); renderBuilder();
 }
@@ -4599,14 +5602,6 @@ function resolveDeckSpec(val) {
   }
   return val === 'custom' ? customDeck : STARTER_DECKS[Number((val || 'starter:0').split(':')[1] || 0)];
 }
-function renderErrataTable() {
-  document.getElementById('errata-table').innerHTML = ALL_CARDS.filter(c => c.note).map(c => `
-    <div class="rounded-xl bg-[#111419] border border-[#2c323d] p-3 space-y-1">
-      <div class="flex items-center justify-between gap-2"><span class="font-extrabold text-[#7ae0c0]">${c.id} ${c.name}</span><span class="text-[10px] px-2 py-0.5 rounded bg-emerald-950 text-[#7ae0c0] border border-emerald-700/50">v1.3改訂</span></div>
-      <div class="text-[#e2e6ec] whitespace-pre-wrap">${c.text}</div>
-      <div class="text-[11px] text-[#edc266]">${c.note}</div>
-    </div>`).join('');
-}
 function copyText(str) {
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(str).then(() => showToast('クリップボードにコピーしました！')).catch(() => fallbackCopy(str));
   else fallbackCopy(str);
@@ -4633,29 +5628,73 @@ window.addEventListener('DOMContentLoaded', () => {
   lucide.createIcons();
   renderLobbyGodCards();
   populateDeckSelects();
-  renderErrataTable();
 (function renderRulesGuideWidgets() {
+  // Sub-tab switcher inside Rules view
+  const tabBtns = document.querySelectorAll('[data-rules-tab]');
+  const panels = document.querySelectorAll('.rules-panel');
+  const setRulesTab = (target) => {
+    tabBtns.forEach(b => {
+      const active = b.dataset.rulesTab === target;
+      b.className = active
+        ? 'rules-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-[#e2b14a] text-[#111317] transition'
+        : 'rules-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/[0.05] text-[#c5ccd6] hover:bg-white/[0.10] border border-white/10 transition';
+    });
+    panels.forEach(p => p.classList.toggle('hidden', p.id !== `rules-panel-${target}`));
+  };
+  tabBtns.forEach(b => b.addEventListener('click', () => setRulesTab(b.dataset.rulesTab)));
+
   const kwEl = document.getElementById('rules-keyword-legend');
   if (kwEl) {
     const items = [
-      ['守護', '場にいる間、相手はゴッドへ直接攻撃不可（カード右上に盾マーク）。'],
-      ['恩恵', '召喚酔いを無視して、場に出たターンからすぐ攻撃可能。'],
-      ['貫通', '攻撃で相手ユニットをバトル破壊すると、相手の封印も1枚外す。'],
-      ['道連れ', 'バトルで破壊された時、ATKに関わらず交戦した相手も破壊。'],
-      ['解放', '自分の封印からめくられた時、マナを払わずその場で発動可能。'],
-      ['リベンジ', '相手ターン中に破壊された時、追加の反撃効果が発動する。'],
-      ['隠匿', '効果の対象や一部の干渉から身を守る潜伏能力。'],
-      ['加護', '味方ユニットを守り、破壊や不利な効果から庇う能力。'],
-      ['ライド', '指定ユニットに騎乗し、破壊時に身代わり（肩代わり）が可能。'],
-      ['デュオ', 'ゴッド攻撃時に封印を複数枚まとめて外せる強力ブレイク。'],
-      ['免疫：○○', '指定された○○（ゴッド効果・ATKダウン・硬直など）による効果を受けない耐性。'],
-      ['共鳴', '指定名称のカードが場にあると追加効果や強化が発動する。'],
-      ['硬直', '石化や拘束などでそのターン攻撃できなくなっている状態。'],
-      ['無コスト召喚', '祭壇の《無形の落とし子》を所定数破壊してコスト0で召喚。']
+      ['守護', 'defense', '場にいる間、相手はゴッドへ直接攻撃不可（カード右上に盾マーク）。'],
+      ['恩恵', 'offense', '眩暈を無視して、場に出たターンからユニット・ゴッドへすぐ攻撃可能。'],
+      ['祝福', 'set2', '召喚したターンから相手の神話生物・探索者へ攻撃できる（ゴッド直接攻撃は不可）。'],
+      ['貫通', 'offense', '攻撃で相手ユニットをバトル破壊すると、相手の封印も1枚外す。'],
+      ['道連れ', 'offense', 'バトルで破壊された時、ATKに関わらず交戦した相手も破壊する。'],
+      ['解放', 'defense', '自分の封印からめくられた時、マナを払わずその場で即発動可能。'],
+      ['リベンジ', 'defense', 'バトルで破壊された時、相手の封印を1枚外す反撃能力。'],
+      ['隠匿', 'defense', '一度攻撃するまで相手の攻撃・効果対象に選ばれない潜伏状態。'],
+      ['加護', 'defense', '他の味方ユニットへの攻撃を身代わりとなって受ける。'],
+      ['ライド', 'defense', '別ユニットに騎乗し、破壊時に下のカードが身代わりになる。'],
+      ['デュオ', 'offense', 'ゴッド攻撃時に封印を2枚外す（トリオ=3 / カルテット=4 / クインテット=5 / セクステット=6）。'],
+      ['免疫：○○', 'defense', '指定された○○（ゴッド効果・ATKダウン・硬直など）による効果を受けない耐性。'],
+      ['共鳴', 'offense', '指定名称のカードが場にあると追加効果や強化が発動する。'],
+      ['狂気', 'set2', '祭壇に出た時、自身を自壊させることで強力な効果を発動できる。'],
+      ['福音', 'set2', '祭壇に出たターン中に破壊された時に追加効果が発動する（狂気と好相性）。'],
+      ['天啓', 'set2', '自分のゴッドの封印がすべて外れている（残り0枚）時に有効になる効果。'],
+      ['慈悲', 'set2', '通常コストを払わず、指定の慈悲コストを支払って手札から呪文扱いで発動できる。'],
+      ['効果なし', 'set2', '能力を持たない、または効果を失った原初状態。ウボ=サスラ系シナジーの対象。'],
+      ['贄喰らい', 'set2', '自分の祭壇の「いけにえ」魔法陣を指定枚数破壊して発動する効果。'],
+      ['眩暈', 'defense', '祭壇に出たターンは攻撃できない状態。次の自分ターン開始時に解除される（恩恵・祝福なら即攻撃可）。'],
+      ['硬直', 'defense', '石化や拘束などでそのターン攻撃できなくなっている状態。'],
+      ['無コスト召喚', 'offense', '祭壇の《無形の落とし子》等を指定条件で破壊・消費してコスト0で召喚。']
     ];
-    kwEl.innerHTML = items.map(([k, desc]) =>
-      `<div class="flex items-start gap-2"><span class="shrink-0 mt-0.5">${abilityBadgeHtml(k, { size: 'md' })}</span><span>${desc}</span></div>`
-    ).join('');
+    let activeCat = 'all';
+    const searchEl = document.getElementById('rules-kw-search');
+    const renderKw = () => {
+      const q = (searchEl?.value || '').trim().toLowerCase();
+      const filtered = items.filter(([k, cat, desc]) =>
+        (activeCat === 'all' || cat === activeCat) &&
+        (!q || k.toLowerCase().includes(q) || desc.toLowerCase().includes(q))
+      );
+      kwEl.innerHTML = filtered.length
+        ? filtered.map(([k, , desc]) =>
+            `<div class="flex items-start gap-2 p-2 rounded bg-[#0f1115]/70 border border-white/[0.06]"><span class="shrink-0 mt-0.5">${abilityBadgeHtml(k, { size: 'md' })}</span><span>${desc}</span></div>`
+          ).join('')
+        : '<div class="col-span-full text-center text-[#7b8494] py-4">該当するキーワードがありません。</div>';
+    };
+    document.querySelectorAll('[data-rules-kw-cat]').forEach(btn => btn.addEventListener('click', () => {
+      activeCat = btn.dataset.rulesKwCat;
+      document.querySelectorAll('[data-rules-kw-cat]').forEach(b => {
+        const on = b.dataset.rulesKwCat === activeCat;
+        b.className = on
+          ? 'rules-kw-cat-btn px-2.5 py-1 rounded text-[11px] font-bold bg-[#e2b14a] text-[#111317]'
+          : 'rules-kw-cat-btn px-2.5 py-1 rounded text-[11px] font-semibold bg-white/[0.06] text-[#c5ccd6] hover:bg-white/[0.12]';
+      });
+      renderKw();
+    }));
+    searchEl?.addEventListener('input', renderKw);
+    renderKw();
   }
 
   const typeEl = document.getElementById('rules-card-types');
@@ -4679,42 +5718,68 @@ window.addEventListener('DOMContentLoaded', () => {
   if (godEl) {
     const gods = [
       {
-        id: 'S1-001',
+        id: 'S1-001', deckId: 'S1-STARTER-CTHULHU',
         name: 'クトゥルフ（深海の呼び声）',
-        tag: 'バランス・盤面制圧',
-        color: 'border-white/10',
-        tagColor: 'text-[#9aa3b2]',
+        tag: '第一弾 · バランス＆盤面制圧（初心者おすすめ）',
+        color: 'border-[#2ea885]/35', tagColor: 'text-[#7ae0c0]',
         desc: '相手ユニットのATKを下げてバトルで有利を取り、《深き者ども》で手堅く押し切る王道デッキ。初めての方に一番おすすめです。'
       },
       {
-        id: 'S1-002',
+        id: 'S1-002', deckId: 'S1-STARTER-HASTUR',
         name: 'ハスター（黄衣の旋風）',
-        tag: 'コンボ・一掃逆転',
-        color: 'border-white/10',
-        tagColor: 'text-[#9aa3b2]',
-        desc: '贄（墓地）を肥やして《カルコサ》や除外コンボを展開。覚醒時の最大4体一掃で一気に盤面をひっくり返します。'
+        tag: '第一弾 · コンボ＆一掃逆転',
+        color: 'border-[#e2b14a]/35', tagColor: 'text-[#f0c869]',
+        desc: '贄（墓地）を肥やして《カルコサ》や除外コンボを展開。全解放時の最大4体一掃で一気に盤面をひっくり返します。'
       },
       {
-        id: 'S1-003',
+        id: 'S1-003', deckId: 'S1-STARTER-TSATHOGGUA',
         name: 'ツァトゥグア（地底の増殖）',
-        tag: '蘇生・物量展開',
-        color: 'border-white/10',
-        tagColor: 'text-[#9aa3b2]',
+        tag: '第一弾 · 蘇生＆物量展開',
+        color: 'border-[#8b7ab8]/40', tagColor: 'text-[#e0a9ff]',
         desc: '封印が外れるたびに贄から即蘇生！《無形の落とし子》を並べて無コスト召喚へつなぐ粘り強い展開力が持ち味です。'
+      },
+      {
+        id: 'S2-001', deckId: 'S2-ST-DAO',
+        name: 'ダオロス（狂気と福音のヴェール）',
+        tag: '第二弾 · カウンター＆狂気・福音',
+        color: 'border-[#5ea8e6]/40', tagColor: 'text-[#8ac4f4]',
+        desc: '封印を外した相手ユニットを1T1回破壊するカウンター型。全解放で相手盤面を一掃＆召喚封じし、狂気・福音で畳みかけます。'
+      },
+      {
+        id: 'S2-002', deckId: 'S2-ST-UBO',
+        name: 'ウボ=サスラ（原初の造物主）',
+        tag: '第二弾 · 原初バニラ大量展開',
+        color: 'border-[#2ea885]/40', tagColor: 'text-[#7ae0c0]',
+        desc: '封印が外れるたび手札の生命系を「効果なし」で無コスト召喚！高ATKの原初生物を並べて圧倒的な盤面圧を作ります。'
+      },
+      {
+        id: 'S2-003', deckId: 'S2-ST-NYAR',
+        name: 'ニャルラトホテプ（這いよる混沌）',
+        tag: '第二弾 · 開幕封印0＆ルール改変',
+        color: 'border-[#d9434e]/45', tagColor: 'text-[#f7adb2]',
+        desc: '開幕から封印がすべて外れて始まる変則ゴッド。常時ルール書き換え＆全体守護と、11段階の慈悲や天啓で相手を翻弄します。'
       }
     ];
     godEl.innerHTML = gods.map(g => `
-      <div class="surface-inset rounded-lg p-3.5 border ${g.color} space-y-2">
-        <div class="flex items-center gap-2.5">
-          <div class="shrink-0 w-9 h-9 rounded-lg bg-black/35 border border-white/10 flex items-center justify-center">${godSigilSvg(g.id, 26)}</div>
-          <div>
-            <div class="font-bold text-white">${g.name}</div>
-            <div class="text-[10px] font-semibold ${g.tagColor}">${g.tag}</div>
+      <div class="surface-inset rounded-lg p-3.5 border ${g.color} flex flex-col justify-between gap-2.5">
+        <div class="space-y-2">
+          <div class="flex items-center gap-2.5">
+            <div class="shrink-0 w-9 h-9 rounded-lg bg-black/35 border border-white/10 flex items-center justify-center">${godSigilSvg(g.id, 26)}</div>
+            <div class="min-w-0">
+              <div class="font-bold text-white leading-snug">${g.name}</div>
+              <div class="text-[10px] font-semibold ${g.tagColor}">${g.tag}</div>
+            </div>
           </div>
+          <p class="text-[#c5ccd6]">${g.desc}</p>
         </div>
-        <p class="text-[#c5ccd6]">${g.desc}</p>
+        <button type="button" data-rules-try-deck="${g.deckId}" class="w-full py-1.5 rounded bg-white/[0.06] hover:bg-[#e2b14a] hover:text-[#111317] border border-white/10 text-[11px] font-bold text-[#e2e6ec] transition">このデッキでCPU戦を試す</button>
       </div>
     `).join('');
+    godEl.querySelectorAll('[data-rules-try-deck]').forEach(btn => btn.addEventListener('click', () => {
+      const sel = document.getElementById('p2p-deck');
+      if (sel) sel.value = btn.dataset.rulesTryDeck;
+      document.getElementById('btn-start-cpu-quick')?.click();
+    }));
   }
 
   document.getElementById('btn-rules-start-cpu')?.addEventListener('click', () => {
@@ -4723,6 +5788,51 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btn-rules-to-lobby')?.addEventListener('click', () => {
     switchTab('lobby');
   });
+
+  // In-duel quick rules modal
+  const drModal = document.getElementById('modal-duel-rules');
+  const drKwList = document.getElementById('duel-rules-kw-list');
+  const drKwSearch = document.getElementById('duel-rules-kw-search');
+  const drTypeList = document.getElementById('duel-rules-type-list');
+  const drTabs = document.querySelectorAll('[data-dr-tab]');
+  const drPanels = document.querySelectorAll('.dr-panel');
+  const setDrTab = (target) => {
+    drTabs.forEach(b => {
+      const on = b.dataset.drTab === target;
+      b.className = on
+        ? 'dr-tab-btn px-2.5 py-1 rounded-md text-xs font-bold bg-[#e2b14a] text-[#111317]'
+        : 'dr-tab-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-white/[0.06] text-[#c5ccd6] hover:bg-white/[0.12]';
+    });
+    drPanels.forEach(p => p.classList.toggle('hidden', p.id !== `dr-panel-${target}`));
+  };
+  drTabs.forEach(b => b.addEventListener('click', () => setDrTab(b.dataset.drTab)));
+
+  const renderDrKw = () => {
+    if (!drKwList) return;
+    const q = (drKwSearch?.value || '').trim().toLowerCase();
+    const entries = Object.entries(KEYWORD_GLOSSARY).filter(([k, desc]) =>
+      !q || k.toLowerCase().includes(q) || desc.toLowerCase().includes(q)
+    );
+    drKwList.innerHTML = entries.length
+      ? entries.map(([k, desc]) =>
+          `<div class="flex items-start gap-2 p-2 rounded bg-[#0f1115]/80 border border-white/[0.06]"><span class="shrink-0 mt-0.5">${abilityBadgeHtml(k, { size: 'sm' })}</span><span class="text-[11px]">${desc}</span></div>`
+        ).join('')
+      : '<div class="col-span-full text-center text-[#7b8494] py-4">該当する用語がありません。</div>';
+  };
+  drKwSearch?.addEventListener('input', renderDrKw);
+  if (drTypeList && typeEl) drTypeList.innerHTML = typeEl.innerHTML;
+
+  const openDuelRules = () => {
+    renderDrKw();
+    if (drTypeList && typeEl && !drTypeList.innerHTML.trim()) drTypeList.innerHTML = typeEl.innerHTML;
+    drModal?.classList.remove('hidden');
+  };
+  const closeDuelRules = () => drModal?.classList.add('hidden');
+  document.getElementById('btn-rules-duel')?.addEventListener('click', openDuelRules);
+  document.getElementById('btn-close-duel-rules')?.addEventListener('click', closeDuelRules);
+  document.getElementById('btn-close-duel-rules-foot')?.addEventListener('click', closeDuelRules);
+  drModal?.addEventListener('click', (e) => { if (e.target === drModal) closeDuelRules(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && drModal && !drModal.classList.contains('hidden')) closeDuelRules(); });
 })();
   renderBuilder();
   loadCustomSfxFromDb();
@@ -4825,6 +5935,28 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('pop-btn-mana').addEventListener('click', (e) => { e.stopPropagation(); if (selectedHandIdx !== null) playHandCard(selectedHandIdx, true); });
   document.getElementById('pop-btn-play').addEventListener('click', (e) => { e.stopPropagation(); if (selectedHandIdx !== null) playHandCard(selectedHandIdx, false, 'tap'); });
   document.getElementById('pop-btn-sacfree').addEventListener('click', (e) => { e.stopPropagation(); if (selectedHandIdx !== null) playHandCardSacrificeFree(selectedHandIdx); });
+  document.getElementById('pop-btn-jihi')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!isMyControl() || selectedHandIdx === null) return;
+    const me = G.players[G.perspective], idx = selectedHandIdx, cid = me.hand[idx];
+    if (!cid) return;
+    const opts = getJihiOptions(cid).filter(o => o.cost <= me.matReady.length);
+    if (!opts.length) return;
+    const body = `<p class="text-xs text-[#c5ccd6] mb-2">現在使用可能なマナ（${me.matReady.length}）で発動できる慈悲効果を選択してください。</p>
+      <div class="space-y-1.5 max-h-72 overflow-y-auto">${opts.map((o, i) => `<button data-jihi-i="${i}" class="w-full text-left px-3 py-2 rounded bg-[#0c1415] hover:bg-[#142224] border ${i === 0 ? 'border-[#e2b14a]/60' : 'border-white/15'} text-xs"><b class="text-[#f0c869]">慈悲(${o.cost})</b> <span class="text-[#e2e6ec]">${o.desc}</span></button>`).join('')}</div>`;
+    openGenericModal(`【慈悲発動】${CARD_MAP[cid].name}`, body, `<button id="btn-jihi-cancel" class="px-3 py-1.5 rounded bg-white/10 text-xs">キャンセル</button>`);
+    document.getElementById('btn-jihi-cancel')?.addEventListener('click', closeGenericModal);
+    document.querySelectorAll('[data-jihi-i]').forEach(b => b.addEventListener('click', () => {
+      const opt = opts[Number(b.dataset.jihiI)];
+      closeGenericModal();
+      selectedHandIdx = null;
+      if (!G.matPlaced && !G.actedMain) G.actedMain = true;
+      if (opt.cost > 0) payCost(me, opt.cost, 'tap');
+      me.hand.splice(idx, 1);
+      executeJihiEffect(me, cid, opt.cost);
+      syncGameStateToPeer(); renderAll(); processModalQueue();
+    }));
+  });
   document.getElementById('pop-btn-mixed').addEventListener('click', (e) => { e.stopPropagation(); if (selectedHandIdx !== null) playHandCard(selectedHandIdx, false, 'ask'); });
   document.getElementById('pop-btn-detail').addEventListener('click', (e) => {
     e.stopPropagation();
@@ -4856,6 +5988,48 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btn-opp-exile').addEventListener('click', () => showZoneModal('相手の除外', G.players[1 - G.perspective].exile));
   document.getElementById('btn-close-generic').addEventListener('click', closeGenericModal);
 
+  document.getElementById('btn-nyar-act')?.addEventListener('click', () => {
+    if (!isMyControl()) return;
+    const me = G.players[G.perspective], opp = G.players[1 - G.perspective];
+    if (me.godId !== 'S2-003' || me.usedNyarActTurn === G.turn) return;
+    const can1 = me.matReady.length >= 2 && me.deck.length >= 4 && opp.altar.some(x => !x.immuneGodEffect);
+    const can2 = me.hand.length >= 1;
+    const can3 = me.hand.length >= 2 && me.deck.length >= 1;
+    const can4 = me.altar.length >= 1;
+    const body = `<p class="text-xs text-[#c5ccd6] mb-2">1ターンに1回、以下の4つから1つを選んで発動できます。</p><div class="space-y-1.5">
+      <button id="nyar-opt-1" ${can1 ? '' : 'disabled'} class="w-full text-left px-3 py-2 rounded bg-[#7a2433]/80 hover:bg-[#932d3f] disabled:opacity-35 border border-rose-400/45 text-xs font-bold text-white">▶ ① 2マナ＋山札4枚除外 → 相手ユニット1体を贄送り（免疫：ゴッド効果有効）</button>
+      <button id="nyar-opt-2" ${can2 ? '' : 'disabled'} class="w-full text-left px-3 py-2 rounded bg-[#181c22] hover:bg-[#232934] disabled:opacity-35 border border-white/15 text-xs font-bold text-[#e2e6ec]">▶ ② 手札1枚を贄に置き、1枚ドロー</button>
+      <button id="nyar-opt-3" ${can3 ? '' : 'disabled'} class="w-full text-left px-3 py-2 rounded bg-[#181c22] hover:bg-[#232934] disabled:opacity-35 border border-white/15 text-xs font-bold text-[#e2e6ec]">▶ ③ 手札2枚を除外し、山札上1枚をマナゾーンへ</button>
+      <button id="nyar-opt-4" ${can4 ? '' : 'disabled'} class="w-full text-left px-3 py-2 rounded bg-[#181c22] hover:bg-[#232934] disabled:opacity-35 border border-white/15 text-xs font-bold text-[#e2e6ec]">▶ ④ 相手ターン終了時まで味方1体のATKを+500</button>
+    </div>`;
+    openGenericModal('【G・ニャルラトホテプ】混沌の策謀（1T1回）', body, `<button id="nyar-opt-cancel" class="px-3 py-1.5 rounded bg-white/10 text-xs">閉じる</button>`);
+    document.getElementById('nyar-opt-cancel')?.addEventListener('click', closeGenericModal);
+    document.getElementById('nyar-opt-1')?.addEventListener('click', () => {
+      closeGenericModal(); me.usedNyarActTurn = G.turn; payCost(me, 2, 'tap');
+      for (let k = 0; k < 4; k++) if (me.deck.length) me.exile.push(me.deck.pop());
+      queueOppUnitPick(me, opp, { title: 'G・ニャルラトホテプ：贄に送る相手ユニットを選択', effect: 'destroy', filterFn: x => !x.immuneGodEffect, sourceName: 'G・ニャルラトホテプ' });
+      syncGameStateToPeer(); renderAll(); processModalQueue();
+    });
+    document.getElementById('nyar-opt-2')?.addEventListener('click', () => {
+      closeGenericModal(); me.usedNyarActTurn = G.turn;
+      me.grave.push(me.hand.pop()); drawCards(me, 1);
+      addLog(`【G・ニャルラトホテプ】手札1枚を贄に置き1ドロー！`, 'accent');
+      syncGameStateToPeer(); renderAll();
+    });
+    document.getElementById('nyar-opt-3')?.addEventListener('click', () => {
+      closeGenericModal(); me.usedNyarActTurn = G.turn;
+      for (let k = 0; k < 2; k++) if (me.hand.length) me.exile.push(me.hand.pop());
+      if (me.deck.length) me.matReady.push(me.deck.pop());
+      addLog(`【G・ニャルラトホテプ】手札2枚を除外し山札上1枚をマナゾーンへ！`, 'accent');
+      syncGameStateToPeer(); renderAll();
+    });
+    document.getElementById('nyar-opt-4')?.addEventListener('click', () => {
+      closeGenericModal(); me.usedNyarActTurn = G.turn;
+      const top = [...me.altar].sort((a, b) => effAtk(b) - effAtk(a))[0];
+      if (top) { top.tempAtkMod = (top.tempAtkMod || 0) + 500; top.tempAtkUntilTurn = G.turn + 1; addLog(`【G・ニャルラトホテプ】${CARD_MAP[top.cid].name} のATKを相手ターン終了時まで+500！`, 'accent'); }
+      syncGameStateToPeer(); renderAll();
+    });
+  });
   document.getElementById('btn-s009-revive')?.addEventListener('click', () => {
     if (!isMyControl() || activeBoardTarget) return;
     const me = G.players[G.perspective];
@@ -4909,7 +6083,7 @@ window.addEventListener('DOMContentLoaded', () => {
     document.getElementById('btn-load-state').addEventListener('click', () => { try { G = JSON.parse(decodeURIComponent(escape(atob(document.getElementById('share-state-ta').value.trim())))); closeGenericModal(); renderAll(); showToast('盤面を復元しました！'); } catch (e) { showToast('コードが不正です', 'danger'); } });
   });
 
-  ['db-search', 'db-type', 'db-cost'].forEach(id => document.getElementById(id).addEventListener('input', renderBuilder));
+  ['db-search', 'db-type', 'db-cost', 'db-set'].forEach(id => document.getElementById(id)?.addEventListener('input', renderBuilder));
   document.getElementById('builder-god-select').addEventListener('change', (e) => { customDeck.god_id = e.target.value; saveCustomDeck(); renderBuilder(); });
   document.querySelectorAll('.btn-load-starter').forEach(b => b.addEventListener('click', () => {
     const st = STARTER_DECKS[Number(b.dataset.loadStarter)]; customDeck.god_id = st.god_id; customDeck.cards = st.cards.map(x => [...x]); saveCustomDeck(); renderBuilder(); showToast(`${st.name} を読み込みました`);
