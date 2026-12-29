@@ -18,6 +18,12 @@ if s2_cards_file.exists():
         s2_cards_data = json.load(f)
     for c in s2_cards_data["cards"]:
         cc = dict(c); cc["_set_code"] = "S2"; all_raw_cards.append(cc)
+re1_cards_file = DATA_DIR / "re1_cards.json"
+if re1_cards_file.exists():
+    with open(re1_cards_file, "r", encoding="utf-8") as f:
+        re1_cards_data = json.load(f)
+    for c in re1_cards_data["cards"]:
+        cc = dict(c); cc["_set_code"] = "RE1"; all_raw_cards.append(cc)
 
 all_raw_starters = list(starters_data["decks"])
 s2_starters_file = DATA_DIR / "set2_starter_decks.json"
@@ -738,6 +744,7 @@ html_template = r'''<!DOCTYPE html>
             <option value="ALL">全弾</option>
             <option value="S1">第一弾</option>
             <option value="S2">第二弾</option>
+            <option value="RE1">Re第一弾 (RE1)</option>
           </select>
           <select id="db-cost" class="bg-[#070a10] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-[#e2e6ec]">
             <option value="ALL">全コスト</option>
@@ -746,7 +753,7 @@ html_template = r'''<!DOCTYPE html>
             <option value="5-6">5〜6</option>
             <option value="7+">7以上</option>
           </select>
-          <span id="db-count" class="text-xs font-mono text-[#f0c869] font-bold">281件</span>
+          <span id="db-count" class="text-xs font-mono text-[#f0c869] font-bold">294件</span>
         </div>
         <div id="db-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5 max-h-[72vh] overflow-y-auto pr-1 scrollbar-thin"></div>
       </section>
@@ -2572,6 +2579,7 @@ function hasRawEnkei(u) {
 function canAttackAny(u) {
   if (!u || u.stunned || u.attacked || effAtk(u) <= 0) return false;
   if (['S1-049', 'S1-050', 'S2-034', 'S2-047', 'S2-090', 'S2-153', 'S2-156'].includes(u.cid) && !u.silenced) return false;
+  if (u.cid === 'RE1-005' && !u.silenced && virtualGrave(G.players[u.owner]) < 7) return false;
   if (u.summonedThisTurn && !hasEnkei(u) && !hasShukufuku(u)) return false;
   return true;
 }
@@ -2654,6 +2662,7 @@ function isRideHost(u) {
 }
 function sealPower(u) {
   if (['S1-049', 'S1-050', 'S1-094', 'S2-078', 'S2-090', 'S2-094', 'S2-098'].includes(u.cid) && !u.silenced) return 0;
+  if (u.cid === 'RE1-005' && !u.silenced && virtualGrave(G.players[u.owner]) < 7) return 0;
   if (u.silenced) return u.extraDuo ? 2 : 1;
   const kw = CARD_MAP[u.cid].kw;
   if (kw.includes('セクステット')) return 6;
@@ -2666,8 +2675,8 @@ function sealPower(u) {
 function effectiveCost(p, cid) {
   const c = CARD_MAP[cid];
   let cost = c.cost || 0;
-  if (c.name.includes('深き者ども')) { const dagonCnt = p.altar.filter(x => x.cid === 'S1-016' && !x.stunned && !x.silenced).length; if (dagonCnt > 0) cost = Math.max(0, cost - dagonCnt); }
-  if (cid === 'S1-016' && G.area && G.area.cid === 'S1-030') cost = Math.max(0, cost - 1);
+  if (c.name.includes('深き者ども')) { const dagonCnt = p.altar.filter(x => (x.cid === 'S1-016' || x.cid === 'RE1-002') && !x.stunned && !x.silenced).length; if (dagonCnt > 0) cost = Math.max(0, cost - dagonCnt); }
+  if ((cid === 'S1-016' || cid === 'RE1-002') && G.area && G.area.cid === 'S1-030') cost = Math.max(0, cost - 1);
   if (cid === 'S1-053') { const tot = p.matReady.length + p.matTapped.length; if (tot >= 5) cost = Math.max(0, tot - 2); }
   if (cid === 'S1-018' || cid === 'S1-015') cost = Math.max(0, cost - p.grave.filter(g => CARD_MAP[g].name.includes('深き者ども')).length);
   if (cid === 'S1-052') cost = Math.max(0, cost - p.grave.filter(g => (CARD_MAP[g].kw || []).includes('守護')).length);
@@ -2805,6 +2814,12 @@ function canPlayCard(p, cid) {
   }
   if (cid === 'S1-035' && virtualGrave(p) < 10) return { ok: false, reason: '自分の贄が10枚必要' };
   if (cid === 'S1-038' && virtualGrave(opp) < 15) return { ok: false, reason: '相手の贄が15枚必要' };
+  if (cid === 'RE1-008' && virtualGrave(opp) < 10) return { ok: false, reason: '相手の贄が10枚必要' };
+  if (cid === 'RE1-003') {
+    const modCnt = p.altar.filter(x => effAtk(x) !== (CARD_MAP[x.cid].atk || 0)).length + opp.altar.filter(x => effAtk(x) !== (CARD_MAP[x.cid].atk || 0)).length;
+    if (modCnt < 4) return { ok: false, reason: 'ATK補正ユニットが4体以上必要' };
+  }
+  if (cid === 'RE1-007' && virtualGrave(p) < 5) return { ok: false, reason: '自身の贄が5枚以上必要' };
   if (cid === 'S1-049' && p.altar.length > 0) return { ok: false, reason: '祭壇に他の味方がいると自壊' };
   if (cid === 'S1-041' && p.grave.length < 4) return { ok: false, reason: '贄が4枚必要' };
   if (cid === 'S1-040' && p.grave.length < 3) return { ok: false, reason: '贄が3枚必要' };
@@ -2920,6 +2935,7 @@ function destroyUnit(p, u, reason = '') {
   }
   p.altar.splice(idx, 1); p.grave.push(u.cid);
   if ((u.cid === 'S1-064' || u.cid === 'S1-068') && p.deck.length > 0) p.grave.push(p.deck.pop());
+  if (u.cid === 'RE1-006') { for (let k = 0; k < 2; k++) if (p.deck.length > 0) p.grave.push(p.deck.pop()); }
   if (u.cid === 'S1-087') { drawCards(p, 1); addLog(`いけにえの破壊時効果で1ドロー！`, 'info'); }
   if (p.s2040Turn === G.turn) { drawCards(p, 1); addLog(`【サーマーの儀式】自軍破壊により1ドロー！`, 'accent'); }
   if (p.signs.includes('S2-123') && opp.altar.length) { triggerSignEffect(p, opp, 'S2-123'); }
@@ -3223,7 +3239,8 @@ function summonUnit(p, cid, freeSummon = false, opts = {}) {
   });
   if (effAtk(u) <= 0) { destroyUnit(p, u); return null; }
 
-  if (cid === 'S1-006') {
+  if (cid === 'RE1-013') { if (p.deck.length) { p.matReady.push(p.deck.pop()); addLog(`${c.name}：山札から1枚をマナゾーンに置いた`, 'accent'); } }
+  else if (cid === 'S1-006' || cid === 'RE1-001') {
     queueOppUnitPick(p, opp, { title: 'クトゥルフの落とし子：破壊する相手ユニットを選択', effect: 'destroy', filterFn: x => effAtk(x) !== (CARD_MAP[x.cid].atk || 0), sourceName: 'クトゥルフの落とし子' });
   } else if (cid === 'S1-007') {
     queueOppUnitPick(p, opp, { title: 'ガタノソア：硬直させる相手ユニットを選択', effect: 'stun', filterFn: x => !x.stunned && !x.immuneStun && effAtk(x) < effAtk(u), sourceName: 'ガタノソアの効果', sourceUid: u.uid });
@@ -3280,6 +3297,25 @@ function summonUnit(p, cid, freeSummon = false, opts = {}) {
     } else {
       pendingModalQueue.push({ type: 's061_grave_to_hand', pid: p.pid });
     }
+  } else if (cid === 'RE1-010') {
+    for (let i = 0; i < 2; i++) if (p.deck.length) p.grave.push(p.deck.pop());
+    addLog(`RE：[退廃の加速する蜂蜜酒]ビヤーキー：山札の上から2枚を贄に置いた`, 'info');
+    if (opts.fromHoneyMead) {
+      if (p.grave.length >= 10 || opp.altar.length >= 2) {
+        const exCount = p.grave.length;
+        while (p.grave.length) p.exile.push(p.grave.pop());
+        [...p.altar].filter(x => x.uid !== u.uid).forEach(x => destroyUnit(p, x));
+        [...opp.altar].forEach(x => destroyUnit(opp, x));
+        let sb = 0; if (exCount >= 10) sb += 2; if (exCount >= 20) sb += 2;
+        addLog(`RE：加速ビヤーキー：贄${exCount}枚を全除外＆全体破壊！${sb > 0 ? `相手封印を${sb}枚外した！` : ''}`, 'danger');
+        if (sb > 0) breakSeals(opp, sb, u);
+      } else {
+        for (let i = 0; i < 3; i++) if (p.deck.length) p.exile.push(p.deck.pop());
+        if (p.grave.length) p.matReady.push(p.grave.pop());
+        if (p.grave.length) p.hand.push(p.grave.pop());
+        addLog(`RE：加速ビヤーキー：山札3枚除外＆贄から1枚マナ・1枚手札回収`, 'accent');
+      }
+    }
   } else if (cid === 'S1-062') {
     for (let i = 0; i < 2; i++) if (p.deck.length) p.grave.push(p.deck.pop());
     addLog(`[加速する蜂蜜酒]ビヤーキー：山札の上から2枚を贄に置いた`, 'info');
@@ -3303,7 +3339,13 @@ function summonUnit(p, cid, freeSummon = false, opts = {}) {
       });
     }
   } else if (cid === 'S1-012') drawCards(p, 1);
-  else if (cid === 'S1-016' && p.altar.some(x => CARD_MAP[x.cid].name.includes('ハイドラ'))) {
+  else if (cid === 'S1-016') {
+    drawCards(p, 1); addLog(`[深き者どもの父]ダゴン：山札から1枚引いた`, 'accent');
+    if (p.altar.some(x => CARD_MAP[x.cid].name.includes('ハイドラ'))) {
+      for (let i = 0; i < 2; i++) if (p.deck.length) p.grave.push(p.deck.pop());
+      queueOppUnitPick(p, opp, { title: 'ダゴン共鳴『ハイドラ』：破壊する相手ユニットを選択', effect: 'destroy', filterFn: () => true, sourceName: 'ダゴン共鳴『ハイドラ』' });
+    }
+  } else if (cid === 'RE1-002' && p.altar.some(x => CARD_MAP[x.cid].name.includes('ハイドラ'))) {
     for (let i = 0; i < 2; i++) if (p.deck.length) p.grave.push(p.deck.pop());
     queueOppUnitPick(p, opp, { title: 'ダゴン共鳴『ハイドラ』：破壊する相手ユニットを選択', effect: 'destroy', filterFn: () => true, sourceName: 'ダゴン共鳴『ハイドラ』' });
   } else if (cid === 'S1-033') {
@@ -3671,7 +3713,7 @@ function resolveSpell(p, cid) {
     for (let i = 0; i < 5; i++) if (p.grave.length) p.exile.push(p.grave.pop());
     const isAuto = (G.mode === 'cpu' && p.pid === 1) || (G.mode === 'online' && p.pid !== G.perspective);
     if (virtualGrave(p) >= 7 && opp.altar.length) {
-      if (isAuto) queueOppUnitPick(p, opp, { title: '寒風：破壊する相手ユニットを選択', effect: 'destroy', filterFn: () => true, sourceName: '寒風' });
+      if (isAuto) queueOppUnitPick(p, opp, { title: '寒風：除外する相手ユニットを選択', effect: 'exile', filterFn: () => true, sourceName: '寒風' });
       else pendingModalQueue.push({ type: 's042_choice', pid: p.pid, oppPid: opp.pid });
     } else {
       drawCards(p, 1); for (let i = 0; i < 2; i++) if (p.deck.length) p.grave.push(p.deck.pop());
@@ -3737,7 +3779,35 @@ function resolveSpell(p, cid) {
   else if (cid === 'S1-082') {
     queueOppUnitPick(p, opp, { title: `${c.name}：破壊するコスト5以下の相手ユニットを選択`, effect: 'destroy', filterFn: x => (CARD_MAP[x.cid].cost || 0) <= 5, sourceName: c.name });
   }
-  else if (cid === 'S1-032') {
+  else if (cid === 'RE1-003') {
+    queueOppUnitPick(p, opp, { title: `${c.name}：除外する相手ユニットを選択`, effect: 'exile', filterFn: () => true, count: 2, sourceName: c.name });
+  } else if (cid === 'RE1-004') {
+    const oppMod = opp.altar.filter(x => effAtk(x) !== (CARD_MAP[x.cid].atk || 0)).sort((a,b) => effAtk(b) - effAtk(a));
+    oppMod.slice(0, 2).forEach(x => destroyUnit(opp, x));
+    addLog(`${c.name}：ATK補正のあるユニットを最大2体破壊！`, 'danger');
+  } else if (cid === 'RE1-007') {
+    if (virtualGrave(p) >= 15 && opp.altar.length >= 1) {
+      queueOppUnitPick(p, opp, { title: 'RE：寒風：破壊する相手ユニットを選択（最大2体）', effect: 'destroy', filterFn: () => true, count: 2, sourceName: 'RE：寒風' });
+    } else {
+      drawCards(p, 1); for (let i = 0; i < 2; i++) if (p.deck.length) p.grave.push(p.deck.pop());
+      addLog(`RE：寒風：1ドロー＆山札上2枚を贄に置いた`, 'accent');
+    }
+  } else if (cid === 'RE1-009') {
+    queueAllyUnitPick(p, { title: 'RE：黄金の蜂蜜酒：破壊耐性を付与する味方ユニットを選択', autoSortFn: (a, b) => effAtk(b) - effAtk(a), onConfirm: ace => { ace.indestructibleUntilTurn = G.turn + 2; addLog(`RE：黄金の蜂蜜酒：${CARD_MAP[ace.cid].name} は次の自ターンまで破壊されない！`, 'accent'); } });
+    queueGravePick(p, {
+      title: 'RE：黄金の蜂蜜酒：贄から無コスト召喚するビヤーキーを選択（任意）',
+      count: 1, optional: true,
+      filterFn: g => CARD_MAP[g].name.includes('ビヤーキー') && CARD_MAP[g].type === '神話生物',
+      autoSortFn: (a, b) => (CARD_MAP[b].cost || 0) - (CARD_MAP[a].cost || 0),
+      onConfirm: (picked) => { if (picked.length) { summonUnit(p, picked[0], true, { fromHoneyMead: true }); } }
+    });
+    const gi = p.grave.lastIndexOf('RE1-009');
+    if (gi !== -1) p.matReady.push(p.grave.splice(gi, 1)[0]);
+    else p.matReady.push('RE1-009');
+    addLog(`RE：黄金の蜂蜜酒は使用後、マナゾーンへ置かれた`, 'accent');
+  } else if (cid === 'RE1-011') {
+    queueOppUnitPick(p, opp, { title: `${c.name}：破壊するコスト7以上の相手ユニットを選択`, effect: 'destroy', filterFn: x => (CARD_MAP[x.cid].cost || 0) >= 7, sourceName: c.name });
+  } else if (cid === 'S1-032') {
     queueOppUnitPick(p, opp, { title: `${c.name}：除外する相手ユニットを選択`, effect: 'exile', filterFn: () => true, count: 2, sourceName: c.name });
   }
   else if (cid === 'S1-054') opp.altar.filter(x => effAtk(x) !== (CARD_MAP[x.cid].atk || 0)).forEach(x => destroyUnit(opp, x));
@@ -3780,7 +3850,7 @@ function resolveSpell(p, cid) {
       }
     }
   } else if (cid === 'S1-058') {
-    queueAllyUnitPick(p, { title: '黄金の蜂蜜酒：破壊耐性を付与する味方ユニットを選択', autoSortFn: (a, b) => effAtk(b) - effAtk(a), onConfirm: ace => { ace.indestructibleUntilTurn = G.turn + 2; addLog(`黄金の蜂蜜酒：${CARD_MAP[ace.cid].name} は次の自ターンまで破壊されない！`, 'accent'); } });
+    queueAllyUnitPick(p, { title: '黄金の蜂蜜酒：破壊耐性を付与する味方ユニットを選択（最大2体）', autoSortFn: (a, b) => effAtk(b) - effAtk(a), onConfirm: ace => { ace.indestructibleUntilTurn = G.turn + 2; const second = p.altar.filter(x => x.uid !== ace.uid).sort((a,b) => effAtk(b) - effAtk(a))[0]; if (second) second.indestructibleUntilTurn = G.turn + 2; addLog(`黄金の蜂蜜酒：${CARD_MAP[ace.cid].name}${second ? '・' + CARD_MAP[second.cid].name : ''} は次の自ターンまで破壊されない！`, 'accent'); } });
     queueGravePick(p, {
       title: '黄金の蜂蜜酒：贄から無コスト召喚するビヤーキーを選択（任意）',
       count: 1,
@@ -3995,6 +4065,18 @@ function breakSeals(targetP, count, attacker) {
         const kTask = { type: 'kaihou_prompt', pid: targetP.pid, oppPid: opp.pid, cid: sealCid };
         if (isRemoteDef) { if (!Array.isArray(G.remotePendingModals)) G.remotePendingModals = []; G.remotePendingModals.push(kTask); showToast(`相手が【解放】${sc.name} の発動を選択中...`, 'warn'); }
         else pendingModalQueue.push(kTask);
+      } else if (sealCid === 'RE1-011' && opp.altar.some(u => (CARD_MAP[u.cid].cost || 0) >= 7)) {
+        addLog(`【解放】RE：[退廃の]エルダーサイン！ 相手のコスト7以上を1体破壊！`, 'danger');
+        queueOppUnitPick(targetP, opp, { title: '【解放】RE：エルダーサイン：破壊するコスト7以上を選択', effect: 'destroy', filterFn: u => (CARD_MAP[u.cid].cost || 0) >= 7, sourceName: 'RE：エルダーサイン' });
+        targetP.grave.push(sealCid);
+      } else if (sealCid === 'RE1-007') {
+        addLog(`【解放】RE：寒風を発動！（使用後除外）`, 'accent');
+        if (virtualGrave(targetP) >= 15 && opp.altar.length >= 1) {
+          queueOppUnitPick(targetP, opp, { title: '【解放】RE：寒風：破壊する相手ユニットを選択（最大2体）', effect: 'destroy', filterFn: () => true, count: 2, sourceName: 'RE：寒風' });
+        } else {
+          drawCards(targetP, 1); for (let k = 0; k < 2; k++) if (targetP.deck.length) targetP.grave.push(targetP.deck.pop());
+        }
+        targetP.exile.push(sealCid);
       } else if (sealCid === 'S1-082' && opp.altar.some(u => (CARD_MAP[u.cid].cost || 0) <= 5)) {
         addLog(`【解放】${targetP.label}の ${sc.name} が発動！`, 'accent');
         showCutin('解放発動', `${targetP.label}：${sc.name}`, sealCid);
@@ -4141,6 +4223,7 @@ function resolveAttackGod(attP, attU, defP) {
   else { attU.attacked = true; }
   attU.revealed = true;
   if (attU.cid === 'S1-051') attU.atkMod -= 300;
+  if (attP.altar.some(x => x.cid === 'RE1-008' && !x.silenced) && attP.hand.length > 0) { let lo = 0; attP.hand.forEach((cid, i) => { if ((CARD_MAP[cid].cost || 0) < (CARD_MAP[attP.hand[lo]].cost || 0)) lo = i; }); attP.grave.push(attP.hand.splice(lo, 1)[0]); }
   SFX.attack();
   if (defP.seals.length === 0) {
     const ktIdx = defP.altar.findIndex(x => x.cid === 'S1-013');
@@ -4164,6 +4247,7 @@ function resolveBattle(attP, attU, defP, defU) {
   if (canDouble && (attU.extraAttacks || 0) === 0) { attU.extraAttacks = 1; attU.attacked = false; }
   else { attU.attacked = true; }
   attU.revealed = true;
+  if (attP.altar.some(x => x.cid === 'RE1-008' && !x.silenced) && attP.hand.length > 0) { let lo = 0; attP.hand.forEach((cid, i) => { if ((CARD_MAP[cid].cost || 0) < (CARD_MAP[attP.hand[lo]].cost || 0)) lo = i; }); attP.grave.push(attP.hand.splice(lo, 1)[0]); }
   if (!hasKago(defU)) {
     const kagoU = defP.altar.find(x => x !== defU && hasKago(x));
     if (kagoU) {
@@ -4326,7 +4410,7 @@ function applyStartOfTurnAreaTriggers(p) {
           p.grave.push(r.cid); p.rituals.splice(i, 1);
         }
       } else if (r.cid === 'S1-059' && r.turns >= 2) {
-        const hi = p.deck.findIndex(x => x === 'S1-058' || x === 'S1-060');
+        const hi = p.deck.findIndex(x => x === 'RE1-009' || x === 'S1-058' || x === 'S1-060');
         if (hi !== -1) {
           const [got] = p.deck.splice(hi, 1); p.hand.push(got); p.deck = shuffle(p.deck);
           p.honeyMeadFetched = true;
@@ -4436,7 +4520,7 @@ function stepCpuTurn() {
         const c = CARD_MAP[cid]; let sc = -1;
         if (['神話生物', '探索者'].includes(c.type)) sc = 50 + (c.cost || 0) * 10 + (c.atk || 0) * 0.05;
         else if (c.type === 'エリア' && (!G.area || G.area.owner !== 1)) sc = 78;
-        else if (c.type === '呪文') sc = ['S1-053','S1-041','S1-032','S1-082'].includes(cid) ? 90 : 72;
+        else if (c.type === '呪文') sc = ['RE1-003','RE1-004','RE1-007','RE1-009','RE1-011','S1-053','S1-041','S1-032','S1-082'].includes(cid) ? 90 : 72;
         if (sc > bestScore) { bestScore = sc; bestIdx = idx; }
       });
       if (bestIdx !== -1) {
@@ -5016,7 +5100,7 @@ function processModalQueue() {
     openGenericModal('寒風：発動する効果を選択', `
       <div class="space-y-2">
         <button id="btn-s042-draw" class="w-full py-2.5 px-3 rounded-lg bg-[#d4b06a] hover:bg-[#e5c583] text-[#090c12] text-xs font-extrabold transition text-left">▶ 山札から1枚手札に加え、2枚を贄に置く</button>
-        <button id="btn-s042-destroy" class="w-full py-2.5 px-3 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold transition text-left">▶ 相手のユニット1体を選んで破壊する（贄7枚以上）</button>
+        <button id="btn-s042-destroy" class="w-full py-2.5 px-3 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold transition text-left">▶ 相手のユニット1体を選んで除外する（贄7枚以上）</button>
       </div>`);
     document.getElementById('btn-s042-draw')?.addEventListener('click', () => {
       closeGenericModal();
@@ -5025,7 +5109,7 @@ function processModalQueue() {
     });
     document.getElementById('btn-s042-destroy')?.addEventListener('click', () => {
       closeGenericModal();
-      queueOppUnitPick(p, opp, { title: '寒風：破壊する相手ユニットを選択', effect: 'destroy', filterFn: () => true, sourceName: '寒風', front: true });
+      queueOppUnitPick(p, opp, { title: '寒風：除外する相手ユニットを選択', effect: 'exile', filterFn: () => true, sourceName: '寒風', front: true });
       syncGameStateToPeer(); renderAll(); processModalQueue();
     });
     return;
@@ -6135,7 +6219,7 @@ function renderBuilder() {
             <div class="flex items-center gap-1.5 mt-1 flex-wrap">
               <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold border ${vis.badge}">${typeIconSvg(c.type, 10)}<span>${c.type}</span></span>
               ${c.atk !== null ? `<span class="inline-flex items-center gap-0.5 text-[10px] font-mono text-[#c5ccd6]">${swordIconSvg(10)}<b class="text-[#f5f7fa] font-bold">${c.atk}</b></span>` : ''}
-              ${c.note ? '<span class="px-1 py-0.5 rounded bg-[#238a6d]/16 text-[#7ae0c0] border border-[#2ea885]/35 text-[9px] font-bold">v1.3</span>' : ''}
+              ${c.set === 'RE1' ? '<span class="px-1.5 py-0.5 rounded bg-[#0ea5e9]/18 text-[#7dd3fc] border border-[#38bdf8]/45 text-[9px] font-bold tracking-wider">RE1</span>' : ''}${c.note && c.set !== 'RE1' ? '<span class="px-1 py-0.5 rounded bg-[#238a6d]/16 text-[#7ae0c0] border border-[#2ea885]/35 text-[9px] font-bold">調整済</span>' : ''}
             </div>
           </div>
         </div>
