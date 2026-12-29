@@ -50,13 +50,15 @@ starters_compact = [{
 
 cards_json = json.dumps(cards_compact, ensure_ascii=False)
 starters_json = json.dumps(starters_compact, ensure_ascii=False)
+APP_VERSION = "v1.6"
+total_cards_str = str(len(cards_compact))
 
 html_template = r'''<!DOCTYPE html>
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>クトゥルフTCG — 禁断の祭壇オンライン (Set1 v1.3)</title>
+  <title>クトゥルフTCG — 禁断の祭壇オンライン (Set1+Set2+RE1 __APP_VERSION__)</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -85,11 +87,19 @@ html_template = r'''<!DOCTYPE html>
       --debuff: #e86670;
     }
     * { box-sizing: border-box; }
+    html {
+      color-scheme: dark;
+      scroll-padding-top: 64px;
+    }
     body {
       font-family: 'Noto Sans JP', system-ui, sans-serif;
       background-color: var(--bg-edge);
       color: var(--text-primary);
       min-height: 100vh;
+    }
+    :where(button, a, input, select, textarea, [tabindex="0"]):focus-visible {
+      outline: 2px solid var(--accent-action);
+      outline-offset: 2px;
     }
     .font-serif-jp, .disp { font-family: 'Shippori Mincho', Georgia, serif; }
     .num { font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
@@ -135,7 +145,7 @@ html_template = r'''<!DOCTYPE html>
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 6px 7px;
+      padding: 10px 7px 6px;
       flex-shrink: 0;
       cursor: pointer;
     }
@@ -154,18 +164,20 @@ html_template = r'''<!DOCTYPE html>
       overflow: hidden;
       cursor: pointer;
     }
-    .builder-card:hover {
-      border-color: rgba(207, 148, 78, 0.65);
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.62);
-      transform: translateY(-2px);
-    }
     .tcg-card.is-spell { background: var(--surface-card-spell); }
     .tcg-card.is-dim { opacity: 0.50; filter: saturate(0.55); background: var(--surface-card-dim); }
     .tcg-card-mc { border-color: rgba(155, 124, 214, 0.72) !important; background: linear-gradient(160deg, #1b1526 0%, #110f19 100%) !important; box-shadow: 0 4px 14px rgba(139, 122, 184, 0.22); }
-    .tcg-card-mc:hover { border-color: rgba(196, 168, 245, 0.95) !important; box-shadow: 0 6px 18px rgba(155, 124, 214, 0.36); }
-    .tcg-card:hover { transform: translateY(-7px); z-index: 28; }
     .hand-card { width: 114px; height: 132px; }
-    .hand-card:hover { transform: translateY(-10px) scale(1.02); z-index: 40; }
+    @media (hover: hover) {
+      .builder-card:hover {
+        border-color: rgba(207, 148, 78, 0.65);
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.62);
+        transform: translateY(-2px);
+      }
+      .tcg-card-mc:hover { border-color: rgba(196, 168, 245, 0.95) !important; box-shadow: 0 6px 18px rgba(155, 124, 214, 0.36); }
+      .tcg-card:hover { transform: translateY(-7px); z-index: 28; }
+      .hand-card:hover { transform: translateY(-10px) scale(1.02); z-index: 40; }
+    }
     .card-playable, .card-attackable {
       border-color: var(--accent-action) !important;
       transform: translateY(-4px);
@@ -230,7 +242,10 @@ html_template = r'''<!DOCTYPE html>
       width: 11px; height: 11px;
       transform: rotate(45deg);
       border-radius: 1.5px;
-      transition: all 0.2s ease;
+      transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    @media (max-width: 639px) {
+      .seal-diamond { width: 8px; height: 8px; }
     }
     .seal-intact {
       background: linear-gradient(135deg, #d8a25e 0%, #8f5c2a 100%);
@@ -310,8 +325,8 @@ html_template = r'''<!DOCTYPE html>
     }
     .card-crest-rail {
       position: absolute;
-      top: -7px;
-      right: -6px;
+      top: -10px;
+      right: 4px;
       display: flex;
       align-items: center;
       gap: 2px;
@@ -319,8 +334,8 @@ html_template = r'''<!DOCTYPE html>
       pointer-events: none;
     }
     .mini-crest {
-      width: 20px;
-      height: 20px;
+      width: 18px;
+      height: 18px;
       border-radius: 9999px;
       border: 1.5px solid currentColor;
       display: inline-flex;
@@ -394,68 +409,88 @@ html_template = r'''<!DOCTYPE html>
     .scrollbar-thin::-webkit-scrollbar-thumb { background: rgba(180, 128, 72, 0.32); border-radius: 9999px; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @media (max-width: 639px) {
+      .tcg-card { width: 108px; height: 138px; padding: 10px 6px 5px; }
+      .hand-card { width: 108px; height: 138px; }
+      .atk-plate { font-size: 12px; padding: 1px 4px; gap: 2px; }
+    }
     @media (max-width: 1023px) {
       input, select, textarea { font-size: 16px !important; }
-      .tcg-card:hover, .hand-card:hover { transform: none; }
+      .tcg-card:hover, .hand-card:hover, .builder-card:hover { transform: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .animate-pulse, .card-target { animation: none !important; }
+      .cutin-banner, .turn-banner-card, .fx-spotlight {
+        animation: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+      }
     }
   </style>
 </head>
 <body class="text-[#e2e6ec] antialiased">
   <div id="cutin-layer" class="fixed inset-0 z-50 pointer-events-none flex items-center justify-center hidden"></div>
   <div id="turn-banner-layer" class="fixed inset-0 z-50 pointer-events-none flex items-center justify-center hidden"></div>
-  <div id="effect-banner-layer" class="fixed top-[56px] left-1/2 -translate-x-1/2 z-40 pointer-events-none w-[440px] max-w-[92vw] hidden"></div>
+  <div id="effect-banner-layer" class="fixed top-[82px] md:top-[56px] left-1/2 -translate-x-1/2 z-40 pointer-events-none w-[440px] max-w-[92vw] hidden"></div>
 
   <!-- Top Navigation -->
   <header id="main-header" class="sticky top-0 z-40 border-b border-[#3b4454]/45 bg-[#12151a]/95 backdrop-blur-md">
     <div class="max-w-[1440px] mx-auto px-2.5 sm:px-4 py-1.5 sm:py-2 flex flex-col md:flex-row md:items-center md:justify-between gap-1.5 md:gap-2">
       <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#0f141e] border border-[#d4b06a]/45 flex items-center justify-center shrink-0">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d4b06a" stroke-width="1.6">
+        <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
+          <div class="w-6 h-6 sm:w-8 sm:h-8 rounded-lg bg-[#0f141e] border border-[#d4b06a]/45 flex items-center justify-center shrink-0">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#d4b06a" stroke-width="1.6" aria-hidden="true">
               <polygon points="12 2 21 7 21 17 12 22 3 17 3 7" />
               <circle cx="12" cy="12" r="3.2" />
               <line x1="12" y1="2" x2="12" y2="8.8" />
               <line x1="12" y1="15.2" x2="12" y2="22" />
             </svg>
           </div>
-          <div class="flex items-baseline gap-1.5">
-            <h1 class="font-serif-jp text-sm sm:text-base font-bold tracking-wider text-[#f5f7fa] leading-none">クトゥルフTCG</h1>
-            <span class="text-[10px] font-mono font-semibold text-[#d4b06a] bg-[#d4b06a]/10 border border-[#d4b06a]/30 px-1.5 py-0.5 rounded">v1.3</span>
+          <div class="flex items-baseline gap-1 sm:gap-1.5 shrink-0">
+            <h1 class="font-serif-jp text-[12px] sm:text-base font-bold tracking-normal sm:tracking-wider text-[#f5f7fa] leading-none whitespace-nowrap">クトゥルフTCG</h1>
+            <span class="text-[9px] sm:text-[10px] font-mono font-semibold text-[#d4b06a] bg-[#d4b06a]/10 border border-[#d4b06a]/30 px-1 sm:px-1.5 py-0.5 rounded whitespace-nowrap">__APP_VERSION__</span>
           </div>
         </div>
 
-        <div class="flex items-center gap-1.5 md:hidden">
-          <span id="online-status-pill-m" class="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#0c1017] border border-white/[0.08] text-[10px] font-semibold text-[#c5ccd6]">
-            <span id="online-dot-m" class="w-1.5 h-1.5 rounded-full bg-[#646d7d]"></span>
+        <div class="flex items-center gap-1 sm:gap-1.5 md:hidden shrink-0">
+          <span id="online-status-pill-m" class="inline-flex items-center gap-1 px-1.5 sm:px-2 py-1 rounded bg-[#0c1017] border border-white/[0.08] text-[9px] sm:text-[10px] font-semibold text-[#c5ccd6] whitespace-nowrap">
+            <span id="online-dot-m" class="w-1.5 h-1.5 rounded-full bg-[#646d7d] shrink-0" aria-hidden="true"></span>
             <span id="online-status-text-m">オフライン</span>
           </span>
-          <button id="btn-sound-m" title="効果音オン/オフ" class="p-1.5 rounded bg-[#0c1017] border border-white/[0.08] text-[#c5ccd6]">
-            <i data-lucide="volume-2" class="w-4 h-4"></i>
+          <button id="btn-sfx-config-m" type="button" title="効果音ラボ等のMP3を登録・差し替え" class="px-1.5 sm:px-2 py-1 rounded bg-[#0c1017] border border-white/[0.08] text-[9px] sm:text-[10px] font-semibold text-[#c5ccd6] hover:text-[#e2b14a] hover:border-[#e2b14a]/50 transition whitespace-nowrap">SE<span class="hidden sm:inline">設定</span></button>
+          <button id="btn-sound-m" type="button" title="効果音オン/オフ" aria-label="効果音のオン・オフを切り替え" class="p-1 sm:p-1.5 rounded bg-[#0c1017] border border-white/[0.08] text-[#c5ccd6] shrink-0">
+            <i data-lucide="volume-2" class="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true"></i>
           </button>
         </div>
       </div>
 
-      <nav class="grid grid-cols-4 md:flex items-center gap-1 bg-[#0c1017] p-1 rounded-lg border border-white/[0.08]">
-        <button id="tab-lobby" class="nav-tab px-2 sm:px-3 py-1.5 rounded-md text-[11px] sm:text-xs font-bold transition bg-[#d4b06a] text-[#090c12] shadow-sm text-center whitespace-nowrap">ロビー</button>
-        <button id="tab-duel" class="nav-tab px-2 sm:px-3 py-1.5 rounded-md text-[11px] sm:text-xs font-semibold transition text-[#9aa3b2] hover:text-[#f5f7fa] hover:bg-white/[0.04] text-center whitespace-nowrap">祭壇盤面</button>
-        <button id="tab-builder" class="nav-tab px-2 sm:px-3 py-1.5 rounded-md text-[11px] sm:text-xs font-semibold transition text-[#9aa3b2] hover:text-[#f5f7fa] hover:bg-white/[0.04] text-center whitespace-nowrap">構築(281)</button>
-        <button id="tab-rules" class="nav-tab px-2 sm:px-3 py-1.5 rounded-md text-[11px] sm:text-xs font-semibold transition text-[#9aa3b2] hover:text-[#f5f7fa] hover:bg-white/[0.04] text-center whitespace-nowrap">ルール</button>
+      <nav class="grid grid-cols-4 md:flex items-center gap-1 bg-[#0c1017] p-1 rounded-lg border border-white/[0.08]" aria-label="メインナビゲーション">
+        <button id="tab-lobby" type="button" class="nav-tab px-2 sm:px-3 py-1.5 rounded-md text-[11px] sm:text-xs font-bold transition bg-[#d4b06a] text-[#090c12] shadow-sm text-center whitespace-nowrap">ロビー</button>
+        <button id="tab-duel" type="button" class="nav-tab px-2 sm:px-3 py-1.5 rounded-md text-[11px] sm:text-xs font-semibold transition text-[#9aa3b2] hover:text-[#f5f7fa] hover:bg-white/[0.04] text-center whitespace-nowrap">祭壇盤面</button>
+        <button id="tab-builder" type="button" class="nav-tab px-2 sm:px-3 py-1.5 rounded-md text-[11px] sm:text-xs font-semibold transition text-[#9aa3b2] hover:text-[#f5f7fa] hover:bg-white/[0.04] text-center whitespace-nowrap">構築(__TOTAL_CARDS__)</button>
+        <button id="tab-rules" type="button" class="nav-tab px-2 sm:px-3 py-1.5 rounded-md text-[11px] sm:text-xs font-semibold transition text-[#9aa3b2] hover:text-[#f5f7fa] hover:bg-white/[0.04] text-center whitespace-nowrap">ルール</button>
       </nav>
 
       <div class="hidden md:flex items-center gap-2">
         <span id="online-status-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#0c1017] border border-white/[0.08] text-[11px] font-semibold text-[#c5ccd6]">
-          <span id="online-dot" class="w-1.5 h-1.5 rounded-full bg-[#646d7d]"></span>
+          <span id="online-dot" class="w-1.5 h-1.5 rounded-full bg-[#646d7d]" aria-hidden="true"></span>
           <span id="online-status-text">オフライン</span>
         </span>
-        <button id="btn-sfx-config" title="効果音ラボ等のMP3を登録・差し替え" class="px-2 py-1 rounded-md bg-[#0c1017] border border-white/[0.08] text-[11px] font-semibold text-[#c5ccd6] hover:text-[#e2b14a] hover:border-[#e2b14a]/50 transition">SE設定</button>
-        <button id="btn-sound" title="効果音オン/オフ" class="p-1.5 rounded-md bg-[#0c1017] border border-white/[0.08] text-[#c5ccd6] hover:text-[#d4b06a] hover:border-[#d4b06a]/40 transition">
-          <i data-lucide="volume-2" class="w-4 h-4"></i>
+        <button id="btn-sfx-config" type="button" title="効果音ラボ等のMP3を登録・差し替え" class="px-2 py-1 rounded-md bg-[#0c1017] border border-white/[0.08] text-[11px] font-semibold text-[#c5ccd6] hover:text-[#e2b14a] hover:border-[#e2b14a]/50 transition">SE設定</button>
+        <button id="btn-sound" type="button" title="効果音オン/オフ" aria-label="効果音のオン・オフを切り替え" class="p-1.5 rounded-md bg-[#0c1017] border border-white/[0.08] text-[#c5ccd6] hover:text-[#d4b06a] hover:border-[#d4b06a]/40 transition">
+          <i data-lucide="volume-2" class="w-4 h-4" aria-hidden="true"></i>
         </button>
       </div>
     </div>
   </header>
 
-  <div id="toast-box" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-xs"></div>
+  <div id="toast-box" role="status" aria-live="polite" aria-atomic="false" class="fixed bottom-4 right-4 z-[70] flex flex-col gap-2 pointer-events-none max-w-xs"></div>
 
   <!-- VIEW 0: LOBBY -->
   <main id="view-lobby" class="max-w-6xl mx-auto px-3 sm:px-4 py-5 space-y-5">
@@ -466,17 +501,27 @@ html_template = r'''<!DOCTYPE html>
           <h2 class="font-serif-jp text-lg font-bold text-white mt-0.5">公式スターター6柱（第一弾＋第二弾）</h2>
         </div>
         <div class="text-[11px] text-[#9aa3b2]">
-          <span class="px-2.5 py-1 rounded bg-white/[0.03] border border-white/[0.07]">3すくみ相性: <b class="text-[#7ae0c0]">クトゥルフ</b> › <b class="text-[#b8a8e0]">ツァトゥグア</b> › <b class="text-[#f0c869]">ハスター</b> › <b class="text-[#7ae0c0]">クトゥルフ</b></span>
+          <span class="inline-block px-2.5 py-1 rounded bg-white/[0.03] border border-white/[0.07] leading-relaxed">3すくみ相性: <b class="text-[#7ae0c0]">クトゥルフ</b> › <b class="text-[#b8a8e0]">ツァトゥグア</b> › <b class="text-[#f0c869]">ハスター</b> › <b class="text-[#7ae0c0]">クトゥルフ</b></span>
         </div>
       </div>
       <div id="lobby-god-cards" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+      <div class="rounded-lg border border-[#e2b14a]/40 bg-[#1a1710] p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex items-center flex-wrap gap-2 min-w-0">
+          <span class="px-2 py-0.5 rounded bg-[#e2b14a]/20 border border-[#e2b14a]/45 text-[10px] font-bold text-[#f0c869] shrink-0">すぐ遊ぶ</span>
+          <span class="text-[11px] font-bold text-[#f3f5f8]">CPU練習戦</span>
+          <label for="cpu-opp-deck" class="text-[11px] text-[#c5ccd6]">相手デッキ：</label>
+          <select id="cpu-opp-deck" aria-label="CPU使用デッキ" class="bg-[#111419] border border-[#5f6c82] rounded-md px-2.5 py-1.5 text-[11px] text-[#f3f5f8] max-w-[230px]"></select>
+          <button id="btn-import-cpu-deck" type="button" class="px-2.5 py-1.5 rounded-md bg-white/[0.06] hover:bg-white/[0.12] border border-[#5f6c82] text-[11px] font-semibold text-[#e2e6ec] transition whitespace-nowrap">CPU用にインポート</button>
+        </div>
+        <button id="btn-start-cpu-quick" type="button" class="px-4 py-2 rounded-md bg-[#e2b14a] hover:bg-[#edc266] text-xs font-extrabold text-[#111317] transition whitespace-nowrap shadow">CPU練習戦へ</button>
+      </div>
     </section>
 
     <section class="surface-panel rounded-xl p-5 space-y-4">
       <div class="flex flex-wrap items-end justify-between gap-2">
         <div>
           <div class="text-[10px] font-mono uppercase tracking-[0.18em] text-[#8ec0f0] flex items-center gap-1.5">
-            <i data-lucide="globe" class="w-3 h-3"></i> ONLINE P2P DUEL
+            <i data-lucide="globe" class="w-3 h-3" aria-hidden="true"></i> ONLINE P2P DUEL
           </div>
           <h2 class="font-serif-jp text-base sm:text-lg font-bold text-white mt-0.5">オンラインルーム対戦</h2>
           <p class="text-xs text-[#9aa3b2] mt-1">ルームIDまたは招待URLを共有して、別々の端末から手札非公開で対戦します。</p>
@@ -485,26 +530,26 @@ html_template = r'''<!DOCTYPE html>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
         <div>
-          <label class="block text-[11px] text-[#9aa3b2] font-semibold mb-1">プレイヤー名</label>
-          <input id="p2p-name" type="text" value="プレイヤー1" maxlength="16" class="w-full bg-[#070a10] border border-white/10 rounded-lg px-3 py-2 text-[#f5f7fa] font-medium focus:outline-none focus:border-[#d4b06a]" />
+          <label for="p2p-name" class="block text-[11px] text-[#9aa3b2] font-semibold mb-1">プレイヤー名</label>
+          <input id="p2p-name" type="text" value="プレイヤー1" maxlength="16" class="w-full bg-[#070a10] border border-[#5f6c82] rounded-lg px-3 py-2 text-[#f5f7fa] font-medium focus:border-[#d4b06a]" />
         </div>
         <div>
           <div class="flex items-center justify-between mb-1">
-            <label class="text-[11px] text-[#9aa3b2] font-semibold">使用デッキ</label>
+            <label for="p2p-deck" class="text-[11px] text-[#9aa3b2] font-semibold">使用デッキ</label>
             <span id="lobby-deck-tag" class="hidden text-[10px] font-bold text-[#e2b14a] px-1.5 py-0.5 rounded bg-[#e2b14a]/15 border border-[#e2b14a]/35">★ カスタム使用中</span>
           </div>
-          <select id="p2p-deck" class="w-full bg-[#070a10] border border-white/10 rounded-lg px-2.5 py-2 text-[#f5f7fa] font-medium focus:outline-none focus:border-[#d4b06a]"></select>
+          <select id="p2p-deck" class="w-full bg-[#070a10] border border-[#5f6c82] rounded-lg px-2.5 py-2 text-[#f5f7fa] font-medium focus:border-[#d4b06a]"></select>
         </div>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div class="surface-inset rounded-lg p-4 space-y-2.5">
           <div class="text-[11px] font-bold text-[#c5ccd6] flex items-center gap-1.5">
-            <span class="w-4 h-4 rounded bg-[#4a78a8]/22 text-[#8ec0f0] border border-indigo-400/30 text-[10px] inline-flex items-center justify-center font-mono">1</span>
+            <span class="w-4 h-4 rounded bg-[#4a78a8]/20 text-[#8ec0f0] border border-indigo-400/30 text-[10px] inline-flex items-center justify-center font-mono">1</span>
             ルームを作る（ホスト）
           </div>
-          <button id="btn-create-room" class="w-full py-2.5 rounded-lg bg-[#7a2433] hover:bg-[#932d3f] border border-[#b84456]/45 text-xs font-bold text-[#f3e6d6] flex items-center justify-center gap-1.5 transition">
-            <i data-lucide="plus" class="w-3.5 h-3.5"></i> ルームを作成して待機
+          <button id="btn-create-room" type="button" class="w-full py-2.5 rounded-lg bg-[#7a2433] hover:bg-[#932d3f] border border-[#b84456]/45 text-xs font-bold text-[#f3e6d6] flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="plus" class="w-3.5 h-3.5" aria-hidden="true"></i> ルームを作成して待機
           </button>
           <div id="host-room-box" class="hidden space-y-2 pt-1">
             <div class="flex items-center justify-between bg-[#0c1017] border border-[#d4b06a]/40 rounded-md px-2.5 py-1.5">
@@ -512,23 +557,23 @@ html_template = r'''<!DOCTYPE html>
               <span id="host-room-id" class="font-mono text-sm font-bold text-[#e8cf95] tracking-wider">----</span>
             </div>
             <div class="flex gap-1.5">
-              <button id="btn-copy-room-id" class="flex-1 py-1.5 rounded bg-white/[0.06] hover:bg-white/[0.12] text-[11px] font-semibold text-[#e2e6ec] transition">IDコピー</button>
-              <button id="btn-copy-room-url" class="flex-1 py-1.5 rounded bg-[#238a6d]/80 hover:bg-[#2ba381] text-[11px] font-semibold text-white transition">招待URL</button>
+              <button id="btn-copy-room-id" type="button" class="flex-1 py-1.5 rounded bg-white/[0.06] hover:bg-white/[0.12] text-[11px] font-semibold text-[#e2e6ec] transition">IDコピー</button>
+              <button id="btn-copy-room-url" type="button" class="flex-1 py-1.5 rounded bg-[#1b745b] hover:bg-[#238a6d] text-[11px] font-semibold text-white transition">招待URL</button>
             </div>
-            <p id="host-wait-msg" class="text-[11px] text-[#8ec0f0] animate-pulse">相手の参加を待っています...</p>
+            <p id="host-wait-msg" class="text-[11px] text-[#8ec0f0] animate-pulse">相手の参加を待っています…</p>
           </div>
         </div>
 
         <div class="surface-inset rounded-lg p-4 space-y-2.5">
           <div class="text-[11px] font-bold text-[#c5ccd6] flex items-center gap-1.5">
-            <span class="w-4 h-4 rounded bg-[#238a6d]/22 text-[#7ae0c0] border border-[#4cc29e]/30 text-[10px] inline-flex items-center justify-center font-mono">2</span>
+            <span class="w-4 h-4 rounded bg-[#238a6d]/20 text-[#7ae0c0] border border-[#4cc29e]/30 text-[10px] inline-flex items-center justify-center font-mono">2</span>
             ルームに参加（ゲスト）
           </div>
-          <input id="join-room-input" type="text" placeholder="ルームID (例: CTH-4829)" class="w-full bg-[#0c1017] border border-white/10 rounded-lg px-2.5 py-2 text-xs font-mono text-white uppercase focus:outline-none focus:border-[#4cc29e]" />
-          <button id="btn-join-room" class="w-full py-2.5 rounded-lg bg-[#285947] hover:bg-[#326e58] border border-[#36b38f]/45 text-xs font-bold text-[#f3e6d6] flex items-center justify-center gap-1.5 transition">
-            <i data-lucide="log-in" class="w-3.5 h-3.5"></i> ルームに参加する
+          <input id="join-room-input" type="text" aria-label="参加するルームID" placeholder="ルームID (例: CTH-4829)" class="w-full bg-[#0c1017] border border-[#5f6c82] rounded-lg px-2.5 py-2 text-xs font-mono text-white uppercase focus:border-[#4cc29e]" />
+          <button id="btn-join-room" type="button" class="w-full py-2.5 rounded-lg bg-[#285947] hover:bg-[#326e58] border border-[#36b38f]/45 text-xs font-bold text-[#f3e6d6] flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="log-in" class="w-3.5 h-3.5" aria-hidden="true"></i> ルームに参加する
           </button>
-          <p id="join-status-msg" class="text-[11px] text-[#7b8494]">ホストのIDまたは招待URLで接続します。</p>
+          <p id="join-status-msg" class="text-[11px] text-[#9aa3b2]">ホストのIDまたは招待URLで接続します。</p>
         </div>
       </div>
 
@@ -541,179 +586,157 @@ html_template = r'''<!DOCTYPE html>
           </div>
         </div>
         <div class="flex items-center gap-2 shrink-0">
-          <button id="btn-p2p-ready" class="px-3.5 py-1.5 rounded-md bg-[#238a6d] hover:bg-[#2ea885] text-white text-xs font-bold transition">準備完了</button>
-          <button id="btn-p2p-start" disabled class="px-4 py-1.5 rounded-md bg-[#d4b06a] hover:bg-[#e5c583] disabled:opacity-40 disabled:cursor-not-allowed text-[#090c12] text-xs font-bold transition">対戦を開始</button>
+          <button id="btn-p2p-ready" type="button" class="px-3.5 py-1.5 rounded-md bg-[#1b745b] hover:bg-[#238a6d] text-white text-xs font-bold transition">準備完了</button>
+          <button id="btn-p2p-start" type="button" disabled class="px-4 py-1.5 rounded-md bg-[#d4b06a] hover:bg-[#e5c583] disabled:opacity-40 disabled:cursor-not-allowed text-[#090c12] text-xs font-bold transition">対戦を開始</button>
         </div>
-      </div>
-
-      <div class="flex flex-wrap items-center justify-between gap-2.5 pt-3 border-t border-white/[0.08] text-xs">
-        <div class="flex items-center flex-wrap gap-2">
-          <span class="text-[11px] font-bold text-[#f3f5f8]">CPU練習戦</span>
-          <span class="text-[11px] text-[#9aa3b2]">CPU使用デッキ：</span>
-          <select id="cpu-opp-deck" class="bg-[#111419] border border-white/15 rounded-md px-2.5 py-1.5 text-[11px] text-[#f3f5f8] max-w-[230px]"></select>
-          <button id="btn-import-cpu-deck" class="px-2.5 py-1.5 rounded-md bg-white/[0.05] hover:bg-white/[0.11] border border-white/10 text-[11px] font-semibold text-[#c5ccd6] transition whitespace-nowrap">CPU用にインポート</button>
-        </div>
-        <button id="btn-start-cpu-quick" class="px-3.5 py-1.5 rounded-md bg-[#e2b14a] hover:bg-[#edc266] text-xs font-bold text-[#111317] transition whitespace-nowrap">CPU練習戦へ</button>
       </div>
     </section>
   </main>
 
   <!-- VIEW 1: DUEL ARENA (100dvh PC-First Eldritch Archival Tabletop) -->
-  <main id="view-duel" class="hidden h-dvh w-screen overflow-hidden flex flex-col playmat">
+  <main id="view-duel" class="hidden h-dvh w-full overflow-hidden flex flex-col playmat">
 
-    <!-- OPPONENT STATUS STRIP (48px) -->
-    <div class="relative z-20 h-[48px] shrink-0 px-3 sm:px-4 flex items-center justify-between gap-2 border-b border-[#3b4454]/45" style="background: var(--bg-bar);">
-      <div class="flex items-center gap-2 sm:gap-3 min-w-0">
-        <button id="btn-duel-lobby" class="px-2 py-1 rounded text-[11px] font-bold border border-[#3b4454]/50 bg-[#17111a] hover:border-[#e2b14a] text-[#f3f5f8] transition shrink-0" title="ロビーへ戻る">← ロビー</button>
-        <button id="opp-god-card" class="group text-left pr-2.5 pl-1.5 py-1 rounded border border-[#3b4454]/60 bg-[#18121b] transition flex items-center gap-2 min-w-0">
-          <div id="opp-god-sigil" class="w-7 h-7 rounded bg-[#12151a] border border-[#3b4454]/45 flex items-center justify-center shrink-0"></div>
+    <!-- OPPONENT STATUS STRIP (Responsive: 2 compact rows on mobile, 1 row 48px on desktop) -->
+    <div class="relative z-20 min-h-[44px] md:h-[48px] shrink-0 px-2 sm:px-4 py-1 md:py-0 flex flex-wrap md:flex-nowrap items-center justify-between gap-x-2 gap-y-1 border-b border-[#3b4454]/45" style="background: var(--bg-bar);">
+      <div class="flex items-center gap-1.5 sm:gap-2.5 min-w-0 max-w-full">
+        <button id="btn-duel-lobby" type="button" class="px-2 py-1 rounded text-[10px] sm:text-[11px] font-bold border border-[#5f6c82] bg-[#17111a] hover:border-[#e2b14a] text-[#f3f5f8] transition shrink-0 whitespace-nowrap" title="ロビーへ戻る">← ロビー</button>
+        <button id="opp-god-card" type="button" class="group text-left pr-2 pl-1 py-0.5 sm:py-1 rounded border border-[#5f6c82] bg-[#18121b] transition flex items-center gap-1.5 sm:gap-2 min-w-0">
+          <div id="opp-god-sigil" class="w-6 h-6 sm:w-7 sm:h-7 rounded bg-[#12151a] border border-[#3b4454]/45 flex items-center justify-center shrink-0"></div>
           <div class="min-w-0 leading-tight">
-            <div class="font-serif-jp text-xs font-bold text-[#f3f5f8] truncate" id="opp-god-name">G・ハスター</div>
-            <div class="text-[10px] text-[#9aa3b2] truncate" id="opp-player-label">CPU</div>
+            <div class="font-serif-jp text-[11px] sm:text-xs font-bold text-[#f3f5f8] truncate max-w-[104px] sm:max-w-[160px]" id="opp-god-name">G・ハスター</div>
+            <div class="text-[10px] text-[#9aa3b2] truncate max-w-[104px] sm:max-w-[160px]" id="opp-player-label">CPU</div>
           </div>
         </button>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <div class="flex items-center gap-1.5" id="opp-seals-bar"></div>
-          <span class="num text-[11px] font-bold text-[#e2b14a]" id="opp-seals-text">6/6</span>
+        <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          <div class="flex items-center gap-1 sm:gap-1.5" id="opp-seals-bar"></div>
+          <span class="num text-[10px] sm:text-[11px] font-bold text-[#e2b14a] whitespace-nowrap" id="opp-seals-text">6/6</span>
         </div>
       </div>
 
-      <div class="hidden xl:flex items-center gap-2" title="相手の手札">
+      <div class="hidden xl:flex items-center gap-2 shrink-0 whitespace-nowrap" title="相手の手札">
         <div id="opp-hand-sleeves" class="flex items-center -space-x-1.5"></div>
-        <span class="num text-[11px] text-[#9aa3b2]">手札 <b id="opp-hand-cnt" class="text-[#f3f5f8]">5</b></span>
+        <span class="num text-[11px] text-[#9aa3b2] whitespace-nowrap">手札 <b id="opp-hand-cnt" class="text-[#f3f5f8]">5</b></span>
       </div>
 
-      <div class="flex items-center gap-2 sm:gap-3 text-[11px] num shrink-0">
-        <span class="text-[#9aa3b2]">マナ <b id="opp-mat-cnt" class="text-[#36b38f]">0/0</b></span>
-        <button id="btn-opp-grave" class="text-[#9aa3b2] hover:text-[#f3f5f8] transition">贄 <b id="opp-grave-cnt" class="text-[#c588cc]">0</b></button>
-        <button id="btn-opp-exile" class="text-[#9aa3b2] hover:text-[#f3f5f8] transition">除外 <b id="opp-exile-cnt" class="text-[#e05561]">0</b></button>
-        <span class="text-[#9aa3b2] hidden sm:inline">山札 <b id="opp-deck-cnt" class="text-[#f3f5f8]">39</b></span>
-        <span class="h-3.5 w-px bg-[#3b4454]/40 hidden md:inline-block"></span>
-        <label class="hidden md:flex items-center gap-1 text-[11px] text-[#9aa3b2] cursor-pointer" title="カードに0.26秒カーソルを合わせると詳細が浮かびます">
+      <div class="flex items-center gap-1.5 sm:gap-2.5 text-[10px] sm:text-[11px] num shrink-0 ml-auto md:ml-0">
+        <span class="text-[#9aa3b2] whitespace-nowrap">マナ <b id="opp-mat-cnt" class="text-[#36b38f]">0/0</b></span>
+        <button id="btn-opp-grave" type="button" class="text-[#9aa3b2] hover:text-[#f3f5f8] transition whitespace-nowrap">贄 <b id="opp-grave-cnt" class="text-[#c588cc]">0</b></button>
+        <button id="btn-opp-exile" type="button" class="text-[#9aa3b2] hover:text-[#f3f5f8] transition whitespace-nowrap">除外 <b id="opp-exile-cnt" class="text-[#e05561]">0</b></button>
+        <span class="text-[#9aa3b2] hidden sm:inline whitespace-nowrap">山札 <b id="opp-deck-cnt" class="text-[#f3f5f8]">39</b></span>
+        <span class="h-3.5 w-px bg-[#3b4454]/40 hidden lg:inline-block"></span>
+        <label class="hidden lg:flex items-center gap-1 text-[11px] text-[#9aa3b2] cursor-pointer whitespace-nowrap" title="カードに0.26秒カーソルを合わせると詳細が浮かびます">
           <input id="chk-hover-inspect" type="checkbox" checked class="accent-[#e2b14a]" />
           <span>ホバー詳細</span>
         </label>
-        <span id="test-rules-badge" class="hidden md:inline text-[10px] font-bold text-[#e2b14a] px-1.5 py-0.5 rounded border border-[#e2b14a]/45 bg-[#e2b14a]/10"></span>
-        <span id="mode-badge" class="hidden sm:inline text-[10px] text-[#9aa3b2] px-1.5 py-0.5 rounded border border-[#3b4454]/40 bg-[#17111a]">CPU練習戦</span>
-        <button id="btn-rules-duel" title="対戦を中断せずにルールと用語を確認" class="px-2 py-0.5 rounded border border-[#e2b14a]/50 bg-[#17111a] text-[10px] font-bold text-[#f0c869] hover:bg-[#e2b14a] hover:text-[#111317] transition">ルール確認</button>
-        <button id="btn-speed-duel" title="効果演出とCPUの進行速度を切替" class="px-2 py-0.5 rounded border border-[#3b4454]/45 bg-[#17111a] text-[10px] font-bold text-[#f3f5f8] hover:border-[#e2b14a] transition">演出:通常</button>
-        <button id="btn-sfx-config-duel" title="効果音ラボ等のMP3を登録・差し替え" class="px-2 py-0.5 rounded border border-[#3b4454]/45 bg-[#17111a] text-[10px] font-bold text-[#f3f5f8] hover:border-[#e2b14a] transition">SE設定</button>
-        <button id="btn-sound-duel" title="効果音オン/オフ" class="p-1 rounded border border-[#3b4454]/45 bg-[#17111a] text-[#f3f5f8] hover:border-[#e2b14a] transition">
-          <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+        <span id="test-rules-badge" class="hidden lg:inline text-[10px] font-bold text-[#e2b14a] px-1.5 py-0.5 rounded border border-[#e2b14a]/45 bg-[#e2b14a]/10 whitespace-nowrap"></span>
+        <span id="mode-badge" class="hidden lg:inline text-[10px] text-[#9aa3b2] px-1.5 py-0.5 rounded border border-[#3b4454]/40 bg-[#17111a] whitespace-nowrap">CPU練習戦</span>
+        <button id="btn-rules-duel" type="button" title="対戦を中断せずにルールと用語を確認" class="px-1.5 sm:px-2 py-0.5 rounded border border-[#e2b14a]/50 bg-[#17111a] text-[10px] font-bold text-[#f0c869] hover:bg-[#e2b14a] hover:text-[#111317] transition whitespace-nowrap">ルール</button>
+        <button id="btn-speed-duel" type="button" title="効果演出とCPUの進行速度を切替" class="hidden sm:inline px-2 py-0.5 rounded border border-[#5f6c82] bg-[#17111a] text-[10px] font-bold text-[#f3f5f8] hover:border-[#e2b14a] transition whitespace-nowrap">演出:通常</button>
+        <button id="btn-sfx-config-duel" type="button" title="効果音ラボ等のMP3を登録・差し替え" class="px-1.5 sm:px-2 py-0.5 rounded border border-[#5f6c82] bg-[#17111a] text-[10px] font-bold text-[#f3f5f8] hover:border-[#e2b14a] transition whitespace-nowrap">SE</button>
+        <button id="btn-sound-duel" type="button" title="効果音オン/オフ" aria-label="効果音のオン・オフを切り替え" class="p-1 rounded border border-[#5f6c82] bg-[#17111a] text-[#f3f5f8] hover:border-[#e2b14a] transition shrink-0">
+          <i data-lucide="volume-2" class="w-3.5 h-3.5" aria-hidden="true"></i>
         </button>
       </div>
     </div>
 
     <!-- OPPONENT ALTAR (Open Ritual Playmat - Zero Nested Boxes) -->
-    <section class="relative z-10 flex-1 min-h-0 px-4 sm:px-8 py-2 flex items-center justify-center overflow-x-auto no-scrollbar">
-      <span class="absolute left-4 top-2 text-[10px] tracking-[0.2em] text-[#9aa3b2]/50 pointer-events-none font-serif-jp">相手の祭壇</span>
-      <div id="opp-extras" class="absolute right-4 top-2 flex items-center gap-1.5 text-[10px] z-10"></div>
-      <div id="opp-altar" class="flex items-center justify-center gap-2.5 sm:gap-3"></div>
+    <section class="relative z-10 flex-1 min-h-0 px-3 sm:px-8 py-3 flex items-center justify-start sm:justify-center overflow-x-auto scrollbar-thin">
+      <span class="absolute left-3 sm:left-4 top-1.5 text-[10px] tracking-[0.2em] text-[#9aa3b2]/70 pointer-events-none font-serif-jp">相手の祭壇</span>
+      <div id="opp-extras" class="absolute right-3 sm:right-4 top-1.5 flex items-center gap-1.5 text-[10px] z-10"></div>
+      <div id="opp-altar" class="flex items-center justify-start sm:justify-center gap-2 sm:gap-3 min-w-min mx-auto"></div>
     </section>
 
     <!-- CENTER LEYLINE (32px Corroded Bronze Divider) -->
-    <div class="relative z-20 h-[32px] shrink-0 px-4 flex items-center justify-between gap-2 border-y border-[#3b4454]/65 bg-[#0a070c]/80 text-[11px]">
-      <div class="flex items-center gap-2 min-w-0">
+    <div class="relative z-20 min-h-[32px] shrink-0 px-2.5 sm:px-4 py-1 flex items-center justify-between gap-2 border-y border-[#3b4454]/65 bg-[#0a070c]/80 text-[11px]">
+      <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
         <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#e2b14a]/15 text-[#e2b14a] border border-[#e2b14a]/35 shrink-0">エリア</span>
-        <div id="shared-area-slot" class="text-xs text-[#9aa3b2] truncate">共有エリアなし</div>
+        <div id="shared-area-slot" class="text-[11px] sm:text-xs text-[#9aa3b2] truncate">共有エリアなし</div>
       </div>
       <div class="flex items-center gap-2 min-w-0">
-        <span id="turn-badge" class="num text-[10px] font-bold text-[#9aa3b2] shrink-0">TURN 1</span>
-        <span id="center-prompt" class="text-[11px] font-bold text-[#e2b14a] truncate">左クリック：操作 ／ 右クリック・ホバー：カード詳細</span>
-        <button id="btn-cancel-action" class="hidden px-2 py-0.5 rounded bg-[#d9434e]/20 hover:bg-[#d9434e]/35 border border-[#d9434e]/60 text-[10px] font-bold text-[#f5b4ba] shrink-0 transition">解除 [Esc]</button>
+        <span id="turn-badge" class="num text-[10px] font-bold text-[#9aa3b2] shrink-0 whitespace-nowrap">TURN 1</span>
+        <span id="center-prompt" class="text-[10px] sm:text-[11px] font-bold text-[#e2b14a] truncate">左クリック：操作 ／ 右クリック・ホバー：カード詳細</span>
+        <button id="btn-cancel-action" type="button" class="hidden px-2 py-0.5 rounded bg-[#d9434e]/20 hover:bg-[#d9434e]/35 border border-[#d9434e]/60 text-[10px] font-bold text-[#f5b4ba] shrink-0 transition">解除 [Esc]</button>
       </div>
     </div>
 
     <!-- PLAYER ALTAR (Open Ritual Playmat - Zero Nested Boxes) -->
-    <section class="relative z-10 flex-1 min-h-0 px-4 sm:px-8 py-2 flex items-center justify-center overflow-x-auto no-scrollbar">
-      <span class="absolute left-4 bottom-2 text-[10px] tracking-[0.2em] text-[#9aa3b2]/50 pointer-events-none font-serif-jp">自分の祭壇</span>
-      <div id="my-extras" class="absolute right-4 bottom-2 flex items-center gap-1.5 text-[10px] z-10"></div>
-      <div id="my-altar" class="flex items-center justify-center gap-2.5 sm:gap-3"></div>
+    <section class="relative z-10 flex-1 min-h-0 px-3 sm:px-8 py-3 flex items-center justify-start sm:justify-center overflow-x-auto scrollbar-thin">
+      <span class="absolute left-3 sm:left-4 bottom-1.5 text-[10px] tracking-[0.2em] text-[#9aa3b2]/70 pointer-events-none font-serif-jp">自分の祭壇</span>
+      <div id="my-extras" class="absolute right-3 sm:right-4 bottom-1.5 flex items-center gap-1.5 text-[10px] z-10"></div>
+      <div id="my-altar" class="flex items-center justify-start sm:justify-center gap-2 sm:gap-3 min-w-min mx-auto"></div>
     </section>
 
     <!-- PLAYER STATUS STRIP (54px — Center holds the Non-Overlapping Selected Hand Action Bar!) -->
-    <div class="relative z-30 min-h-[54px] shrink-0 px-3 sm:px-4 py-1 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 border-t border-[#3b4454]/45" style="background: var(--bg-bar);">
-      <div class="flex items-center gap-2 sm:gap-3 min-w-0 shrink-0">
-        <button id="my-god-card" class="group text-left pr-2.5 pl-1.5 py-1 rounded border border-[#3b4454]/60 bg-[#18121b] transition flex items-center gap-2 min-w-0">
-          <div id="my-god-sigil" class="w-7 h-7 rounded bg-[#12151a] border border-[#3b4454]/45 flex items-center justify-center shrink-0"></div>
+    <div class="relative z-30 min-h-[54px] shrink-0 px-2.5 sm:px-4 py-1 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 border-t border-[#3b4454]/45" style="background: var(--bg-bar);">
+      <div class="flex items-center gap-1.5 sm:gap-3 min-w-0 shrink-0 max-w-full">
+        <button id="my-god-card" type="button" class="group text-left pr-2 pl-1 py-0.5 sm:py-1 rounded border border-[#5f6c82] bg-[#18121b] transition flex items-center gap-1.5 sm:gap-2 min-w-0">
+          <div id="my-god-sigil" class="w-6 h-6 sm:w-7 sm:h-7 rounded bg-[#12151a] border border-[#3b4454]/45 flex items-center justify-center shrink-0"></div>
           <div class="min-w-0 leading-tight">
-            <div class="font-serif-jp text-xs font-bold text-[#f3f5f8] truncate" id="my-god-name">G・クトゥルフ</div>
-            <div class="text-[10px] text-[#36b38f] truncate" id="my-player-label">あなた</div>
+            <div class="font-serif-jp text-[11px] sm:text-xs font-bold text-[#f3f5f8] truncate max-w-[116px] sm:max-w-[170px]" id="my-god-name">G・クトゥルフ</div>
+            <div class="text-[10px] text-[#36b38f] truncate max-w-[116px] sm:max-w-[170px]" id="my-player-label">あなた</div>
           </div>
         </button>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <div class="flex items-center gap-1.5" id="my-seals-bar"></div>
-          <span class="num text-[11px] font-bold text-[#e2b14a]" id="my-seals-text">6/6</span>
+        <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          <div class="flex items-center gap-1 sm:gap-1.5" id="my-seals-bar"></div>
+          <span class="num text-[10px] sm:text-[11px] font-bold text-[#e2b14a] whitespace-nowrap" id="my-seals-text">6/6</span>
         </div>
       </div>
 
       <!-- Inline Selected-Hand Action Bar (Cleanly seated in the center of the status bar — NEVER overlaps hand cards!) -->
       <div id="hand-popover" class="hidden px-2.5 py-1 rounded border border-[#e2b14a] bg-[#18121b] shadow-lg flex items-center gap-1.5 flex-wrap justify-center">
         <span id="pop-card-title" class="font-serif-jp text-xs font-bold text-[#f3f5f8] pr-1 max-w-[140px] truncate"></span>
-        <button id="pop-btn-mana" class="px-2.5 py-1 rounded text-[11px] font-bold border border-[#36b38f] text-[#36b38f] hover:bg-[#36b38f]/15 transition">マナに置く</button>
-        <button id="pop-btn-play" class="px-3 py-1 rounded text-[11px] font-extrabold bg-[#e2b14a] hover:bg-[#edc266] text-[#120c08] transition">プレイ</button>
-        <button id="pop-btn-sacfree" class="hidden px-3 py-1 rounded text-[11px] font-extrabold bg-[#6a5899] hover:bg-[#7c68b0] text-white transition">落とし子破壊で無コスト召喚</button>
-        <button id="pop-btn-jihi" class="hidden px-3 py-1 rounded text-[11px] font-extrabold bg-[#285947] hover:bg-[#326e58] border border-[#36b38f]/50 text-[#f3e6d6] transition">慈悲発動…</button>
-        <button id="pop-btn-mixed" class="px-2 py-1 rounded text-[11px] font-bold border border-[#8b7ab8]/70 text-[#d7a4dd] hover:bg-[#8b7ab8]/20 transition">贄払い選択</button>
-        <button id="pop-btn-detail" class="px-2 py-1 rounded text-[11px] border border-[#3b4454]/60 text-[#f3f5f8] hover:border-[#e2b14a] transition">詳細</button>
+        <button id="pop-btn-mana" type="button" class="px-2.5 py-1 rounded text-[11px] font-bold border border-[#36b38f] text-[#36b38f] hover:bg-[#36b38f]/15 transition">マナに置く</button>
+        <button id="pop-btn-play" type="button" class="px-3 py-1 rounded text-[11px] font-extrabold bg-[#e2b14a] hover:bg-[#edc266] text-[#120c08] transition">プレイ</button>
+        <button id="pop-btn-sacfree" type="button" class="hidden px-3 py-1 rounded text-[11px] font-extrabold bg-[#6a5899] hover:bg-[#7c68b0] text-white transition">落とし子破壊で無コスト召喚</button>
+        <button id="pop-btn-jihi" type="button" class="hidden px-3 py-1 rounded text-[11px] font-extrabold bg-[#285947] hover:bg-[#326e58] border border-[#36b38f]/50 text-[#f3e6d6] transition">慈悲発動…</button>
+        <button id="pop-btn-mixed" type="button" class="px-2 py-1 rounded text-[11px] font-bold border border-[#8b7ab8]/70 text-[#d7a4dd] hover:bg-[#8b7ab8]/20 transition">贄払い選択</button>
+        <button id="pop-btn-detail" type="button" class="px-2 py-1 rounded text-[11px] border border-[#5f6c82] text-[#f3f5f8] hover:border-[#e2b14a] transition">詳細</button>
       </div>
 
-      <div class="flex items-center gap-2 sm:gap-3 text-[11px] num shrink-0">
-        <button id="btn-my-mat" class="px-2.5 py-1 rounded border border-[#36b38f]/55 bg-[#0d1613] hover:bg-[#13221d] flex items-center gap-1.5 transition" title="マナゾーンの中身を確認">
+      <div class="flex items-center flex-wrap sm:flex-nowrap gap-1.5 sm:gap-2.5 text-[10px] sm:text-[11px] num shrink-0">
+        <button id="btn-my-mat" type="button" class="px-2 py-1 rounded border border-[#36b38f]/55 bg-[#0d1613] hover:bg-[#13221d] flex items-center gap-1 transition whitespace-nowrap" title="マナゾーンの中身を確認">
           <span class="text-[10px] text-[#9aa3b2]">マナ</span>
-          <b id="my-mat-cnt" class="text-sm font-extrabold text-[#36b38f]">0 / 0</b>
+          <b id="my-mat-cnt" class="text-xs sm:text-sm font-extrabold text-[#36b38f]">0 / 0</b>
         </button>
-        <button id="btn-my-grave" class="text-[#9aa3b2] hover:text-[#f3f5f8] transition">贄 <b id="my-grave-cnt" class="text-[#c588cc]">0</b></button>
-        <button id="btn-my-exile" class="text-[#9aa3b2] hover:text-[#f3f5f8] transition">除外 <b id="my-exile-cnt" class="text-[#e05561]">0</b></button>
-        <span class="text-[#9aa3b2] hidden sm:inline">山札 <b id="my-deck-cnt" class="text-[#f3f5f8]">39</b></span>
-        <span class="text-[#9aa3b2] hidden xl:inline">手札 <b id="my-hand-cnt" class="text-[#f3f5f8]">5</b></span>
-        <button id="btn-p2-coin" class="hidden px-2.5 py-1 rounded border border-[#e2b14a]/75 bg-[#2a1d10] hover:bg-[#3a2815] text-[#f3d19c] font-bold text-[11px] transition" title="後攻専用：1試合1回、このターンだけ使用可能マナ+1">神託マナ +1</button>
-        <button id="btn-s070-revive" class="hidden px-2.5 py-1 rounded bg-[#7b3182] hover:bg-[#933b9c] text-[#f3f5f8] font-bold text-[11px] transition">贄の[不定形の存在]起動</button>
-        <button id="btn-s009-revive" class="hidden px-2.5 py-1 rounded bg-cyan-900/80 hover:bg-cyan-800 border border-cyan-500/60 text-cyan-100 font-bold text-[11px] transition">イソグサ像：贄召喚</button>
-        <button id="btn-nyar-act" class="hidden px-2.5 py-1 rounded bg-[#7a2433] hover:bg-[#932d3f] border border-[#e05561]/60 text-[#f3e6d6] font-bold text-[11px] transition" title="G・ニャルラトホテプ：1ターンに1回、4択の策謀を発動">混沌の策謀</button>
-        <button id="btn-madness-act" class="hidden px-2.5 py-1 rounded bg-[#3b224f] hover:bg-[#4e2d68] border border-[#b89ee6]/60 text-[#efe3ff] font-bold text-[11px] transition" title="自ターンの任意のタイミングで祭壇のユニットの狂気効果を発動">狂気発動</button>
-        <button id="btn-ride-act" class="hidden px-2.5 py-1 rounded bg-[#134e4a] hover:bg-[#115e59] border border-teal-400/60 text-teal-100 font-bold text-[11px] transition" title="ライド持ちユニットの上に味方ユニットを重ねる">ライド実行</button>
-        <button id="btn-end-turn" class="px-3.5 py-1.5 rounded bg-[#e2b14a] hover:bg-[#edc266] disabled:opacity-35 text-xs font-extrabold text-[#120c08] transition shadow">
+        <button id="btn-my-grave" type="button" class="text-[#9aa3b2] hover:text-[#f3f5f8] transition whitespace-nowrap">贄 <b id="my-grave-cnt" class="text-[#c588cc]">0</b></button>
+        <button id="btn-my-exile" type="button" class="text-[#9aa3b2] hover:text-[#f3f5f8] transition whitespace-nowrap">除外 <b id="my-exile-cnt" class="text-[#e05561]">0</b></button>
+        <span class="text-[#9aa3b2] hidden sm:inline whitespace-nowrap">山札 <b id="my-deck-cnt" class="text-[#f3f5f8]">39</b></span>
+        <span class="text-[#9aa3b2] hidden xl:inline whitespace-nowrap">手札 <b id="my-hand-cnt" class="text-[#f3f5f8]">5</b></span>
+        <button id="btn-p2-coin" type="button" class="hidden px-2 py-1 rounded border border-[#e2b14a]/75 bg-[#2a1d10] hover:bg-[#3a2815] text-[#f3d19c] font-bold text-[10px] sm:text-[11px] transition whitespace-nowrap" title="後攻専用：1試合1回、このターンだけ使用可能マナ+1">神託マナ +1</button>
+        <button id="btn-s070-revive" type="button" class="hidden px-2 py-1 rounded bg-[#7b3182] hover:bg-[#933b9c] text-[#f3f5f8] font-bold text-[10px] sm:text-[11px] transition whitespace-nowrap">贄の[不定形の存在]起動</button>
+        <button id="btn-s009-revive" type="button" class="hidden px-2 py-1 rounded bg-cyan-900/80 hover:bg-cyan-800 border border-cyan-500/60 text-cyan-100 font-bold text-[10px] sm:text-[11px] transition whitespace-nowrap">イソグサ像：贄召喚</button>
+        <button id="btn-nyar-act" type="button" class="hidden px-2 py-1 rounded bg-[#7a2433] hover:bg-[#932d3f] border border-[#e05561]/60 text-[#f3e6d6] font-bold text-[10px] sm:text-[11px] transition whitespace-nowrap" title="G・ニャルラトホテプ：1ターンに1回、4択の策謀を発動">混沌の策謀</button>
+        <button id="btn-madness-act" type="button" class="hidden px-2 py-1 rounded bg-[#3b224f] hover:bg-[#4e2d68] border border-[#b89ee6]/60 text-[#efe3ff] font-bold text-[10px] sm:text-[11px] transition whitespace-nowrap" title="自ターンの任意のタイミングで祭壇のユニットの狂気効果を発動">狂気発動</button>
+        <button id="btn-ride-act" type="button" class="hidden px-2 py-1 rounded bg-[#134e4a] hover:bg-[#115e59] border border-teal-400/60 text-teal-100 font-bold text-[10px] sm:text-[11px] transition whitespace-nowrap" title="ライド持ちユニットの上に味方ユニットを重ねる">ライド実行</button>
+        <button id="btn-end-turn" type="button" class="px-3 sm:px-3.5 py-1.5 rounded bg-[#e2b14a] hover:bg-[#edc266] disabled:opacity-35 text-[11px] sm:text-xs font-extrabold text-[#120c08] transition shadow whitespace-nowrap">
           ターン終了 <span class="hidden sm:inline opacity-70 ml-0.5">[E]</span>
         </button>
       </div>
     </div>
 
-    <!-- PLAYER HAND DOCK (158px, Recessed Dock with comfortable headroom above cards) -->
-    <footer class="relative z-20 h-[158px] shrink-0 px-4 pb-2 pt-5 flex items-end justify-center" style="background: linear-gradient(180deg, rgba(8,5,10,0.18) 0%, rgba(5,3,7,0.88) 100%);">
-      <!-- Bottom-Left 1-Line Log Ticker -->
-      <button id="btn-open-log" class="absolute left-3 bottom-2.5 max-w-[230px] sm:max-w-[260px] px-2.5 py-1 rounded border border-[#3b4454]/45 bg-[#181c22]/90 hover:border-[#e2b14a] text-[11px] truncate text-left transition z-30">
-        <span class="num font-bold text-[#e2b14a] mr-1">LOG</span>
-        <span id="log-ticker-text" class="text-[#9aa3b2]">対局準備完了</span>
-      </button>
-
-      <div id="my-hand" class="flex items-end justify-center overflow-x-auto sm:overflow-visible no-scrollbar pb-0.5 pt-2 max-w-full"></div>
+    <!-- PLAYER HAND DOCK (Two non-overlapping rows: hand cards above, log ticker cleanly below) -->
+    <footer class="relative z-20 shrink-0 px-2 sm:px-4 pb-1.5 pt-1 flex flex-col justify-end gap-1" style="background: linear-gradient(180deg, rgba(8,5,10,0.18) 0%, rgba(5,3,7,0.88) 100%);">
+      <div id="my-hand" class="w-full flex items-end justify-start sm:justify-center overflow-x-auto sm:overflow-visible scrollbar-thin pb-0.5 pt-4 px-1"></div>
+      <div class="flex items-center justify-between gap-2 shrink-0 px-0.5">
+        <button id="btn-open-log" type="button" class="max-w-full sm:max-w-[420px] px-2.5 py-1 rounded border border-[#5f6c82] bg-[#181c22]/95 hover:border-[#e2b14a] text-[10px] sm:text-[11px] truncate text-left transition">
+          <span class="num font-bold text-[#e2b14a] mr-1">LOG</span>
+          <span id="log-ticker-text" class="text-[#c5ccd6]">対局準備完了</span>
+        </button>
+      </div>
     </footer>
 
-    <!-- FLOATING CARD INSPECTOR (Hover 0.26s / Right-Click / Double-Click; auto-flips left/right) -->
-    <div id="floating-inspector" class="hidden fixed top-[58px] right-4 z-[60] w-[312px] max-w-[92vw] max-h-[calc(100vh-76px)] rounded-lg border border-[#e2b14a]/70 bg-[#181c22]/96 shadow-2xl p-3 flex flex-col pointer-events-none">
-      <div class="flex items-center justify-between gap-2 mb-1.5 pb-1 border-b border-[#3b4454]/40 shrink-0">
-        <span id="fi-pin-label" class="text-[10px] font-bold text-[#e2b14a] truncate">カード詳細</span>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <span id="insp-id" class="text-[10px] num text-[#9aa3b2]">S1-001</span>
-          <button id="btn-close-inspector" class="hidden text-xs px-1 text-[#9aa3b2] hover:text-white leading-none" title="閉じる">✕</button>
-        </div>
-      </div>
-      <div id="inspector-body" class="space-y-2 text-xs overflow-y-auto flex-1 min-h-0 pr-1 scrollbar-thin"></div>
-    </div>
-
     <!-- SLIDE-UP LOG & CHAT DRAWER -->
-    <div id="log-drawer" class="hidden fixed left-3 bottom-12 z-50 w-[340px] max-w-[92vw] max-h-[340px] rounded-lg border border-[#3b4454]/80 bg-[#181c22]/96 shadow-2xl flex flex-col">
+    <div id="log-drawer" role="dialog" aria-modal="false" aria-label="対戦ログ＆チャット" class="hidden fixed left-2 sm:left-3 bottom-12 z-50 w-[340px] max-w-[calc(100vw-16px)] max-h-[340px] rounded-lg border border-[#5f6c82] bg-[#181c22]/95 shadow-2xl flex flex-col overscroll-contain">
       <div class="px-3 py-2 flex items-center justify-between border-b border-[#3b4454]/40">
         <span class="font-serif-jp text-xs font-bold text-[#f3f5f8]">対戦ログ＆チャット</span>
         <div class="flex items-center gap-1.5">
-          <button id="btn-share-state" class="text-[10px] px-2 py-0.5 rounded bg-white/[0.05] hover:bg-white/[0.1] text-[#f3f5f8] border border-[#3b4454]/50 transition">盤面コード</button>
-          <button id="btn-close-log" class="text-xs px-1.5 text-[#9aa3b2] hover:text-white">✕</button>
+          <button id="btn-share-state" type="button" class="text-[10px] px-2 py-0.5 rounded bg-white/[0.05] hover:bg-white/[0.1] text-[#f3f5f8] border border-[#5f6c82] transition">盤面コード</button>
+          <button id="btn-close-log" type="button" aria-label="対戦ログを閉じる" class="text-xs px-1.5 py-0.5 text-[#9aa3b2] hover:text-white"><span aria-hidden="true">✕</span></button>
         </div>
       </div>
-      <div id="battle-log" class="flex-1 overflow-y-auto p-3 space-y-1 text-[11px] scrollbar-thin"></div>
+      <div id="battle-log" class="flex-1 overflow-y-auto overscroll-contain p-3 space-y-1 text-[11px] scrollbar-thin"></div>
       <form id="chat-form" class="flex gap-1.5 p-2 border-t border-[#3b4454]/40">
-        <input id="chat-input" type="text" placeholder="チャット..." maxlength="80" class="flex-1 bg-[#12151a] border border-[#3b4454]/50 rounded px-2.5 py-1 text-xs text-[#f3f5f8] focus:outline-none focus:border-[#e2b14a]" />
+        <input id="chat-input" type="text" aria-label="チャットメッセージ" placeholder="チャット…" maxlength="80" class="flex-1 bg-[#12151a] border border-[#5f6c82] rounded px-2.5 py-1 text-xs text-[#f3f5f8] focus:border-[#e2b14a]" />
         <button type="submit" class="px-2.5 py-1 rounded bg-[#e2b14a] hover:bg-[#edc266] text-xs font-bold text-[#120c08] transition">送信</button>
       </form>
     </div>
@@ -722,15 +745,15 @@ html_template = r'''<!DOCTYPE html>
   <!-- VIEW 2: DECK BUILDER -->
   <main id="view-builder" class="hidden max-w-7xl mx-auto px-2.5 sm:px-4 py-3 sm:py-4">
     <div class="grid grid-cols-2 gap-1.5 mb-3 lg:hidden bg-[#0c1017] p-1 rounded-lg border border-white/[0.08]">
-      <button id="btn-bmobile-catalog" class="py-1.5 rounded-md text-xs font-bold bg-[#d4b06a] text-[#090c12]">カード一覧 (97)</button>
-      <button id="btn-bmobile-deck" class="py-1.5 rounded-md text-xs font-semibold text-[#9aa3b2]">編成中デッキ</button>
+      <button id="btn-bmobile-catalog" type="button" class="py-1.5 rounded-md text-xs font-bold bg-[#d4b06a] text-[#090c12]">カード一覧 (__TOTAL_CARDS__)</button>
+      <button id="btn-bmobile-deck" type="button" class="py-1.5 rounded-md text-xs font-semibold text-[#9aa3b2]">編成中デッキ</button>
     </div>
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
       <section id="builder-catalog-pane" class="lg:col-span-8 space-y-3">
         <div class="surface-panel rounded-xl p-3 flex flex-wrap items-center gap-2">
-          <input id="db-search" type="text" placeholder="カード名・効果・キーワードで検索..." class="flex-1 min-w-[180px] bg-[#070a10] border border-white/10 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#d4b06a]" />
-          <select id="db-type" class="bg-[#070a10] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-[#e2e6ec]">
-            <option value="ALL">全種別 (97枚)</option>
+          <input id="db-search" type="text" aria-label="カード検索" placeholder="カード名・効果・キーワードで検索…" class="flex-1 min-w-[180px] bg-[#070a10] border border-[#5f6c82] rounded-lg px-3 py-1.5 text-xs text-white focus:border-[#d4b06a]" />
+          <select id="db-type" aria-label="カード種別フィルタ" class="bg-[#070a10] border border-[#5f6c82] rounded-lg px-2.5 py-1.5 text-xs text-[#e2e6ec]">
+            <option value="ALL">全種別 (__TOTAL_CARDS__枚)</option>
             <option value="ゴッド">ゴッド</option>
             <option value="神話生物">神話生物</option>
             <option value="探索者">探索者</option>
@@ -740,48 +763,48 @@ html_template = r'''<!DOCTYPE html>
             <option value="儀式">儀式</option>
             <option value="印">印</option>
           </select>
-          <select id="db-set" class="bg-[#070a10] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-[#e2e6ec]">
+          <select id="db-set" aria-label="収録弾フィルタ" class="bg-[#070a10] border border-[#5f6c82] rounded-lg px-2.5 py-1.5 text-xs text-[#e2e6ec]">
             <option value="ALL">全弾</option>
             <option value="S1">第一弾</option>
             <option value="S2">第二弾</option>
             <option value="RE1">Re第一弾 (RE1)</option>
           </select>
-          <select id="db-cost" class="bg-[#070a10] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-[#e2e6ec]">
+          <select id="db-cost" aria-label="コストフィルタ" class="bg-[#070a10] border border-[#5f6c82] rounded-lg px-2.5 py-1.5 text-xs text-[#e2e6ec]">
             <option value="ALL">全コスト</option>
             <option value="0-2">0〜2</option>
             <option value="3-4">3〜4</option>
             <option value="5-6">5〜6</option>
             <option value="7+">7以上</option>
           </select>
-          <span id="db-count" class="text-xs font-mono text-[#f0c869] font-bold">294件</span>
+          <span id="db-count" class="text-xs font-mono text-[#f0c869] font-bold">__TOTAL_CARDS__件</span>
         </div>
-        <div id="db-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5 max-h-[72vh] overflow-y-auto pr-1 scrollbar-thin"></div>
+        <div id="db-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5 max-h-[72vh] overflow-y-auto overscroll-contain pr-1 scrollbar-thin"></div>
       </section>
 
       <aside id="builder-deck-pane" class="hidden lg:flex lg:col-span-4 surface-panel rounded-xl p-3.5 flex-col gap-3">
         <div class="flex items-center justify-between">
           <h2 class="font-serif-jp text-sm font-bold text-white">カスタムデッキ編成</h2>
-          <span id="deck-valid-badge" class="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-[#238a6d]/16 text-[#7ae0c0] border border-[#2ea885]/35">50 / 50 OK</span>
+          <span id="deck-valid-badge" class="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-[#238a6d]/15 text-[#7ae0c0] border border-[#2ea885]/35">50 / 50 OK</span>
         </div>
         <div class="flex gap-1.5 items-center">
-          <input id="builder-deck-name" type="text" maxlength="28" placeholder="デッキ名を入力..." value="カスタムデッキ" class="flex-1 min-w-0 bg-[#070a10] border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#d4b06a]" />
-          <button id="btn-save-deck" class="shrink-0 px-3 py-1.5 rounded-lg bg-[#d4b06a] hover:bg-[#e5c583] text-[11px] font-extrabold text-[#120c08] transition">保存</button>
+          <input id="builder-deck-name" type="text" aria-label="デッキ名" maxlength="28" placeholder="デッキ名を入力…" value="カスタムデッキ" class="flex-1 min-w-0 bg-[#070a10] border border-[#5f6c82] rounded-lg px-2.5 py-1.5 text-xs text-white focus:border-[#d4b06a]" />
+          <button id="btn-save-deck" type="button" class="shrink-0 px-3 py-1.5 rounded-lg bg-[#d4b06a] hover:bg-[#e5c583] text-[11px] font-extrabold text-[#120c08] transition">保存</button>
         </div>
         <div id="saved-decks-panel" class="surface-inset rounded-lg p-2 space-y-1.5">
           <div class="flex items-center justify-between text-[10px] text-[#9aa3b2]">
             <span class="font-bold tracking-wide">保存済みデッキ</span>
             <span id="saved-decks-count" class="font-mono">0件</span>
           </div>
-          <div id="saved-decks-list" class="space-y-1 max-h-28 overflow-y-auto pr-0.5 scrollbar-thin"></div>
+          <div id="saved-decks-list" class="space-y-1 max-h-28 overflow-y-auto overscroll-contain pr-0.5 scrollbar-thin"></div>
         </div>
         <div class="flex flex-wrap gap-1.5">
-          <button data-load-starter="0" class="btn-load-starter px-2 py-1 rounded bg-[#238a6d]/12 hover:bg-[#2ba381]/20 border border-[#2ea885]/35 text-[11px] text-[#7ae0c0] font-semibold transition">クトゥルフ</button>
-          <button data-load-starter="1" class="btn-load-starter px-2 py-1 rounded bg-amber-500/10 hover:bg-[#e2b14a]/18 border border-amber-500/30 text-[11px] text-[#f0c869] font-semibold transition">ハスター</button>
-          <button data-load-starter="2" class="btn-load-starter px-2 py-1 rounded bg-[#7c68b0]/10 hover:bg-[#6a5899]/24 border border-fuchsia-500/30 text-[11px] text-[#b8a8e0] font-semibold transition">ツァトゥグア</button>
-          <button data-load-starter="3" class="btn-load-starter px-2 py-1 rounded bg-sky-500/10 hover:bg-sky-500/20 border border-sky-400/35 text-[11px] text-[#7dd3fc] font-semibold transition">ダオロス</button>
-          <button data-load-starter="4" class="btn-load-starter px-2 py-1 rounded bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-400/35 text-[11px] text-[#6ee7b7] font-semibold transition">ウボ=サスラ</button>
-          <button data-load-starter="5" class="btn-load-starter px-2 py-1 rounded bg-rose-500/10 hover:bg-rose-500/20 border border-rose-400/35 text-[11px] text-[#fda4af] font-semibold transition">ニャルラトホテプ</button>
-          <button id="btn-clear-deck" class="px-2.5 py-1 rounded bg-white/[0.05] hover:bg-white/[0.1] text-[11px] text-[#9aa3b2] transition">クリア</button>
+          <button type="button" data-load-starter="0" class="btn-load-starter px-2 py-1 rounded bg-[#238a6d]/15 hover:bg-[#2ba381]/20 border border-[#2ea885]/35 text-[11px] text-[#7ae0c0] font-semibold transition">クトゥルフ</button>
+          <button type="button" data-load-starter="1" class="btn-load-starter px-2 py-1 rounded bg-amber-500/10 hover:bg-[#e2b14a]/20 border border-amber-500/30 text-[11px] text-[#f0c869] font-semibold transition">ハスター</button>
+          <button type="button" data-load-starter="2" class="btn-load-starter px-2 py-1 rounded bg-[#7c68b0]/10 hover:bg-[#6a5899]/25 border border-fuchsia-500/30 text-[11px] text-[#b8a8e0] font-semibold transition">ツァトゥグア</button>
+          <button type="button" data-load-starter="3" class="btn-load-starter px-2 py-1 rounded bg-sky-500/10 hover:bg-sky-500/20 border border-sky-400/35 text-[11px] text-[#7dd3fc] font-semibold transition">ダオロス</button>
+          <button type="button" data-load-starter="4" class="btn-load-starter px-2 py-1 rounded bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-400/35 text-[11px] text-[#6ee7b7] font-semibold transition">ウボ=サスラ</button>
+          <button type="button" data-load-starter="5" class="btn-load-starter px-2 py-1 rounded bg-rose-500/10 hover:bg-rose-500/20 border border-rose-400/35 text-[11px] text-[#fda4af] font-semibold transition">ニャルラトホテプ</button>
+          <button id="btn-clear-deck" type="button" class="px-2.5 py-1 rounded bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-[11px] text-[#c5ccd6] transition">クリア</button>
         </div>
         <div class="surface-inset rounded-lg p-2.5 flex items-center justify-between gap-2">
           <div class="flex items-center gap-2.5 min-w-0">
@@ -791,7 +814,7 @@ html_template = r'''<!DOCTYPE html>
               <div id="builder-god-name" class="text-xs font-bold text-white truncate">G・[悪夢の呼び声]クトゥルフ</div>
             </div>
           </div>
-          <select id="builder-god-select" class="bg-[#0c1017] border border-white/10 rounded px-2 py-1 text-xs text-[#f0c869] font-semibold shrink-0">
+          <select id="builder-god-select" aria-label="デッキのゴッドを選択" class="bg-[#0c1017] border border-[#5f6c82] rounded px-2 py-1 text-xs text-[#f0c869] font-semibold shrink-0">
             <option value="S1-001">クトゥルフ</option>
             <option value="S1-002">ハスター</option>
             <option value="S1-003">ツァトゥグア</option>
@@ -800,19 +823,19 @@ html_template = r'''<!DOCTYPE html>
             <option value="S2-003">ニャルラトホテプ</option>
           </select>
         </div>
-        <div id="builder-list" class="flex-1 max-h-[38vh] overflow-y-auto space-y-1 pr-1 scrollbar-thin text-xs"></div>
+        <div id="builder-list" class="flex-1 max-h-[38vh] overflow-y-auto overscroll-contain space-y-1 pr-1 scrollbar-thin text-xs"></div>
         <div class="space-y-2 pt-2 border-t border-white/[0.07]">
           <div id="builder-deck-hint" class="text-[11px] text-[#7ae0c0] font-semibold text-center">50枚OK！下のボタンからすぐ対戦できます</div>
           <div class="flex items-center gap-1.5">
-            <span class="text-[10px] text-[#9aa3b2] shrink-0">CPU相手:</span>
-            <select id="builder-cpu-opp-deck" class="flex-1 min-w-0 bg-[#111419] border border-white/15 rounded-md px-2 py-1 text-[11px] text-[#f3f5f8]"></select>
+            <label for="builder-cpu-opp-deck" class="text-[10px] text-[#9aa3b2] shrink-0">CPU相手:</label>
+            <select id="builder-cpu-opp-deck" class="flex-1 min-w-0 bg-[#111419] border border-[#5f6c82] rounded-md px-2 py-1 text-[11px] text-[#f3f5f8]"></select>
           </div>
-          <button id="btn-builder-play-cpu" class="w-full py-2.5 rounded-lg bg-[#e2b14a] hover:bg-[#edc266] disabled:opacity-40 text-xs font-black text-[#120c08] transition shadow">このデッキで今すぐCPU練習戦</button>
-          <button id="btn-builder-play-online" class="w-full py-2 rounded-lg bg-[#7a2433] hover:bg-[#932d3f] disabled:opacity-40 border border-[#b84456]/45 text-xs font-bold text-[#f3e6d6] transition">このデッキをセットしてオンライン対戦へ</button>
+          <button id="btn-builder-play-cpu" type="button" class="w-full py-2.5 rounded-lg bg-[#e2b14a] hover:bg-[#edc266] disabled:opacity-40 text-xs font-black text-[#120c08] transition shadow">このデッキで今すぐCPU練習戦</button>
+          <button id="btn-builder-play-online" type="button" class="w-full py-2 rounded-lg bg-[#7a2433] hover:bg-[#932d3f] disabled:opacity-40 border border-[#b84456]/45 text-xs font-bold text-[#f3e6d6] transition">このデッキをセットしてオンライン対戦へ</button>
           <div class="grid grid-cols-3 gap-1.5 pt-0.5">
-            <button id="btn-export-deck" class="py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-[11px] font-semibold text-[#e2e6ec] border border-white/10 transition">コードコピー</button>
-            <button id="btn-download-deck" class="py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-[11px] font-semibold text-[#e2e6ec] border border-white/10 transition">JSON保存</button>
-            <button id="btn-import-deck" class="py-1.5 rounded-lg bg-white/[0.08] hover:bg-white/[0.14] text-[11px] font-bold text-[#f0c869] border border-[#e2b14a]/35 transition" title="デッキコード・JSON・テキストをインポート">コード読込</button>
+            <button id="btn-export-deck" type="button" class="py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-[11px] font-semibold text-[#e2e6ec] border border-white/10 transition">コードコピー</button>
+            <button id="btn-download-deck" type="button" class="py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-[11px] font-semibold text-[#e2e6ec] border border-white/10 transition">JSON保存</button>
+            <button id="btn-import-deck" type="button" class="py-1.5 rounded-lg bg-white/[0.08] hover:bg-white/[0.14] text-[11px] font-bold text-[#f0c869] border border-[#e2b14a]/35 transition" title="デッキコード・JSON・テキストをインポート">コード読込</button>
           </div>
         </div>
       </aside>
@@ -825,22 +848,22 @@ html_template = r'''<!DOCTYPE html>
     <section class="surface-panel rounded-xl p-4 sm:p-5 space-y-4">
       <div class="flex items-start justify-between flex-wrap gap-3">
         <div>
-          <div class="text-[10px] font-mono tracking-widest text-[#e2b14a] uppercase mb-1">FIRST-TIME GUIDE · SET 1 + SET 2 (v1.3)</div>
+          <div class="text-[10px] font-mono tracking-widest text-[#e2b14a] uppercase mb-1">FIRST-TIME GUIDE · SET 1 + SET 2 + RE1 (__APP_VERSION__)</div>
           <h2 class="font-serif-jp text-lg sm:text-xl font-bold text-[#f3f5f8]">ひと目でわかる クトゥルフTCG 遊び方ガイド</h2>
           <p class="text-xs text-[#9aa3b2] mt-1">ゴッド1柱と50枚のデッキで戦う1対1のカードゲームです。下のタブから知りたい項目だけすぐ確認できます。</p>
         </div>
         <div class="flex items-center gap-2">
-          <button id="btn-rules-start-cpu" class="px-3.5 py-2 rounded-lg bg-[#e2b14a] hover:bg-[#edc266] text-[#111317] text-xs font-bold transition">CPU練習戦をすぐ始める</button>
-          <button id="btn-rules-to-lobby" class="px-3 py-2 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[#e2e6ec] text-xs font-semibold transition">ロビーへ</button>
+          <button id="btn-rules-start-cpu" type="button" class="px-3.5 py-2 rounded-lg bg-[#e2b14a] hover:bg-[#edc266] text-[#111317] text-xs font-bold transition">CPU練習戦をすぐ始める</button>
+          <button id="btn-rules-to-lobby" type="button" class="px-3 py-2 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[#e2e6ec] text-xs font-semibold transition">ロビーへ</button>
         </div>
       </div>
 
       <div class="flex items-center gap-1.5 flex-wrap pt-2 border-t border-white/[0.08]" role="tablist" aria-label="ルールガイドセクション">
-        <button type="button" data-rules-tab="basic" class="rules-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-[#e2b14a] text-[#111317] transition">基本ルール（図解）</button>
-        <button type="button" data-rules-tab="faq" class="rules-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/[0.05] text-[#c5ccd6] hover:bg-white/[0.10] border border-white/10 transition">操作＆よくある疑問</button>
-        <button type="button" data-rules-tab="keywords" class="rules-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/[0.05] text-[#c5ccd6] hover:bg-white/[0.10] border border-white/10 transition">キーワード＆カード種別</button>
-        <button type="button" data-rules-tab="gods" class="rules-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/[0.05] text-[#c5ccd6] hover:bg-white/[0.10] border border-white/10 transition">全6柱ゴッドガイド</button>
-        <button type="button" data-rules-tab="story" class="rules-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/[0.05] text-[#c5ccd6] hover:bg-white/[0.10] border border-white/10 transition">世界観・ストーリー</button>
+        <button type="button" role="tab" aria-selected="true" data-rules-tab="basic" class="rules-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-[#e2b14a] text-[#111317] transition">基本ルール（図解）</button>
+        <button type="button" role="tab" aria-selected="false" data-rules-tab="faq" class="rules-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/[0.05] text-[#c5ccd6] hover:bg-white/[0.10] border border-white/10 transition">操作＆よくある疑問</button>
+        <button type="button" role="tab" aria-selected="false" data-rules-tab="keywords" class="rules-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/[0.05] text-[#c5ccd6] hover:bg-white/[0.10] border border-white/10 transition">キーワード＆カード種別</button>
+        <button type="button" role="tab" aria-selected="false" data-rules-tab="gods" class="rules-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/[0.05] text-[#c5ccd6] hover:bg-white/[0.10] border border-white/10 transition">全6柱ゴッドガイド</button>
+        <button type="button" role="tab" aria-selected="false" data-rules-tab="story" class="rules-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/[0.05] text-[#c5ccd6] hover:bg-white/[0.10] border border-white/10 transition">世界観・ストーリー</button>
       </div>
     </section>
 
@@ -908,7 +931,7 @@ html_template = r'''<!DOCTYPE html>
 
             <rect x="560" y="16" width="142" height="62" rx="7" fill="#141820" stroke="#2c3340" stroke-width="1.2"/>
             <text x="631" y="38" text-anchor="middle" fill="#c5ccd6" font-size="10.5" font-weight="700">相手マナ / 贄 / 山札</text>
-            <text x="631" y="55" text-anchor="middle" fill="#7b8494" font-size="9.5">相手の残りリソース</text>
+            <text x="631" y="55" text-anchor="middle" fill="#9aa3b2" font-size="9.5">相手の残りリソース</text>
 
             <!-- Center Shared Area -->
             <rect x="210" y="88" width="300" height="30" rx="6" fill="#19211d" stroke="#2ea885" stroke-opacity="0.65" stroke-width="1.2"/>
@@ -1015,7 +1038,7 @@ html_template = r'''<!DOCTYPE html>
           <div class="surface-inset rounded-lg p-3 flex items-start gap-2.5"><span class="shrink-0 px-2 py-0.5 rounded bg-white/[0.07] border border-white/10 text-[#f3f5f8] text-[10px] font-bold">手札をクリック</span><span>画面下に操作メニューが出ます。<strong class="text-white">「マナに置く」「プレイ」「贄送り混在…」「慈悲発動」「無コスト召喚」</strong>を選んで実行します。</span></div>
           <div class="surface-inset rounded-lg p-3 flex items-start gap-2.5"><span class="shrink-0 px-2 py-0.5 rounded bg-white/[0.07] border border-white/10 text-[#f3f5f8] text-[10px] font-bold">ユニットをクリック</span><span>攻撃可能なユニットを選ぶと攻撃先が赤枠で光ります。狙いたい相手ユニットか相手ゴッドをクリックして攻撃します。</span></div>
           <div class="surface-inset rounded-lg p-3 flex items-start gap-2.5"><span class="shrink-0 px-2 py-0.5 rounded bg-white/[0.07] border border-white/10 text-[#f3f5f8] text-[10px] font-bold">ホバー / 右クリック</span><span>盤面・手札・マリガン・構築画面のどこでも、カーソルを乗せるか右クリック（ダブルクリック）でカード全文と用語解説を確認できます。</span></div>
-          <div class="surface-inset rounded-lg p-3 flex items-start gap-2.5"><span class="shrink-0 px-2 py-0.5 rounded bg-white/[0.07] border border-white/10 text-[#f3f5f8] text-[10px] font-bold">構築(281) / SE設定</span><span>上部の<strong class="text-white">「構築(281)」</strong>タブで第一弾＋第二弾の全281枚からデッキを組んで保存でき、<strong class="text-white">「SE設定」</strong>で効果音の差し替えも可能です。</span></div>
+          <div class="surface-inset rounded-lg p-3 flex items-start gap-2.5"><span class="shrink-0 px-2 py-0.5 rounded bg-white/[0.07] border border-white/10 text-[#f3f5f8] text-[10px] font-bold">構築(__TOTAL_CARDS__) / SE設定</span><span>上部の<strong class="text-white">「構築(__TOTAL_CARDS__)」</strong>タブで第一弾＋第二弾＋Re第一弾の全__TOTAL_CARDS__枚からデッキを組んで保存でき、<strong class="text-white">「SE設定」</strong>で効果音の差し替えも可能です。</span></div>
         </div>
       </section>
 
@@ -1066,7 +1089,7 @@ html_template = r'''<!DOCTYPE html>
       <section class="surface-panel rounded-xl p-5 space-y-3">
         <div class="flex items-center justify-between flex-wrap gap-2">
           <h3 class="font-serif-jp text-base font-bold text-[#f3f5f8]">キーワード能力・用語辞典（第一弾＋第二弾）</h3>
-          <input id="rules-kw-search" type="search" placeholder="キーワードを検索（例：慈悲・守護・隠匿）" class="w-full sm:w-64 px-3 py-1.5 rounded-lg bg-[#0f1115] border border-white/15 text-xs text-white placeholder-[#7b8494] focus:outline-none focus:border-[#e2b14a]"/>
+          <input id="rules-kw-search" type="search" aria-label="キーワードを検索" placeholder="キーワードを検索（例：慈悲・守護・隠匿）" class="w-full sm:w-64 px-3 py-1.5 rounded-lg bg-[#0f1115] border border-[#5f6c82] text-xs text-white placeholder-[#9aa3b2] focus:border-[#e2b14a]"/>
         </div>
         <div class="flex items-center gap-1.5 flex-wrap">
           <button type="button" data-rules-kw-cat="all" class="rules-kw-cat-btn px-2.5 py-1 rounded text-[11px] font-bold bg-[#e2b14a] text-[#111317]">すべて</button>
@@ -1160,36 +1183,37 @@ html_template = r'''<!DOCTYPE html>
     </div>
   </main>
 
-  <!-- MODAL: GENERIC -->
-  <div id="modal-sfx-settings" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-xl rounded-xl border border-[#3b4454]/80 bg-[#181c22] shadow-2xl overflow-hidden flex flex-col max-h-[86vh]">
+  <!-- MODAL: SFX SETTINGS -->
+  <div id="modal-sfx-settings" role="dialog" aria-modal="true" aria-labelledby="modal-sfx-title" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-xl rounded-xl border border-[#5f6c82] bg-[#181c22] shadow-2xl overflow-hidden flex flex-col max-h-[86vh] overscroll-contain">
       <div class="px-4 py-3 border-b border-[#3b4454]/45 flex items-center justify-between gap-2 bg-[#12151a]">
         <div>
-          <h3 class="font-serif-jp text-sm font-bold text-[#f3f5f8]">効果音（SE）カスタム差し替え</h3>
+          <h3 id="modal-sfx-title" class="font-serif-jp text-sm font-bold text-[#f3f5f8]">効果音（SE）カスタム差し替え</h3>
           <p class="text-[11px] text-[#9aa3b2] mt-0.5">
             <a href="https://soundeffect-lab.info/" target="_blank" rel="noopener noreferrer" class="text-[#e2b14a] underline hover:text-[#e5b574]">効果音ラボ</a> 等からダウンロードしたMP3/WAVをドラッグ＆ドロップまたは選択するとブラウザに保存されます。
           </p>
         </div>
-        <button id="btn-close-sfx-modal" class="px-2 py-1 rounded text-xs text-[#9aa3b2] hover:text-white">✕</button>
+        <button id="btn-close-sfx-modal" type="button" aria-label="効果音設定を閉じる" class="px-2 py-1 rounded text-xs text-[#9aa3b2] hover:text-white"><span aria-hidden="true">✕</span></button>
       </div>
-      <div id="sfx-slot-list" class="p-3.5 space-y-2 overflow-y-auto scrollbar-thin text-xs"></div>
+      <div id="sfx-slot-list" class="p-3.5 space-y-2 overflow-y-auto overscroll-contain scrollbar-thin text-xs"></div>
       <div class="px-4 py-2.5 border-t border-[#3b4454]/45 bg-[#12151a] flex items-center justify-between gap-2 text-[11px]">
         <span class="text-[#9aa3b2]">おすすめ例：カードをめくる／カードを台の上に出す／将棋の駒を打つ</span>
-        <button id="btn-reset-all-sfx" class="px-2.5 py-1 rounded border border-[#d9434e]/55 bg-[#d9434e]/15 hover:bg-[#d9434e]/25 text-[#f7adb2] font-semibold shrink-0 transition">すべて初期音に戻す</button>
+        <button id="btn-reset-all-sfx" type="button" class="px-2.5 py-1 rounded border border-[#d9434e]/55 bg-[#d9434e]/15 hover:bg-[#d9434e]/25 text-[#f7adb2] font-semibold shrink-0 transition">すべて初期音に戻す</button>
       </div>
     </div>
   </div>
 
-  <div id="modal-generic" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-3">
-    <div class="w-full max-w-2xl brass-panel rounded-xl p-4 space-y-3 max-h-[85vh] flex flex-col">
+  <!-- MODAL: GENERIC -->
+  <div id="modal-generic" role="dialog" aria-modal="true" aria-labelledby="modal-generic-title" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="w-full max-w-2xl brass-panel rounded-xl p-4 space-y-3 max-h-[85vh] flex flex-col overscroll-contain">
       <div class="flex items-center justify-between gap-2 pb-2 border-b border-white/[0.08]">
         <h3 id="modal-generic-title" class="font-serif-jp text-sm font-bold text-white truncate">選択</h3>
         <div class="flex items-center gap-1.5 shrink-0">
-          <button id="btn-peek-board" class="hidden px-2.5 py-1 rounded border border-[#36b38f]/60 bg-[#36b38f]/15 hover:bg-[#36b38f]/25 text-[11px] font-bold text-[#7ae0c0] transition" title="選択を中断せずに盤面を確認します">盤面を確認</button>
-          <button id="btn-close-generic" class="text-[#9aa3b2] hover:text-white transition" title="閉じる"><i data-lucide="x" class="w-5 h-5"></i></button>
+          <button id="btn-peek-board" type="button" class="hidden px-2.5 py-1 rounded border border-[#36b38f]/60 bg-[#36b38f]/15 hover:bg-[#36b38f]/25 text-[11px] font-bold text-[#7ae0c0] transition" title="選択を中断せずに盤面を確認します">盤面を確認</button>
+          <button id="btn-close-generic" type="button" aria-label="閉じる" class="text-[#9aa3b2] hover:text-white transition" title="閉じる"><i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i></button>
         </div>
       </div>
-      <div id="modal-generic-body" class="overflow-y-auto flex-1 pr-1 scrollbar-thin text-xs space-y-2"></div>
+      <div id="modal-generic-body" class="overflow-y-auto overscroll-contain flex-1 pr-1 scrollbar-thin text-xs space-y-2"></div>
       <div id="modal-generic-footer" class="flex justify-end gap-2 pt-2 border-t border-white/[0.08]"></div>
     </div>
   </div>
@@ -1197,25 +1221,25 @@ html_template = r'''<!DOCTYPE html>
   <!-- FLOATING RESUME BAR (when peeking at the board mid-effect) -->
   <div id="modal-resume-bar" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[55] hidden flex items-center gap-3 px-4 py-2 rounded-full border border-[#e2b14a] bg-[#14171f]/95 shadow-[0_8px_28px_rgba(0,0,0,0.75)] backdrop-blur">
     <span id="modal-resume-title" class="text-xs font-bold text-[#f3f5f8] max-w-[220px] sm:max-w-xs truncate">効果選択を一時非表示中</span>
-    <button id="btn-resume-generic" class="px-3 py-1 rounded-full bg-[#e2b14a] hover:bg-[#edc266] text-[11px] font-extrabold text-[#120c08] transition shrink-0">選択画面に戻る</button>
+    <button id="btn-resume-generic" type="button" class="px-3 py-1 rounded-full bg-[#e2b14a] hover:bg-[#edc266] text-[11px] font-extrabold text-[#120c08] transition shrink-0">選択画面に戻る</button>
   </div>
 
   <!-- MODAL: IN-DUEL QUICK RULES -->
-  <div id="modal-duel-rules" class="fixed inset-0 z-[60] hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-3">
-    <div class="w-full max-w-2xl brass-panel rounded-xl p-4 space-y-3 max-h-[86vh] flex flex-col">
+  <div id="modal-duel-rules" role="dialog" aria-modal="true" aria-labelledby="modal-duel-rules-title" class="fixed inset-0 z-[60] hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="w-full max-w-2xl brass-panel rounded-xl p-4 space-y-3 max-h-[86vh] flex flex-col overscroll-contain">
       <div class="flex items-center justify-between gap-2 pb-2 border-b border-white/[0.08]">
         <div>
-          <h3 class="font-serif-jp text-sm font-bold text-[#f3f5f8]">対戦中ルール・用語クイック確認</h3>
+          <h3 id="modal-duel-rules-title" class="font-serif-jp text-sm font-bold text-[#f3f5f8]">対戦中ルール・用語クイック確認</h3>
           <p class="text-[10px] text-[#9aa3b2]">盤面を保持したままルールやキーワードを確認できます</p>
         </div>
-        <button id="btn-close-duel-rules" class="px-2.5 py-1 rounded bg-white/[0.06] hover:bg-white/[0.14] text-xs font-bold text-[#e2e6ec] transition">✕ 閉じる</button>
+        <button id="btn-close-duel-rules" type="button" class="px-2.5 py-1 rounded bg-white/[0.06] hover:bg-white/[0.14] text-xs font-bold text-[#e2e6ec] transition">✕ 閉じる</button>
       </div>
-      <div class="flex items-center gap-1.5 flex-wrap">
-        <button type="button" data-dr-tab="summary" class="dr-tab-btn px-2.5 py-1 rounded-md text-xs font-bold bg-[#e2b14a] text-[#111317]">早見表</button>
-        <button type="button" data-dr-tab="keywords" class="dr-tab-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-white/[0.06] text-[#c5ccd6] hover:bg-white/[0.12]">用語・キーワード検索</button>
-        <button type="button" data-dr-tab="types" class="dr-tab-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-white/[0.06] text-[#c5ccd6] hover:bg-white/[0.12]">カード種別</button>
+      <div class="flex items-center gap-1.5 flex-wrap" role="tablist" aria-label="対戦中ルール項目">
+        <button type="button" role="tab" aria-selected="true" data-dr-tab="summary" class="dr-tab-btn px-2.5 py-1 rounded-md text-xs font-bold bg-[#e2b14a] text-[#111317]">早見表</button>
+        <button type="button" role="tab" aria-selected="false" data-dr-tab="keywords" class="dr-tab-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-white/[0.06] text-[#c5ccd6] hover:bg-white/[0.12]">用語・キーワード検索</button>
+        <button type="button" role="tab" aria-selected="false" data-dr-tab="types" class="dr-tab-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-white/[0.06] text-[#c5ccd6] hover:bg-white/[0.12]">カード種別</button>
       </div>
-      <div class="overflow-y-auto flex-1 pr-1 scrollbar-thin text-xs space-y-3">
+      <div class="overflow-y-auto overscroll-contain flex-1 pr-1 scrollbar-thin text-xs space-y-3">
         <div id="dr-panel-summary" class="dr-panel space-y-2.5">
           <div class="surface-inset rounded-lg p-3 border border-[#e2b14a]/35 space-y-1">
             <div class="font-bold text-[#f0c869]">勝利条件</div>
@@ -1242,7 +1266,7 @@ html_template = r'''<!DOCTYPE html>
           </div>
         </div>
         <div id="dr-panel-keywords" class="dr-panel hidden space-y-2.5">
-          <input id="duel-rules-kw-search" type="search" placeholder="用語を検索（例：眩暈・慈悲・守護・隠匿・福音）" class="w-full px-3 py-1.5 rounded-lg bg-[#0f1115] border border-white/15 text-xs text-white placeholder-[#7b8494] focus:outline-none focus:border-[#e2b14a]"/>
+          <input id="duel-rules-kw-search" type="search" aria-label="用語を検索" placeholder="用語を検索（例：眩暈・慈悲・守護・隠匿・福音）" class="w-full px-3 py-1.5 rounded-lg bg-[#0f1115] border border-[#5f6c82] text-xs text-white placeholder-[#9aa3b2] focus:border-[#e2b14a]"/>
           <div id="duel-rules-kw-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#c5ccd6] leading-relaxed"></div>
         </div>
         <div id="dr-panel-types" class="dr-panel hidden">
@@ -1251,49 +1275,32 @@ html_template = r'''<!DOCTYPE html>
       </div>
       <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/[0.08]">
         <span class="text-[10px] text-[#9aa3b2]">※閉じても現在の対戦盤面はそのまま続行されます</span>
-        <button id="btn-close-duel-rules-foot" class="px-3.5 py-1.5 rounded bg-[#e2b14a] hover:bg-[#edc266] text-xs font-extrabold text-[#111317] transition">盤面に戻る</button>
+        <button id="btn-close-duel-rules-foot" type="button" class="px-3.5 py-1.5 rounded bg-[#e2b14a] hover:bg-[#edc266] text-xs font-extrabold text-[#111317] transition">盤面に戻る</button>
       </div>
     </div>
   </div>
 
-  <!-- SHEET: CARD INSPECTOR (Mobile & Compact View) -->
-  <div id="sheet-inspector" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm items-end sm:items-center justify-center p-2">
-    <div class="mobile-sheet w-full max-w-md brass-panel rounded-2xl p-3.5 space-y-2.5 max-h-[84vh] flex flex-col">
-      <div class="flex items-center justify-between pb-1.5 border-b border-white/[0.08]">
-        <span class="text-[11px] font-mono font-bold tracking-wider text-[#d4b06a]">CARD INSPECTOR · <span id="insp-id-m">S1-001</span></span>
-        <button id="btn-close-sheet-insp" class="px-2 py-1 rounded bg-white/[0.06] text-xs text-[#c5ccd6] hover:text-white flex items-center gap-1"><i data-lucide="x" class="w-4 h-4"></i>閉じる</button>
+  <!-- FLOATING CARD INSPECTOR (Global — works across Lobby, Duel, and Builder!) -->
+  <div id="floating-inspector" role="dialog" aria-modal="false" aria-label="カード詳細" class="hidden fixed top-[58px] right-4 z-[65] w-[312px] max-w-[calc(100vw-16px)] max-h-[calc(100dvh-76px)] rounded-lg border border-[#e2b14a]/70 bg-[#181c22]/95 shadow-2xl p-3 flex flex-col pointer-events-none overscroll-contain">
+    <div class="flex items-center justify-between gap-2 mb-1.5 pb-1 border-b border-[#3b4454]/40 shrink-0">
+      <span id="fi-pin-label" class="text-[10px] font-bold text-[#e2b14a] truncate">カード詳細</span>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <span id="insp-id" class="text-[10px] num text-[#9aa3b2]">S1-001</span>
+        <button id="btn-close-inspector" type="button" aria-label="カード詳細を閉じる" class="hidden text-xs px-1.5 py-0.5 text-[#9aa3b2] hover:text-white leading-none" title="閉じる"><span aria-hidden="true">✕</span></button>
       </div>
-      <div id="inspector-body-m" class="overflow-y-auto flex-1 scrollbar-thin text-xs"></div>
     </div>
-  </div>
-
-  <!-- SHEET: LOG & CHAT (Mobile & Compact View) -->
-  <div id="sheet-log" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm items-end sm:items-center justify-center p-2">
-    <div class="mobile-sheet w-full max-w-md brass-panel rounded-2xl p-3.5 space-y-2.5 h-[74vh] flex flex-col">
-      <div class="flex items-center justify-between pb-1.5 border-b border-white/[0.08]">
-        <span class="text-[11px] font-mono font-bold tracking-wider text-[#c5ccd6]">BATTLE LOG &amp; CHAT</span>
-        <div class="flex items-center gap-2">
-          <button id="btn-share-state-m" class="text-[10px] px-2 py-1 rounded bg-white/[0.06] text-[#e2e6ec] border border-white/10">盤面コード</button>
-          <button id="btn-close-sheet-log" class="px-2 py-1 rounded bg-white/[0.06] text-xs text-[#c5ccd6] hover:text-white flex items-center gap-1"><i data-lucide="x" class="w-4 h-4"></i>閉じる</button>
-        </div>
-      </div>
-      <div id="battle-log-m" class="flex-1 overflow-y-auto space-y-1.5 text-xs pr-1 scrollbar-thin"></div>
-      <form id="chat-form-m" class="flex gap-1.5 pt-2 border-t border-white/[0.08]">
-        <input id="chat-input-m" type="text" placeholder="チャットを送る..." maxlength="80" class="flex-1 bg-[#070a10] border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-[#d4b06a]" />
-        <button type="submit" class="px-3.5 py-2 rounded-lg bg-[#d4b06a] text-xs font-black text-[#090c12]">送信</button>
-      </form>
-    </div>
+    <div id="inspector-body" class="space-y-2 text-xs overflow-y-auto overscroll-contain flex-1 min-h-0 pr-1 scrollbar-thin"></div>
   </div>
 
   <!-- MODAL: VICTORY -->
-  <div id="modal-victory" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-3">
+  <div id="modal-victory" role="dialog" aria-modal="true" aria-labelledby="victory-title" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-3">
     <div class="w-full max-w-md brass-panel rounded-xl p-6 text-center space-y-4">
       <div id="victory-god-sigil" class="w-16 h-16 mx-auto rounded-xl bg-[#070a10] border border-[#d4b06a]/50 flex items-center justify-center"></div>
       <h2 id="victory-title" class="font-serif-jp text-2xl font-bold text-[#f0c869]">勝利</h2>
       <p id="victory-desc" class="text-xs text-[#c5ccd6]"></p>
       <div class="flex justify-center gap-2 pt-2">
-        <button id="btn-rematch" class="px-5 py-2 rounded-lg bg-[#d4b06a] hover:bg-[#e5c583] text-xs font-black text-[#090c12] transition">もう一戦する</button>
-        <button id="btn-victory-lobby" class="px-4 py-2 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-semibold text-[#e2e6ec] transition">ロビーに戻る</button>
+        <button id="btn-rematch" type="button" class="px-5 py-2 rounded-lg bg-[#d4b06a] hover:bg-[#e5c583] text-xs font-black text-[#090c12] transition">もう一戦する</button>
+        <button id="btn-victory-lobby" type="button" class="px-4 py-2 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-semibold text-[#e2e6ec] transition">ロビーに戻る</button>
       </div>
     </div>
   </div>
@@ -1436,18 +1443,18 @@ function getAbilityStyle(rawKey) {
   if (k === '守護') return { icon: 'shield', cls: 'bg-sky-500/20 border-sky-400/65 text-sky-200', tip: KEYWORD_GLOSSARY['守護'] };
   if (k === '貫通') return { icon: 'pierce', cls: 'bg-orange-500/20 border-orange-400/65 text-orange-200', tip: KEYWORD_GLOSSARY['貫通'] };
   if (k === '道連れ') return { icon: 'deathlink', cls: 'bg-rose-500/20 border-rose-400/65 text-[#f7adb2]', tip: KEYWORD_GLOSSARY['道連れ'] };
-  if (k === '恩恵') return { icon: 'enkei', cls: 'bg-[#238a6d]/22 border-[#4cc29e]/65 text-[#a8edd7]', tip: KEYWORD_GLOSSARY['恩恵'] };
+  if (k === '恩恵') return { icon: 'enkei', cls: 'bg-[#238a6d]/20 border-[#4cc29e]/65 text-[#a8edd7]', tip: KEYWORD_GLOSSARY['恩恵'] };
   if (k === '解放') return { icon: 'release', cls: 'bg-yellow-500/20 border-yellow-400/65 text-yellow-200', tip: KEYWORD_GLOSSARY['解放'] };
-  if (k.startsWith('免疫') || k === '神免疫') return { icon: 'ward', cls: 'bg-[#e2b14a]/18 border-amber-400/65 text-[#f6d98c]', tip: KEYWORD_GLOSSARY[k] || KEYWORD_GLOSSARY['免疫：ゴッド効果'] };
-  if (['デュオ','トリオ','カルテット','クインテット'].includes(k) || /^封印\d/.test(k)) return { icon: 'seal', cls: 'bg-[#6a5899]/24 border-[#9b87cc]/60 text-[#d2c7ed]', tip: KEYWORD_GLOSSARY[k] || 'ゴッド攻撃時に封印を複数枚外す。' };
+  if (k.startsWith('免疫') || k === '神免疫') return { icon: 'ward', cls: 'bg-[#e2b14a]/20 border-amber-400/65 text-[#f6d98c]', tip: KEYWORD_GLOSSARY[k] || KEYWORD_GLOSSARY['免疫：ゴッド効果'] };
+  if (['デュオ','トリオ','カルテット','クインテット'].includes(k) || /^封印\d/.test(k)) return { icon: 'seal', cls: 'bg-[#6a5899]/25 border-[#9b87cc]/60 text-[#d2c7ed]', tip: KEYWORD_GLOSSARY[k] || 'ゴッド攻撃時に封印を複数枚外す。' };
   if (k === 'リベンジ' || k.startsWith('かたき討ち')) return { icon: 'revenge', cls: 'bg-red-500/20 border-red-400/60 text-red-200', tip: KEYWORD_GLOSSARY[k] || '破壊時に相手へ反撃効果を発動する。' };
-  if (k === '隠匿') return { icon: 'stealth', cls: 'bg-[#4a78a8]/22 border-indigo-400/60 text-indigo-200', tip: KEYWORD_GLOSSARY['隠匿'] };
+  if (k === '隠匿') return { icon: 'stealth', cls: 'bg-[#4a78a8]/20 border-indigo-400/60 text-indigo-200', tip: KEYWORD_GLOSSARY['隠匿'] };
   if (k === '共鳴' || k.startsWith('共鳴：')) return { icon: 'resonance', cls: 'bg-purple-500/20 border-purple-400/60 text-[#d2c7ed]', tip: KEYWORD_GLOSSARY['共鳴'] };
   if (['ライド','スワップ','加護'].includes(k)) return { icon: 'link', cls: 'bg-teal-500/20 border-teal-400/60 text-teal-200', tip: '' };
   if (k === '硬直') return { icon: 'stun', cls: 'bg-rose-950/85 border-rose-500/65 text-[#f7adb2]', tip: 'このターン攻撃できない硬直状態。' };
   if (k === '眩暈') return { icon: 'sick', cls: 'bg-[#222730]/85 border-slate-500/50 text-[#c5ccd6]', tip: '祭壇に出たターンは攻撃できない状態（恩恵・祝福なら即攻撃可）。' };
   if (k === '行動済') return { icon: 'done', cls: 'bg-[#181c22]/85 border-slate-600/45 text-[#9aa3b2]', tip: 'このターンすでに攻撃済み。' };
-  if (k === '無コスト召喚') return { icon: 'release', cls: 'bg-[#6a5899]/24 border-[#9b87cc]/55 text-[#d2c7ed]', tip: '効果によってコスト0で召喚されたユニット。' };
+  if (k === '無コスト召喚') return { icon: 'release', cls: 'bg-[#6a5899]/25 border-[#9b87cc]/55 text-[#d2c7ed]', tip: '効果によってコスト0で召喚されたユニット。' };
   if (k === '登場時') return { icon: 'enter', cls: 'bg-[#261b10] border-[#e2b14a]/55 text-[#f0c869]', tip: '祭壇に出た時に発動する効果を持つ。' };
   if (k === '破壊時') return { icon: 'death', cls: 'bg-[#2b1719] border-rose-500/45 text-[#f7adb2]', tip: '破壊・贄送り時に発動する効果を持つ。' };
   if (k === '常時') return { icon: 'aura', cls: 'bg-cyan-950/70 border-cyan-500/45 text-cyan-200', tip: '場にある間ずっと有効な常時効果を持つ。' };
@@ -2010,7 +2017,7 @@ let cutinTimer = null;
 function showCutin(title, sub = '', godId = '') {
   const layer = document.getElementById('cutin-layer');
   if (cutinTimer) clearTimeout(cutinTimer);
-  layer.innerHTML = `<div class="cutin-banner px-7 py-3.5 rounded-lg border border-[#e2b14a]/65 bg-[#181c22]/96 shadow-2xl flex items-center gap-4 backdrop-blur-md">
+  layer.innerHTML = `<div class="cutin-banner px-7 py-3.5 rounded-lg border border-[#e2b14a]/65 bg-[#181c22]/95 shadow-2xl flex items-center gap-4 backdrop-blur-md">
     ${godId ? `<div class="w-11 h-11 rounded bg-[#12151a] border border-[#3b4454]/60 flex items-center justify-center shrink-0">${godSigilSvg(godId, 32)}</div>` : ''}
     <div>
       <div class="font-serif-jp text-lg sm:text-xl font-bold text-[#f3f5f8] tracking-widest">${title}</div>
@@ -2029,7 +2036,7 @@ function showTurnBanner(turnNum, playerLabel, isMine, godId = '', extraNote = ''
   SFX.turn();
   const accentCol = isMine ? '#e2b14a' : '#d9434e';
   const subText = isMine ? `あなたのターン${extraNote ? '　' + extraNote : ''}` : `${playerLabel} のターン${extraNote ? '　' + extraNote : ''}`;
-  layer.innerHTML = `<div class="turn-banner-card px-10 py-5 rounded border bg-[#0e0a11]/94 shadow-2xl text-center backdrop-blur-md" style="border-color: ${accentCol}99; box-shadow: 0 24px 60px rgba(0,0,0,0.85), inset 0 0 40px ${accentCol}18;">
+  layer.innerHTML = `<div class="turn-banner-card px-10 py-5 rounded border bg-[#0e0a11]/95 shadow-2xl text-center backdrop-blur-md" style="border-color: ${accentCol}99; box-shadow: 0 24px 60px rgba(0,0,0,0.85), inset 0 0 40px ${accentCol}18;">
     <div class="flex items-center justify-center gap-3 mb-1.5">
       <span class="h-px w-10" style="background: linear-gradient(90deg, transparent, ${accentCol});"></span>
       ${godId ? `<span class="inline-flex items-center justify-center opacity-90">${godSigilSvg(godId, 20)}</span>` : '<span class="w-2 h-2 rotate-45 inline-block" style="background:' + accentCol + '"></span>'}
@@ -2119,13 +2126,13 @@ function godTheme(godId) {
 
 function typeVisual(t) {
   switch (t) {
-    case '神話生物': return { bar: 'bg-[#2ea885]', badge: 'bg-[#2ea885]/12 text-[#7ae0c0] border-[#2ea885]/40' };
-    case '探索者':   return { bar: 'bg-sky-400',     badge: 'bg-sky-500/12 text-[#6fb0eb] border-sky-500/35' };
-    case '呪文':     return { bar: 'bg-[#e2b14a]',   badge: 'bg-amber-500/12 text-[#f0c869] border-amber-500/35' };
-    case 'エリア':   return { bar: 'bg-indigo-400',  badge: 'bg-indigo-500/12 text-[#8ec0f0] border-indigo-500/35' };
-    case '魔法陣':   return { bar: 'bg-fuchsia-400', badge: 'bg-[#7c68b0]/12 text-[#b8a8e0] border-fuchsia-500/35' };
-    case '儀式':     return { bar: 'bg-rose-400',    badge: 'bg-rose-500/12 text-[#f28b92] border-rose-500/35' };
-    case '印':       return { bar: 'bg-yellow-400',  badge: 'bg-yellow-500/12 text-yellow-200 border-yellow-500/35' };
+    case '神話生物': return { bar: 'bg-[#2ea885]', badge: 'bg-[#2ea885]/15 text-[#7ae0c0] border-[#2ea885]/40' };
+    case '探索者':   return { bar: 'bg-sky-400',     badge: 'bg-sky-500/15 text-[#6fb0eb] border-sky-500/35' };
+    case '呪文':     return { bar: 'bg-[#e2b14a]',   badge: 'bg-amber-500/15 text-[#f0c869] border-amber-500/35' };
+    case 'エリア':   return { bar: 'bg-indigo-400',  badge: 'bg-indigo-500/15 text-[#8ec0f0] border-indigo-500/35' };
+    case '魔法陣':   return { bar: 'bg-fuchsia-400', badge: 'bg-[#7c68b0]/15 text-[#b8a8e0] border-fuchsia-500/35' };
+    case '儀式':     return { bar: 'bg-rose-400',    badge: 'bg-rose-500/15 text-[#f28b92] border-rose-500/35' };
+    case '印':       return { bar: 'bg-yellow-400',  badge: 'bg-yellow-500/15 text-yellow-200 border-yellow-500/35' };
     default:         return { bar: 'bg-[#d4b06a]',   badge: 'bg-[#d4b06a]/15 text-[#f0c869] border-[#d4b06a]/40' };
   }
 }
@@ -2205,11 +2212,21 @@ function loadSavedDeckById(deckId) {
 function deleteSavedDeckById(deckId) {
   const found = savedDecks.find(d => d.id === deckId);
   if (!found) return;
-  savedDecks = savedDecks.filter(d => d.id !== deckId);
-  persistSavedDecks();
-  populateDeckSelects();
-  renderSavedDecks();
-  showToast(`「${found.name}」を削除しました`, 'info');
+  openGenericModal(
+    `保存済みデッキ「${found.name}」を削除しますか？`,
+    `<p class="text-xs text-[#c5ccd6] leading-relaxed">この操作は取り消せません。保存済みスロットから <strong class="text-white">${found.name}</strong>（${found.cards.reduce((s, [, n]) => s + n, 0)}枚）を完全に削除します。</p>`,
+    `<button id="btn-confirm-del-cancel" type="button" class="px-3 py-1.5 rounded bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-semibold text-[#e2e6ec]">キャンセル</button><button id="btn-confirm-del-ok" type="button" class="px-3.5 py-1.5 rounded bg-[#b92e3a] hover:bg-[#d9434e] text-xs font-bold text-white">デッキを削除</button>`,
+    { mandatory: false }
+  );
+  document.getElementById('btn-confirm-del-cancel')?.addEventListener('click', closeGenericModal);
+  document.getElementById('btn-confirm-del-ok')?.addEventListener('click', () => {
+    savedDecks = savedDecks.filter(d => d.id !== deckId);
+    persistSavedDecks();
+    populateDeckSelects();
+    renderSavedDecks();
+    closeGenericModal();
+    showToast(`「${found.name}」を削除しました`, 'info');
+  });
 }
 function renderSavedDecks() {
   const listEl = document.getElementById('saved-decks-list');
@@ -2217,7 +2234,7 @@ function renderSavedDecks() {
   if (cntEl) cntEl.textContent = `${savedDecks.length}件`;
   if (!listEl) return;
   if (!savedDecks.length) {
-    listEl.innerHTML = '<div class="text-[10px] text-[#7b8494] text-center py-1.5">デッキ名を入力して「保存」するとここに追加されます</div>';
+    listEl.innerHTML = '<div class="text-[10px] text-[#9aa3b2] text-center py-1.5">デッキ名を入力して「保存」するとここに追加されます</div>';
     return;
   }
   listEl.innerHTML = savedDecks.map(d => {
@@ -2227,8 +2244,8 @@ function renderSavedDecks() {
       <span class="shrink-0 flex items-center">${godSigilSvg(d.god_id, 14)}</span>
       <span class="min-w-0 flex-1 truncate text-[#f5f7fa] font-semibold">${d.name}</span>
       <span class="shrink-0 font-mono text-[10px] ${okCls}">${tot}枚</span>
-      <button data-sd-load="${d.id}" class="shrink-0 px-1.5 py-0.5 rounded bg-[#238a6d]/22 hover:bg-[#2ba381]/35 border border-[#4cc29e]/35 text-[10px] font-bold text-[#a8edd7] transition">読込</button>
-      <button data-sd-del="${d.id}" class="shrink-0 px-1.5 py-0.5 rounded bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/30 text-[10px] font-bold text-[#f7adb2] transition">削除</button>
+      <button type="button" data-sd-load="${d.id}" class="shrink-0 px-1.5 py-0.5 rounded bg-[#238a6d]/20 hover:bg-[#2ba381]/35 border border-[#4cc29e]/35 text-[10px] font-bold text-[#a8edd7] transition">読込</button>
+      <button type="button" data-sd-del="${d.id}" class="shrink-0 px-1.5 py-0.5 rounded bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/30 text-[10px] font-bold text-[#f7adb2] transition">削除</button>
     </div>`;
   }).join('');
   listEl.querySelectorAll('[data-sd-load]').forEach(b => b.addEventListener('click', () => loadSavedDeckById(b.dataset.sdLoad)));
@@ -2261,7 +2278,7 @@ function updateP2pReadyUI() {
     btnReady.textContent = localReady ? '準備解除' : '準備完了';
     btnReady.className = localReady
       ? 'px-3.5 py-1.5 rounded-md bg-white/10 hover:bg-white/15 border border-emerald-400/40 text-[#a8edd7] text-xs font-bold transition'
-      : 'px-3.5 py-1.5 rounded-md bg-[#238a6d] hover:bg-[#2ea885] text-white text-xs font-bold transition';
+      : 'px-3.5 py-1.5 rounded-md bg-[#1b745b] hover:bg-[#238a6d] text-white text-xs font-bold transition';
   }
   const bothReady = !!(remoteMeta && localReady && remoteReady);
   if (btnStart) {
@@ -2445,9 +2462,9 @@ function getSelectedRules() {
   };
 }
 function formatRulesSummary(r) {
-  if (!r) return 'v1.3';
+  if (!r) return '__APP_VERSION__';
   const tags = [];
-  tags.push(`v1.3(${r.drawPerTurn}ドロー/上限${r.handCap || 5})`);
+  tags.push(`__APP_VERSION__(${r.drawPerTurn}ドロー/上限${r.handCap || 5})`);
   if (r.initHand > 5) tags.push(`初期${r.initHand}枚`);
   if (r.firstTurnDraw) tags.push('先攻1Tドロー');
   if (r.autoMana) tags.push('自動マナ');
@@ -4658,8 +4675,8 @@ function openCostPayModal(p, idx, cid, cost) {
     syncPickedIndices();
     const presets = `
       <div class="flex flex-wrap gap-1.5">
-        <button data-pay-preset="0" class="px-2.5 py-1 rounded-md text-[11px] font-bold border transition ${graveCount === 0 ? 'bg-[#238a6d]/22 border-[#4cc29e] text-[#a8edd7]' : 'bg-white/[0.04] border-white/10 text-[#c5ccd6]'}">すべてタップ (${cost} / 0)</button>
-        ${cost >= 2 ? `<button data-pay-preset="1" class="px-2.5 py-1 rounded-md text-[11px] font-bold border transition ${graveCount === 1 ? 'bg-[#e2b14a]/18 border-amber-400 text-[#f6d98c]' : 'bg-white/[0.04] border-white/10 text-[#c5ccd6]'}">タップ${cost - 1} ＋ 贄払い1</button>` : ''}
+        <button data-pay-preset="0" class="px-2.5 py-1 rounded-md text-[11px] font-bold border transition ${graveCount === 0 ? 'bg-[#238a6d]/20 border-[#4cc29e] text-[#a8edd7]' : 'bg-white/[0.04] border-white/10 text-[#c5ccd6]'}">すべてタップ (${cost} / 0)</button>
+        ${cost >= 2 ? `<button data-pay-preset="1" class="px-2.5 py-1 rounded-md text-[11px] font-bold border transition ${graveCount === 1 ? 'bg-[#e2b14a]/20 border-amber-400 text-[#f6d98c]' : 'bg-white/[0.04] border-white/10 text-[#c5ccd6]'}">タップ${cost - 1} ＋ 贄払い1</button>` : ''}
         <button data-pay-preset="${cost}" class="px-2.5 py-1 rounded-md text-[11px] font-bold border transition ${graveCount === cost ? 'bg-purple-500/20 border-purple-400 text-[#d2c7ed]' : 'bg-white/[0.04] border-white/10 text-[#c5ccd6]'}">すべて贄払い (0 / ${cost})</button>
       </div>`;
 
@@ -5051,7 +5068,7 @@ function processModalQueue() {
         <div class="p-3 rounded-lg bg-[#080b11] border border-[#d4b06a]/40 space-y-1.5">
           <div class="flex items-center justify-between gap-2">
             <span class="font-bold text-[#f0c869] text-sm">${c.name}</span>
-            <span class="text-[10px] px-2 py-0.5 rounded bg-[#e2b14a]/18 text-[#f0c869] font-bold">解放（無コスト任意発動）</span>
+            <span class="text-[10px] px-2 py-0.5 rounded bg-[#e2b14a]/20 text-[#f0c869] font-bold">解放（無コスト任意発動）</span>
           </div>
           <div class="text-[11px] text-[#c5ccd6] leading-relaxed whitespace-pre-line">${(c.text || '').replace(/ \/ /g, '\n')}</div>
         </div>
@@ -5299,7 +5316,7 @@ function processModalQueue() {
             const c = CARD_MAP[cid];
             const srcTag = p.hand.includes(cid) ? '手札' : '贄';
             return `<button data-s069-sum="${cid}" class="w-full text-left px-2.5 py-2 rounded bg-emerald-950/50 hover:bg-emerald-900/60 border border-[#4cc29e]/50 text-xs flex justify-between text-white"><span>${c.name} <span class="text-[10px] text-[#7ae0c0]">[${srcTag}]</span></span><span class="font-mono">C${c.cost ?? 0} / A${c.atk ?? 0}</span></button>`;
-          }).join('') : '<div class="text-[11px] text-[#7b8494]">条件を満たす落とし子が手札・贄にありません</div>'}</div>
+          }).join('') : '<div class="text-[11px] text-[#9aa3b2]">条件を満たす落とし子が手札・贄にありません</div>'}</div>
         </div>`,
         `<button id="btn-s069-skip" class="px-3 py-1.5 rounded-lg bg-white/[0.06] text-xs font-bold text-[#c5ccd6]">発動しない</button>`
       );
@@ -5362,7 +5379,7 @@ function processModalQueue() {
         const parsed = parseCardAbilities(c.text, c.kw || []);
         const kwTags = parsed.standaloneKws.map(k => abilityBadgeHtml(k, { size: 'sm' })).join('');
         const entriesHtml = renderAbilityEntriesHtml(parsed.entries, false)
-          || (!parsed.standaloneKws.length ? '<p class="text-[11px] text-[#7b8494]">（効果なし）</p>' : '');
+          || (!parsed.standaloneKws.length ? '<p class="text-[11px] text-[#9aa3b2]">（効果なし）</p>' : '');
         const glossaryKeys = [...new Set([...parsed.standaloneKws, ...(c.kw || [])])].filter(k => KEYWORD_GLOSSARY[k]);
         const glossaryHtml = glossaryKeys.length ? `
           <div data-mul-gloss="${idx}" class="hidden mt-2 pt-2 border-t border-white/[0.08] space-y-1.5 bg-[#0d121b]/80 rounded p-2">
@@ -5373,7 +5390,7 @@ function processModalQueue() {
           <div class="p-2.5 space-y-1.5">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0 flex items-center flex-wrap gap-1.5">
-                <span class="mul-chk inline-block w-4 text-center text-[#7b8494] font-bold">☐</span>
+                <span class="mul-chk inline-block w-4 text-center text-[#9aa3b2] font-bold">☐</span>
                 <span class="cost-crest shrink-0">${c.cost ?? '-'}</span>
                 <span class="font-bold text-white text-[13px] leading-snug">${c.name}</span>
                 <span class="px-1.5 py-0.5 rounded border text-[10px] font-bold ${vis.badge}">${c.type}</span>
@@ -5390,12 +5407,12 @@ function processModalQueue() {
         </div>`;
       }).join('')}</div>
     </div>`;
-    openGenericModal(`初期マリガン（あなたは${G.firstPid === task.pid ? '先攻' : '後攻'}）`, bodyHtml, `<button id="btn-mul-keep" class="px-3 py-1.5 rounded bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-bold text-[#e2e6ec]">そのまま開始</button><button id="btn-mul-confirm" class="px-4 py-1.5 rounded bg-[#e2b14a] hover:bg-[#edc266] text-xs font-extrabold text-[#120c08]">選択した枚数を引き直す</button>`);
+    openGenericModal(`初期マリガン（あなたは${G.firstPid === task.pid ? '先攻' : '後攻'}）`, bodyHtml, `<button id="btn-mul-keep" type="button" class="px-3 py-1.5 rounded bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-bold text-[#e2e6ec] whitespace-nowrap">このまま開始</button><button id="btn-mul-confirm" type="button" class="px-3.5 py-1.5 rounded bg-[#e2b14a] hover:bg-[#edc266] text-xs font-extrabold text-[#120c08] whitespace-nowrap">引き直す</button>`);
     const syncMulUi = () => {
       const cntEl = document.getElementById('mul-sel-count');
       if (cntEl) cntEl.textContent = `選択中: ${selected.size}枚`;
       const confBtn = document.getElementById('btn-mul-confirm');
-      if (confBtn) confBtn.textContent = selected.size > 0 ? `選択した${selected.size}枚を引き直す` : '選択した枚数を引き直す';
+      if (confBtn) confBtn.textContent = selected.size > 0 ? `${selected.size}枚引き直す` : '引き直す';
     };
     document.querySelectorAll('[data-mul-gloss-btn]').forEach(gbtn => gbtn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -5450,7 +5467,7 @@ function processModalQueue() {
       <div class="space-y-1.5">${p.hand.map((cid, idx) => {
         const c = CARD_MAP[cid];
         return `<button data-hcap-idx="${idx}" class="w-full text-left p-2 rounded-lg bg-[#080b11] hover:bg-purple-950/30 border border-white/10 flex items-center justify-between gap-2 transition">
-          <div class="min-w-0"><span class="hcap-chk inline-block w-4 text-center mr-1 text-[#7b8494]">☐</span><span class="font-bold text-white">${c.name}</span> <span class="text-[10px] text-[#9aa3b2]">[${c.type}]</span></div>
+          <div class="min-w-0"><span class="hcap-chk inline-block w-4 text-center mr-1 text-[#9aa3b2]">☐</span><span class="font-bold text-white">${c.name}</span> <span class="text-[10px] text-[#9aa3b2]">[${c.type}]</span></div>
           <span class="font-mono text-[11px] text-[#f0c869] shrink-0">Cost ${c.cost ?? '-'}</span>
         </button>`;
       }).join('')}</div>
@@ -5493,28 +5510,39 @@ function renderLobbyGodCards() {
     const th = godTheme(d.god_id);
     const god = CARD_MAP[d.god_id];
     const isSel = selectedLobbyStarterIdx === i;
-    return `<button data-pick-god="${i}" class="group text-left rounded-lg border ${isSel ? 'border-[#d4b06a] bg-[#121824] ring-1 ring-[#d4b06a]/40' : 'border-white/[0.08] bg-[#090d14] hover:border-white/20'} overflow-hidden transition flex flex-col">
+    return `<div data-pick-god="${i}" role="button" tabindex="0" aria-pressed="${isSel ? 'true' : 'false'}" aria-label="${d.name}を選択" class="group text-left rounded-lg border cursor-pointer ${isSel ? 'border-[#d4b06a] bg-[#121824] ring-1 ring-[#d4b06a]/40' : 'border-white/[0.08] bg-[#090d14] hover:border-white/20'} overflow-hidden transition flex flex-col">
       <div class="h-[3px] w-full ${th.bar}"></div>
       <div class="p-3.5 flex gap-3 items-start flex-1">
         <div class="w-11 h-11 rounded-lg bg-[#06080c] border border-white/10 flex items-center justify-center shrink-0">${godSigilSvg(d.god_id, 30)}</div>
         <div class="min-w-0 flex-1 space-y-1">
           <div class="flex items-center justify-between gap-1">
             <span class="text-[10px] font-bold ${th.accent}">${th.tag}</span>
-            <span class="text-[10px] font-mono text-[#7b8494]">${isSel ? '選択中' : '50枚'}</span>
+            <span class="text-[10px] font-mono text-[#9aa3b2] shrink-0">${isSel ? '選択中' : '50枚'}</span>
           </div>
           <div class="font-serif-jp text-sm font-bold text-white leading-snug truncate">${d.name}</div>
           <p class="text-[11px] text-[#9aa3b2] line-clamp-2 leading-relaxed">${god.text.replace(/\n/g, ' ')}</p>
+          <div class="pt-1 flex justify-end">
+            <button type="button" data-god-detail="${d.god_id}" class="px-2 py-0.5 rounded bg-white/[0.06] hover:bg-white/[0.14] border border-white/10 text-[10px] font-semibold text-[#e2e6ec] transition">詳細</button>
+          </div>
         </div>
       </div>
-    </button>`;
+    </div>`;
   }).join('');
-  el.querySelectorAll('[data-pick-god]').forEach(btn => btn.addEventListener('click', () => {
-    const idx = Number(btn.dataset.pickGod);
-    selectedLobbyStarterIdx = idx;
-    document.getElementById('p2p-deck').value = `starter:${idx}`;
-    renderLobbyGodCards();
-    showToast(`${STARTER_DECKS[idx].name} を使用デッキにセットしました`);
+  el.querySelectorAll('[data-god-detail]').forEach(btn => btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    showFloatingInspector(btn.dataset.godDetail, null, e.clientX || 0, true);
   }));
+  el.querySelectorAll('[data-pick-god]').forEach(card => {
+    const pick = () => {
+      const idx = Number(card.dataset.pickGod);
+      selectedLobbyStarterIdx = idx;
+      document.getElementById('p2p-deck').value = `starter:${idx}`;
+      renderLobbyGodCards();
+      showToast(`${STARTER_DECKS[idx].name} を使用デッキにセットしました`);
+    };
+    card.addEventListener('click', (e) => { if (e.target.closest('button')) return; pick(); });
+    card.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest('button')) { e.preventDefault(); pick(); } });
+  });
 }
 
 let _lastTapKey = '', _lastTapTime = 0;
@@ -5524,19 +5552,6 @@ function isDoubleTap(key) {
   if (hit) { _lastTapKey = ''; _lastTapTime = 0; }
   else { _lastTapKey = key; _lastTapTime = now; }
   return hit;
-}
-
-function openSheet(id) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  el.classList.remove('hidden');
-  el.classList.add('flex');
-}
-function closeSheet(id) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  el.classList.add('hidden');
-  el.classList.remove('flex');
 }
 
 function getUnitGrantedEffects(u) {
@@ -5624,14 +5639,13 @@ function inspectCard(cid, unitInst = null) {
   const c = CARD_MAP[cid]; if (!c) return;
   const vis = typeVisual(c.type);
   document.getElementById('insp-id').textContent = c.id;
-  const inspIdM = document.getElementById('insp-id-m'); if (inspIdM) inspIdM.textContent = c.id;
   const isSilenced = !!(unitInst && unitInst.silenced);
   const eff = unitInst ? effAtk(unitInst) : null;
   const atkHtml = c.atk !== null
     ? (unitInst && eff !== c.atk
-      ? `<span class="line-through text-[#7b8494] text-xs mr-1">${c.atk}</span><span class="${eff < c.atk ? 'text-rose-400' : 'text-[#7ae0c0]'} font-black text-base">${eff}</span>`
+      ? `<span class="line-through text-[#9aa3b2] text-xs mr-1">${c.atk}</span><span class="${eff < c.atk ? 'text-rose-400' : 'text-[#7ae0c0]'} font-black text-base">${eff}</span>`
       : `<span class="text-[#f5f7fa] font-black text-base">${c.atk}</span>`)
-    : '<span class="text-[#7b8494]">—</span>';
+    : '<span class="text-[#9aa3b2]">—</span>';
 
   const parsed = parseCardAbilities(c.text, c.kw || []);
   const printedTags = parsed.standaloneKws.map(k => isSilenced
@@ -5702,7 +5716,7 @@ function inspectCard(cid, unitInst = null) {
           <div class="space-y-1.5 divide-y divide-white/[0.05]">${glossaryHtml}</div>
         </div>` : ''}
         ${c.flavor ? `<div class="rounded bg-[#111419] border-l-2 border-[#e2b14a]/60 px-2.5 py-2 text-[11px] font-serif-jp italic text-[#c5ccd6] leading-relaxed">「${c.flavor.replace(/^「|」$/g, '')}」</div>` : ''}
-        ${c.note ? `<div class="rounded bg-[#238a6d]/12 border border-[#2ea885]/35 p-2 text-[10px] text-[#a8edd7]"><b class="text-[#7ae0c0]">v1.3調整</b><div class="mt-0.5 text-[#d9f5eb]">${c.note.replace(/^v1\.3調整:\s*/, '')}</div></div>` : ''}
+        ${c.note ? `<div class="rounded bg-[#238a6d]/15 border border-[#2ea885]/35 p-2 text-[10px] text-[#a8edd7]"><b class="text-[#7ae0c0]">バランス調整</b><div class="mt-0.5 text-[#d9f5eb]">${c.note}</div></div>` : ''}
       </div>
     </div>
   `;
@@ -5719,10 +5733,12 @@ function showFloatingInspector(cid, unitObj = null, anchorX = 0, pin = false) {
   box.classList.toggle('pointer-events-auto', pin);
   box.classList.toggle('pointer-events-none', !pin);
   document.getElementById('btn-close-inspector')?.classList.toggle('hidden', !pin);
-  if (anchorX > window.innerWidth * 0.5) {
-    box.style.left = '16px'; box.style.right = 'auto';
+  if (window.innerWidth < 640) {
+    box.style.left = '8px'; box.style.right = '8px'; box.style.width = 'auto';
+  } else if (anchorX > window.innerWidth * 0.5) {
+    box.style.left = '16px'; box.style.right = 'auto'; box.style.width = '312px';
   } else {
-    box.style.right = '16px'; box.style.left = 'auto';
+    box.style.right = '16px'; box.style.left = 'auto'; box.style.width = '312px';
   }
   box.classList.remove('hidden');
   const bodyEl = document.getElementById('inspector-body');
@@ -5805,9 +5821,10 @@ function renderUnitCard(u, isMine) {
   const wm = primaryCardWatermark(c, u);
   const crestRail = renderCardCrestRail(kws);
   const kwHtml = kws.slice(0, 3).map(k => abilityBadgeHtml(k, { size: 'sm' })).join('');
-  const atkColor = atk < (c.atk || 0) ? 'text-[#e05561]' : (atk > (c.atk || 0) ? 'text-[#66c294]' : 'text-[#f3f5f8]');
+  const atkColor = atk < (c.atk || 0) ? 'text-[#e86670]' : (atk > (c.atk || 0) ? 'text-[#66c294]' : 'text-[#f3f5f8]');
 
-  return `<div data-unit-uid="${u.uid}" data-unit-mine="${isMine ? '1' : '0'}" class="tcg-card ${auraCls} ${stateCls}">
+  const ariaLabel = `${isMine ? '自分' : '相手'} ${c.name} コスト${c.cost ?? '-'} ATK${atk}${kws.length ? ' ' + kws.slice(0, 3).join('・') : ''}`.replace(/"/g, '&quot;');
+  return `<div data-unit-uid="${u.uid}" data-unit-mine="${isMine ? '1' : '0'}" role="button" tabindex="0" aria-label="${ariaLabel}" class="tcg-card ${auraCls} ${stateCls}">
     <div class="card-wm" style="color:${wm.color};">${wm.svg}</div>
     ${crestRail}
     <div class="card-content flex items-start justify-between gap-1">
@@ -5820,8 +5837,8 @@ function renderUnitCard(u, isMine) {
       ${kwHtml ? `<div class="flex flex-wrap gap-1 mt-1">${kwHtml}</div>` : ''}
     </div>
     <div class="card-content flex items-end justify-between gap-1">
-      <span class="text-[9px] num text-[#9aa3b2]">${u.cid}</span>
-      <span class="atk-plate ${atkColor}">${swordIconSvg(11)}<span>${atk}</span></span>
+      <span class="text-[9px] num text-[#9aa3b2] whitespace-nowrap">${u.cid}</span>
+      <span class="atk-plate ${atkColor} shrink-0">${swordIconSvg(11)}<span>${atk}</span></span>
     </div>
   </div>`;
 }
@@ -5830,7 +5847,8 @@ function renderMagicCircleCard(cid, isMine, idx) {
   const c = CARD_MAP[cid];
   if (!c) return '';
   const wm = primaryCardWatermark(c, null);
-  return `<div data-mc-cid="${cid}" data-mc-mine="${isMine ? '1' : '0'}" data-mc-idx="${idx}" class="tcg-card tcg-card-mc cursor-pointer">
+  const ariaLabel = `${isMine ? '自分' : '相手'} 魔法陣 ${c.name} コスト${c.cost ?? '-'}`.replace(/"/g, '&quot;');
+  return `<div data-mc-cid="${cid}" data-mc-mine="${isMine ? '1' : '0'}" data-mc-idx="${idx}" role="button" tabindex="0" aria-label="${ariaLabel}" class="tcg-card tcg-card-mc cursor-pointer">
     <div class="card-wm" style="color:${wm.color};">${wm.svg}</div>
     <div class="card-content flex items-start justify-between gap-1">
       <span class="cost-crest shrink-0">${c.cost ?? '-'}</span>
@@ -5838,7 +5856,7 @@ function renderMagicCircleCard(cid, isMine, idx) {
     </div>
     <div class="card-content my-auto py-0.5">
       <div class="font-serif-jp text-[11px] font-bold text-[#f3f5f8] leading-snug line-clamp-2 drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]">${c.name}</div>
-      <div class="flex flex-wrap gap-1 mt-1"><span class="px-1.5 py-0.5 rounded bg-[#8b7ab8]/28 border border-[#b89ee6]/45 text-[9px] font-bold text-[#e6d5ff]">設置中</span></div>
+      <div class="flex flex-wrap gap-1 mt-1"><span class="px-1.5 py-0.5 rounded bg-[#8b7ab8]/30 border border-[#b89ee6]/45 text-[9px] font-bold text-[#e6d5ff]">設置中</span></div>
     </div>
     <div class="card-content flex items-end justify-between gap-1">
       <span class="text-[9px] num text-[#9aa3b2]">${cid}</span>
@@ -5951,7 +5969,7 @@ function renderAll() {
   const renderExtras = (pl, elId) => {
     const parts = [];
     if (pl.signs.length) parts.push(`<span class="px-1.5 py-0.5 rounded bg-[#e2b14a]/15 border border-[#e2b14a]/45 text-[#ecc68c]">伏せ印 ×${pl.signs.length}</span>`);
-    if (pl.rituals && pl.rituals.length) parts.push(`<span class="px-1.5 py-0.5 rounded bg-[#4a78a8]/22 border border-indigo-400/45 text-indigo-200">儀式: ${pl.rituals.map(r => `${CARD_MAP[r.cid].name}(${r.turns}T)`).join(', ')}</span>`);
+    if (pl.rituals && pl.rituals.length) parts.push(`<span class="px-1.5 py-0.5 rounded bg-[#4a78a8]/20 border border-indigo-400/45 text-indigo-200">儀式: ${pl.rituals.map(r => `${CARD_MAP[r.cid].name}(${r.turns}T)`).join(', ')}</span>`);
     document.getElementById(elId).innerHTML = parts.join('');
   };
   renderExtras(opp, 'opp-extras'); renderExtras(me, 'my-extras');
@@ -5972,7 +5990,9 @@ function renderAll() {
   document.querySelectorAll('[data-mc-cid]').forEach(el => {
     const cid = el.dataset.mcCid;
     bindDetailEvents(el, cid);
-    el.addEventListener('click', (e) => { e.stopPropagation(); showFloatingInspector(cid, null, e.clientX, true); });
+    const openMc = (x = 0) => showFloatingInspector(cid, null, x, true);
+    el.addEventListener('click', (e) => { e.stopPropagation(); openMc(e.clientX); });
+    el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); openMc(0); } });
   });
 
   document.querySelectorAll('[data-unit-uid]').forEach(el => {
@@ -5980,8 +6000,7 @@ function renderAll() {
     const u = (isMine ? me : opp).altar.find(x => x.uid === uid);
     if (!u) return;
     bindDetailEvents(el, u.cid, u);
-    el.addEventListener('click', (e) => {
-      e.stopPropagation();
+    const activateUnit = (clientX = 0) => {
       // 1. Board-direct effect target pick (destroy / stun / exile, including mid-CPU 解放!)
       if (!isMine && activeBoardTarget && activeBoardTarget.oppPid === opp.pid && activeBoardTarget.uids.includes(uid)) {
         const task = activeBoardTarget;
@@ -5998,7 +6017,7 @@ function renderAll() {
         return;
       }
       if (!myTurn || activeBoardTarget) {
-        showFloatingInspector(u.cid, u, e.clientX, true);
+        showFloatingInspector(u.cid, u, clientX, true);
         return;
       }
       if (isMine) {
@@ -6016,9 +6035,11 @@ function renderAll() {
         resolveBattle(me, au, opp, u);
         syncGameStateToPeer(); renderAll(); processModalQueue();
       } else {
-        showFloatingInspector(u.cid, u, e.clientX, true);
+        showFloatingInspector(u.cid, u, clientX, true);
       }
-    });
+    };
+    el.addEventListener('click', (e) => { e.stopPropagation(); activateUnit(e.clientX); });
+    el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); activateUnit(0); } });
   });
 
   // Hand Dock with automatic overlap for 7+ cards
@@ -6047,8 +6068,9 @@ function renderAll() {
     const crestRail = renderCardCrestRail(kwList);
     const kwHtml = handBadges.slice(0, 2).map(k => abilityBadgeHtml(k, { size: 'sm' })).join('');
     const marginStyle = idx === 0 ? '' : `margin-left: ${overlapPx ? -overlapPx : 8}px;`;
+    const handAria = `手札 ${c.name} コスト${chk.cost ?? c.cost ?? '-'}${c.atk !== null ? ' ATK' + c.atk : ''}`.replace(/"/g, '&quot;');
     return `<div style="${marginStyle} z-index: ${sel ? 45 : idx + 1};">
-      <div data-hand-idx="${idx}" class="tcg-card hand-card ${handAura} ${['呪文','エリア','印','魔法陣','儀式'].includes(c.type) ? 'is-spell' : ''} ${stateCls}">
+      <div data-hand-idx="${idx}" role="button" tabindex="0" aria-label="${handAria}" class="tcg-card hand-card ${handAura} ${['呪文','エリア','印','魔法陣','儀式'].includes(c.type) ? 'is-spell' : ''} ${stateCls}">
         <div class="card-wm" style="color:${wm.color};">${wm.svg}</div>
         ${crestRail}
         <div class="card-content flex items-start justify-between gap-1">
@@ -6060,8 +6082,8 @@ function renderAll() {
           ${kwHtml ? `<div class="flex flex-wrap gap-1 mt-1">${kwHtml}</div>` : ''}
         </div>
         <div class="card-content flex items-end justify-between gap-1">
-          <span class="text-[9px] num text-[#9aa3b2]">${cid}</span>
-          ${c.atk !== null ? `<span class="atk-plate text-[#f3f5f8]">${swordIconSvg(11)}<span>${c.atk}</span></span>` : `<span class="inline-flex items-center gap-0.5 text-[10px] font-bold text-[#e2b14a]">${typeIconSvg(c.type, 10)}<span>${c.type === '印' ? '伏せ' : '詠唱'}</span></span>`}
+          <span class="text-[9px] num text-[#9aa3b2] whitespace-nowrap">${cid}</span>
+          ${c.atk !== null ? `<span class="atk-plate text-[#f3f5f8] shrink-0">${swordIconSvg(11)}<span>${c.atk}</span></span>` : `<span class="inline-flex items-center gap-0.5 text-[10px] font-bold text-[#e2b14a] shrink-0">${typeIconSvg(c.type, 10)}<span>${c.type === '印' ? '伏せ' : '詠唱'}</span></span>`}
         </div>
       </div>
     </div>`;
@@ -6071,13 +6093,14 @@ function renderAll() {
     const idx = Number(el.dataset.handIdx), cid = me.hand[idx];
     if (!cid) return;
     bindDetailEvents(el, cid);
-    el.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (!myTurn || activeBoardTarget) { showFloatingInspector(cid, null, e.clientX, true); return; }
+    const activateHand = (clientX = 0) => {
+      if (!myTurn || activeBoardTarget) { showFloatingInspector(cid, null, clientX, true); return; }
       selectedAttackerUid = null;
       selectedHandIdx = (selectedHandIdx === idx) ? null : idx;
       renderAll();
-    });
+    };
+    el.addEventListener('click', (e) => { e.stopPropagation(); activateHand(e.clientX); });
+    el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); activateHand(0); } });
   });
 
   // Inline Hand Action Popover
@@ -6114,8 +6137,19 @@ function renderAll() {
   }
 
   const logEl = document.getElementById('battle-log');
-  const logHtml = G.logs.map(l => `<div class="${l.type === 'system' ? 'text-[#e2b14a] font-bold pt-1.5 border-t border-[#3b4454]/30' : l.type === 'danger' ? 'text-[#e85d6b] font-semibold' : l.type === 'accent' ? 'text-[#ecc68c]' : 'text-[#9aa3b2]'}">${l.text}</div>`).join('');
+  const logHtml = G.logs.map(l => {
+    const kind = l.kind || l.type || 'info';
+    const msg = l.msg ?? l.text ?? '';
+    const turnTag = l.turn ? `<span class="num text-[10px] opacity-70 mr-1">[T${l.turn}]</span>` : '';
+    const cls = kind === 'system' ? 'text-[#e2b14a] font-bold pt-1.5 border-t border-[#3b4454]/30'
+      : kind === 'danger' ? 'text-[#f28b92] font-semibold'
+      : kind === 'accent' ? 'text-[#ecc68c]'
+      : 'text-[#c5ccd6]';
+    return `<div class="${cls}">${turnTag}${msg}</div>`;
+  }).join('');
   if (logEl) logEl.innerHTML = logHtml;
+  const tickerEl = document.getElementById('log-ticker-text');
+  if (tickerEl) tickerEl.textContent = (G.logs[0] && (G.logs[0].msg ?? G.logs[0].text)) || '対局準備完了';
 }
 
 let inMandatoryEffectModal = false;
@@ -6206,9 +6240,10 @@ function renderBuilder() {
       : '';
     const bodyHtml = parsed.entries.length
       ? `<div class="bg-[#080b11] border border-white/[0.06] rounded px-2 py-1.5 flex-1 space-y-1.5">${renderAbilityEntriesHtml(parsed.entries, true)}</div>`
-      : `<div class="flex-1 flex items-center text-[10px] text-[#7b8494] px-1">${parsed.standaloneKws.length ? 'キーワード能力のみ' : '（能力なし）'}</div>`;
+      : `<div class="flex-1 flex items-center text-[10px] text-[#9aa3b2] px-1">${parsed.standaloneKws.length ? 'キーワード能力のみ' : '（能力なし）'}</div>`;
     const wm = primaryCardWatermark(c, null);
-    return `<div data-builder-cid="${c.id}" class="builder-card">
+    const bAria = `${c.name} ${c.type} コスト${c.cost ?? 'G'}${c.atk !== null ? ' ATK' + c.atk : ''}`.replace(/"/g, '&quot;');
+    return `<div data-builder-cid="${c.id}" role="button" tabindex="0" aria-label="${bAria}の詳細を表示" class="builder-card">
       <div class="card-wm card-wm-builder" style="color:${wm.color};">${wm.svg}</div>
       <div class="h-[3px] w-full ${vis.bar} relative z-[2]"></div>
       <div class="card-content p-2.5 flex-1 flex flex-col gap-2">
@@ -6219,15 +6254,15 @@ function renderBuilder() {
             <div class="flex items-center gap-1.5 mt-1 flex-wrap">
               <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold border ${vis.badge}">${typeIconSvg(c.type, 10)}<span>${c.type}</span></span>
               ${c.atk !== null ? `<span class="inline-flex items-center gap-0.5 text-[10px] font-mono text-[#c5ccd6]">${swordIconSvg(10)}<b class="text-[#f5f7fa] font-bold">${c.atk}</b></span>` : ''}
-              ${c.set === 'RE1' ? '<span class="px-1.5 py-0.5 rounded bg-[#0ea5e9]/18 text-[#7dd3fc] border border-[#38bdf8]/45 text-[9px] font-bold tracking-wider">RE1</span>' : ''}${c.note && c.set !== 'RE1' ? '<span class="px-1 py-0.5 rounded bg-[#238a6d]/16 text-[#7ae0c0] border border-[#2ea885]/35 text-[9px] font-bold">調整済</span>' : ''}
+              ${c.set === 'RE1' ? '<span class="px-1.5 py-0.5 rounded bg-[#0ea5e9]/20 text-[#7dd3fc] border border-[#38bdf8]/45 text-[9px] font-bold tracking-wider">RE1</span>' : ''}${c.note && c.set !== 'RE1' ? '<span class="px-1 py-0.5 rounded bg-[#238a6d]/15 text-[#7ae0c0] border border-[#2ea885]/35 text-[9px] font-bold">調整済</span>' : ''}
             </div>
           </div>
         </div>
         ${kwRow}
         ${bodyHtml}
         <div class="flex items-center justify-between pt-1.5 border-t border-white/[0.07]">
-          ${c.is_god ? `<button data-set-god="${c.id}" class="w-full py-1 rounded bg-[#d4b06a]/15 hover:bg-[#d4b06a]/25 border border-[#d4b06a]/40 text-[11px] font-bold text-[#e8cf95] transition">ゴッドに設定</button>`
-          : `<span class="text-[11px] text-[#9aa3b2] tabular-nums">投入 <b class="text-[#f5f7fa]">${cnt}/${cardMaxCopies(c.id) >= 50 ? '∞' : cardMaxCopies(c.id)}</b></span><div class="flex gap-1"><button data-dec="${c.id}" class="w-6 h-6 rounded bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-bold text-[#e2e6ec] transition">-</button><button data-inc="${c.id}" class="w-6 h-6 rounded bg-[#238a6d]/22 hover:bg-[#2ba381]/35 border border-[#4cc29e]/40 text-xs font-bold text-[#a8edd7] transition">+</button></div>`}
+          ${c.is_god ? `<button type="button" data-set-god="${c.id}" class="w-full py-1 rounded bg-[#d4b06a]/15 hover:bg-[#d4b06a]/25 border border-[#d4b06a]/40 text-[11px] font-bold text-[#e8cf95] transition">ゴッドに設定</button>`
+          : `<span class="text-[11px] text-[#9aa3b2] tabular-nums">投入 <b class="text-[#f5f7fa]">${cnt}/${cardMaxCopies(c.id) >= 50 ? '∞' : cardMaxCopies(c.id)}</b></span><div class="flex gap-1"><button type="button" data-dec="${c.id}" aria-label="${c.name.replace(/"/g, '&quot;')}を1枚減らす" class="w-6 h-6 rounded bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-bold text-[#e2e6ec] transition">-</button><button type="button" data-inc="${c.id}" aria-label="${c.name.replace(/"/g, '&quot;')}を1枚追加" class="w-6 h-6 rounded bg-[#238a6d]/20 hover:bg-[#2ba381]/35 border border-[#4cc29e]/40 text-xs font-bold text-[#a8edd7] transition">+</button></div>`}
         </div>
       </div>
     </div>`;
@@ -6239,6 +6274,12 @@ function renderBuilder() {
     cardEl.addEventListener('click', (e) => {
       if (e.target.closest('button')) return;
       showFloatingInspector(cid, null, e.clientX, true);
+    });
+    cardEl.addEventListener('keydown', (e) => {
+      if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest('button')) {
+        e.preventDefault();
+        showFloatingInspector(cid, null, 0, true);
+      }
     });
   });
   document.querySelectorAll('[data-inc]').forEach(b => b.addEventListener('click', () => changeDeckCard(b.dataset.inc, 1)));
@@ -6268,8 +6309,9 @@ function renderBuilder() {
   const sorted = [...customDeck.cards].sort((a, b) => (CARD_MAP[a[0]].cost || 0) - (CARD_MAP[b[0]].cost || 0));
   document.getElementById('builder-list').innerHTML = sorted.map(([cid, cnt]) => {
     const c = CARD_MAP[cid];
-    return `<div class="flex items-center justify-between gap-1.5 px-2 py-1 rounded bg-[#111419] border border-[#2c323d]"><div class="truncate"><span class="text-[#f0c869] font-bold mr-1">[${c.cost ?? '-'}]</span>${c.name}</div><div class="flex items-center gap-1 shrink-0"><button data-ldec="${cid}" class="w-5 h-5 rounded bg-[#222730] hover:bg-[#2d3440]">-</button><span class="w-4 text-center font-bold">${cnt}</span><button data-linc="${cid}" class="w-5 h-5 rounded bg-[#222730] hover:bg-[#2d3440]">+</button></div></div>`;
-  }).join('') || '<p class="text-[#7b8494] text-center py-4">カードを追加してください</p>';
+    const safeName = c.name.replace(/"/g, '&quot;');
+    return `<div class="flex items-center justify-between gap-1.5 px-2 py-1 rounded bg-[#111419] border border-[#2c323d]"><div class="truncate"><span class="text-[#f0c869] font-bold mr-1">[${c.cost ?? '-'}]</span>${c.name}</div><div class="flex items-center gap-1 shrink-0"><button type="button" data-ldec="${cid}" aria-label="${safeName}を1枚減らす" class="w-6 h-6 rounded bg-[#222730] hover:bg-[#2d3440]">-</button><span class="w-4 text-center font-bold tabular-nums">${cnt}</span><button type="button" data-linc="${cid}" aria-label="${safeName}を1枚追加" class="w-6 h-6 rounded bg-[#222730] hover:bg-[#2d3440]">+</button></div></div>`;
+  }).join('') || '<p class="text-[#9aa3b2] text-center py-4">カードを追加してください</p>';
   document.querySelectorAll('[data-linc]').forEach(b => b.addEventListener('click', () => changeDeckCard(b.dataset.linc, 1)));
   document.querySelectorAll('[data-ldec]').forEach(b => b.addEventListener('click', () => changeDeckCard(b.dataset.ldec, -1)));
 }
@@ -6388,7 +6430,7 @@ function openDeckImportModal(target = 'builder') {
         </label>
         <span id="import-file-name" class="text-[11px] text-[#9aa3b2] truncate">ファイル未選択（下の枠へ直接貼り付けも可）</span>
       </div>
-      <textarea id="import-deck-ta" rows="6" placeholder="ここにデッキコード、JSON、またはカードリストを貼り付け..." class="w-full bg-[#111419] border border-[#3b4352] rounded-lg p-2.5 font-mono text-[11px] text-white focus:outline-none focus:border-[#e2b14a]"></textarea>
+      <textarea id="import-deck-ta" aria-label="インポートするデッキコード・JSON・カードリスト" rows="6" placeholder="ここにデッキコード、JSON、またはカードリストを貼り付け…" class="w-full bg-[#111419] border border-[#5f6c82] rounded-lg p-2.5 font-mono text-[11px] text-white focus:border-[#e2b14a]"></textarea>
       <label class="flex items-center gap-2 text-[11px] text-[#c5ccd6] select-none cursor-pointer">
         <input type="checkbox" id="import-deck-autosave" checked class="accent-[#e2b14a]" />
         <span>50枚揃っていれば「保存済みデッキ」へ自動登録する（自分・CPUの両方で選択可能）</span>
@@ -6486,6 +6528,12 @@ function switchTab(name) {
   });
   document.getElementById('main-header')?.classList.toggle('hidden', name === 'duel');
   document.body.classList.toggle('overflow-hidden', name === 'duel');
+  if (name !== 'duel') {
+    closeGenericModal();
+    hideFloatingInspector(true);
+    document.getElementById('modal-duel-rules')?.classList.add('hidden');
+    document.getElementById('log-drawer')?.classList.add('hidden');
+  }
   if (name === 'builder') renderBuilder();
   if (name === 'lobby') populateDeckSelects();
   if (name === 'duel') renderAll();
@@ -6502,6 +6550,7 @@ window.addEventListener('DOMContentLoaded', () => {
   const setRulesTab = (target) => {
     tabBtns.forEach(b => {
       const active = b.dataset.rulesTab === target;
+      b.setAttribute('aria-selected', active ? 'true' : 'false');
       b.className = active
         ? 'rules-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-[#e2b14a] text-[#111317] transition'
         : 'rules-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/[0.05] text-[#c5ccd6] hover:bg-white/[0.10] border border-white/10 transition';
@@ -6548,7 +6597,7 @@ window.addEventListener('DOMContentLoaded', () => {
         ? filtered.map(([k, , desc]) =>
             `<div class="flex items-start gap-2 p-2 rounded bg-[#0f1115]/70 border border-white/[0.06]"><span class="shrink-0 mt-0.5">${abilityBadgeHtml(k, { size: 'md' })}</span><span>${desc}</span></div>`
           ).join('')
-        : '<div class="col-span-full text-center text-[#7b8494] py-4">該当するキーワードがありません。</div>';
+        : '<div class="col-span-full text-center text-[#9aa3b2] py-4">該当するキーワードがありません。</div>';
     };
     document.querySelectorAll('[data-rules-kw-cat]').forEach(btn => btn.addEventListener('click', () => {
       activeCat = btn.dataset.rulesKwCat;
@@ -6643,8 +6692,12 @@ window.addEventListener('DOMContentLoaded', () => {
       </div>
     `).join('');
     godEl.querySelectorAll('[data-rules-try-deck]').forEach(btn => btn.addEventListener('click', () => {
+      const idx = STARTER_DECKS.findIndex(d => d.id === btn.dataset.rulesTryDeck);
+      const targetIdx = idx >= 0 ? idx : 0;
       const sel = document.getElementById('p2p-deck');
-      if (sel) sel.value = btn.dataset.rulesTryDeck;
+      if (sel) sel.value = `starter:${targetIdx}`;
+      selectedLobbyStarterIdx = targetIdx;
+      renderLobbyGodCards();
       document.getElementById('btn-start-cpu-quick')?.click();
     }));
   }
@@ -6666,6 +6719,7 @@ window.addEventListener('DOMContentLoaded', () => {
   const setDrTab = (target) => {
     drTabs.forEach(b => {
       const on = b.dataset.drTab === target;
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
       b.className = on
         ? 'dr-tab-btn px-2.5 py-1 rounded-md text-xs font-bold bg-[#e2b14a] text-[#111317]'
         : 'dr-tab-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-white/[0.06] text-[#c5ccd6] hover:bg-white/[0.12]';
@@ -6684,7 +6738,7 @@ window.addEventListener('DOMContentLoaded', () => {
       ? entries.map(([k, desc]) =>
           `<div class="flex items-start gap-2 p-2 rounded bg-[#0f1115]/80 border border-white/[0.06]"><span class="shrink-0 mt-0.5">${abilityBadgeHtml(k, { size: 'sm' })}</span><span class="text-[11px]">${desc}</span></div>`
         ).join('')
-      : '<div class="col-span-full text-center text-[#7b8494] py-4">該当する用語がありません。</div>';
+      : '<div class="col-span-full text-center text-[#9aa3b2] py-4">該当する用語がありません。</div>';
   };
   drKwSearch?.addEventListener('input', renderDrKw);
   if (drTypeList && typeEl) drTypeList.innerHTML = typeEl.innerHTML;
@@ -6717,27 +6771,15 @@ window.addEventListener('DOMContentLoaded', () => {
 
   const toggleSound = () => {
     soundEnabled = !soundEnabled;
-    const ic = `<i data-lucide="${soundEnabled ? 'volume-2' : 'volume-x'}" class="w-4 h-4"></i>`;
-    const icSm = `<i data-lucide="${soundEnabled ? 'volume-2' : 'volume-x'}" class="w-3.5 h-3.5"></i>`;
+    const ic = `<i data-lucide="${soundEnabled ? 'volume-2' : 'volume-x'}" class="w-4 h-4" aria-hidden="true"></i>`;
+    const icSm = `<i data-lucide="${soundEnabled ? 'volume-2' : 'volume-x'}" class="w-3.5 h-3.5" aria-hidden="true"></i>`;
     ['btn-sound', 'btn-sound-m'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = ic; });
     const sd = document.getElementById('btn-sound-duel'); if (sd) sd.innerHTML = icSm;
     lucide.createIcons(); showToast(soundEnabled ? '効果音：オン' : '効果音：オフ');
   };
   document.getElementById('btn-sound').addEventListener('click', toggleSound);
   document.getElementById('btn-sound-m')?.addEventListener('click', toggleSound);
-
-  document.getElementById('btn-close-sheet-insp')?.addEventListener('click', () => closeSheet('sheet-inspector'));
-  document.getElementById('sheet-inspector')?.addEventListener('click', (e) => { if (e.target.id === 'sheet-inspector') closeSheet('sheet-inspector'); });
-
-  document.getElementById('btn-close-sheet-log')?.addEventListener('click', () => closeSheet('sheet-log'));
-  document.getElementById('sheet-log')?.addEventListener('click', (e) => { if (e.target.id === 'sheet-log') closeSheet('sheet-log'); });
-  document.getElementById('btn-share-state-m')?.addEventListener('click', () => { closeSheet('sheet-log'); document.getElementById('btn-share-state').click(); });
-
-  document.getElementById('chat-form-m')?.addEventListener('submit', (e) => {
-    e.preventDefault(); const inp = document.getElementById('chat-input-m'), txt = inp.value.trim(); if (!txt || !G) return;
-    const sender = G.players[G.perspective].label; addLog(`💬 ${sender}: ${txt}`, 'accent');
-    if (G.mode === 'online') sendNet({ type: 'CHAT', sender, text: txt }); inp.value = ''; renderAll();
-  });
+  document.getElementById('btn-sfx-config-m')?.addEventListener('click', openSfxModal);
 
   const setBuilderMobilePane = (pane) => {
     const cat = document.getElementById('builder-catalog-pane'), deck = document.getElementById('builder-deck-pane');
@@ -6989,7 +7031,7 @@ window.addEventListener('DOMContentLoaded', () => {
         <div class="space-y-1.5">${me.hand.map((cid, idx) => {
           const c = CARD_MAP[cid];
           return `<button data-nyar3-idx="${idx}" data-nyar3-cid="${cid}" class="w-full text-left p-2.5 rounded-lg bg-[#080b11] hover:bg-rose-950/30 border border-white/10 flex items-center justify-between gap-2 text-xs transition">
-            <span class="min-w-0 truncate"><span class="nyar3-chk inline-block w-4 text-center mr-1 text-[#7b8494]">☐</span><span class="font-bold text-white">${c.name}</span> <span class="text-[10px] text-[#9aa3b2]">[${c.type}]</span></span>
+            <span class="min-w-0 truncate"><span class="nyar3-chk inline-block w-4 text-center mr-1 text-[#9aa3b2]">☐</span><span class="font-bold text-white">${c.name}</span> <span class="text-[10px] text-[#9aa3b2]">[${c.type}]</span></span>
             <span class="font-mono text-[11px] text-[#f0c869] shrink-0">Cost ${c.cost ?? '-'}${c.atk !== null ? ' / ATK ' + c.atk : ''}</span>
           </button>`;
         }).join('')}</div>
@@ -7114,7 +7156,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('btn-share-state').addEventListener('click', () => {
     const code = btoa(unescape(encodeURIComponent(JSON.stringify(G))));
-    openGenericModal('盤面スナップショット共有', `<p class="text-[#c5ccd6]">コードをコピーして友人に送るか、貼り付けて盤面を復元できます。</p><textarea id="share-state-ta" rows="5" class="w-full bg-[#111419] border border-[#3b4352] rounded-lg p-2 font-mono text-[10px] text-[#6fb0eb]">${code}</textarea>`,
+    openGenericModal('盤面スナップショット共有', `<p class="text-[#c5ccd6]">コードをコピーして友人に送るか、貼り付けて盤面を復元できます。</p><textarea id="share-state-ta" aria-label="盤面スナップショットコード" rows="5" class="w-full bg-[#111419] border border-[#5f6c82] rounded-lg p-2 font-mono text-[10px] text-[#6fb0eb]">${code}</textarea>`,
       `<button id="btn-copy-state" class="px-3 py-1.5 rounded-lg bg-[#7a2433] hover:bg-[#932d3f] border border-[#b84456]/45 text-xs font-bold text-[#f3e6d6]">コピー</button><button id="btn-load-state" class="px-3 py-1.5 rounded-lg bg-[#285947] hover:bg-[#326e58] border border-[#36b38f]/45 text-xs font-bold text-[#f3e6d6]">復元</button>`);
     document.getElementById('btn-copy-state').addEventListener('click', () => copyText(document.getElementById('share-state-ta').value));
     document.getElementById('btn-load-state').addEventListener('click', () => { try { G = JSON.parse(decodeURIComponent(escape(atob(document.getElementById('share-state-ta').value.trim())))); closeGenericModal(); renderAll(); showToast('盤面を復元しました！'); } catch (e) { showToast('コードが不正です', 'danger'); } });
@@ -7127,7 +7169,24 @@ window.addEventListener('DOMContentLoaded', () => {
   }));
   document.getElementById('btn-save-deck')?.addEventListener('click', saveCurrentDeckToSlot);
   document.getElementById('builder-deck-name')?.addEventListener('input', (e) => { customDeck.name = e.target.value; saveCustomDeck(); });
-  document.getElementById('btn-clear-deck').addEventListener('click', () => { customDeck.cards = []; saveCustomDeck(); renderBuilder(); });
+  document.getElementById('btn-clear-deck').addEventListener('click', () => {
+    const total = customDeck.cards.reduce((s, [, n]) => s + n, 0);
+    if (total === 0) return;
+    openGenericModal(
+      '編集中のデッキをクリアしますか？',
+      `<p class="text-xs text-[#c5ccd6] leading-relaxed">現在編成中の <strong class="text-white">${customDeck.name || 'カスタムデッキ'}</strong>（計${total}枚）を空にします。保存済みデッキは残ります。</p>`,
+      `<button id="btn-clear-cancel" type="button" class="px-3 py-1.5 rounded bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-semibold text-[#e2e6ec]">キャンセル</button><button id="btn-clear-ok" type="button" class="px-3.5 py-1.5 rounded bg-[#b92e3a] hover:bg-[#d9434e] text-xs font-bold text-white">デッキをクリア</button>`,
+      { mandatory: false }
+    );
+    document.getElementById('btn-clear-cancel')?.addEventListener('click', closeGenericModal);
+    document.getElementById('btn-clear-ok')?.addEventListener('click', () => {
+      customDeck.cards = [];
+      saveCustomDeck();
+      renderBuilder();
+      closeGenericModal();
+      showToast('編成中のデッキをクリアしました', 'info');
+    });
+  });
   document.getElementById('btn-export-deck').addEventListener('click', () => copyText(btoa(unescape(encodeURIComponent(JSON.stringify(customDeck))))));
   document.getElementById('btn-download-deck')?.addEventListener('click', () => {
     const safeName = (customDeck.name || 'custom_deck').replace(/[\\\/:*?"<>|]/g, '_');
@@ -7144,7 +7203,19 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btn-sfx-config-duel').addEventListener('click', openSfxModal);
   document.getElementById('btn-close-sfx-modal').addEventListener('click', () => document.getElementById('modal-sfx-settings').classList.add('hidden'));
   document.getElementById('modal-sfx-settings').addEventListener('click', (e) => { if (e.target.id === 'modal-sfx-settings') e.currentTarget.classList.add('hidden'); });
-  document.getElementById('btn-reset-all-sfx').addEventListener('click', clearAllCustomSfx);
+  document.getElementById('btn-reset-all-sfx').addEventListener('click', () => {
+    const cnt = Object.keys(customSfxMap).length;
+    if (cnt === 0) { showToast('差し替え済みのカスタムSEはありません', 'info'); return; }
+    document.getElementById('modal-sfx-settings').classList.add('hidden');
+    openGenericModal(
+      'すべてのカスタム効果音を初期化しますか？',
+      `<p class="text-xs text-[#c5ccd6] leading-relaxed">ブラウザに保存されている <strong class="text-white">${cnt}件</strong> のカスタムMP3/WAVを削除し、内蔵SEへ戻します。この操作は取り消せません。</p>`,
+      `<button id="btn-sfx-reset-cancel" type="button" class="px-3 py-1.5 rounded bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-semibold text-[#e2e6ec]">キャンセル</button><button id="btn-sfx-reset-ok" type="button" class="px-3.5 py-1.5 rounded bg-[#b92e3a] hover:bg-[#d9434e] text-xs font-bold text-white">すべて初期音に戻す</button>`,
+      { mandatory: false }
+    );
+    document.getElementById('btn-sfx-reset-cancel')?.addEventListener('click', () => { closeGenericModal(); openSfxModal(); });
+    document.getElementById('btn-sfx-reset-ok')?.addEventListener('click', () => { closeGenericModal(); clearAllCustomSfx(); openSfxModal(); });
+  });
   document.getElementById('p2p-deck').addEventListener('change', updateLobbyDeckTag);
   document.getElementById('btn-p2-coin')?.addEventListener('click', () => {
     if (!G || !isMyControl()) return;
@@ -7181,19 +7252,43 @@ window.addEventListener('DOMContentLoaded', () => {
 });
 
 document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    const sfxM = document.getElementById('modal-sfx-settings');
+    if (sfxM && !sfxM.classList.contains('hidden')) { sfxM.classList.add('hidden'); return; }
+    const drM = document.getElementById('modal-duel-rules');
+    if (drM && !drM.classList.contains('hidden')) { drM.classList.add('hidden'); return; }
+    const genM = document.getElementById('modal-generic');
+    if (genM && !genM.classList.contains('hidden')) {
+      if (!genericModalMandatory) closeGenericModal();
+      return;
+    }
+    const logD = document.getElementById('log-drawer');
+    if (logD && !logD.classList.contains('hidden')) { logD.classList.add('hidden'); return; }
+    const fi = document.getElementById('floating-inspector');
+    if (fi && !fi.classList.contains('hidden')) { hideFloatingInspector(true); return; }
+    if (!document.getElementById('view-duel').classList.contains('hidden') && G && isMyControl()) {
+      selectedHandIdx = null; selectedAttackerUid = null; renderAll();
+    }
+    return;
+  }
   if (document.getElementById('view-duel').classList.contains('hidden')) return;
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
   if (!G || !isMyControl()) return;
-  if (e.key === 'Escape') { selectedHandIdx = null; selectedAttackerUid = null; hideFloatingInspector(true); renderAll(); }
   /* Space key mana-skip removed to prevent accidental loss of mana placement */
-  else if (e.key.toLowerCase() === 'e') { endTurn(); }
+  if (e.key.toLowerCase() === 'e') { endTurn(); }
 });
 </script>
 </body>
 </html>
 '''
 
-out_html = html_template.replace("__CARDS_JSON__", cards_json).replace("__STARTERS_JSON__", starters_json)
+out_html = (
+    html_template
+    .replace("__CARDS_JSON__", cards_json)
+    .replace("__STARTERS_JSON__", starters_json)
+    .replace("__APP_VERSION__", APP_VERSION)
+    .replace("__TOTAL_CARDS__", total_cards_str)
+)
 out_path = ROOT / "index.html"
 with open(out_path, "w", encoding="utf-8") as f:
     f.write(out_html)
