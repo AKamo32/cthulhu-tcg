@@ -2539,7 +2539,7 @@ function initGame(mode, p1Spec, p2Spec, p1Name = 'プレイヤー1', p2Name = '�
 function addLog(msg, kind = 'info') { if (!G) return; G.logs.unshift({ turn: G.turn, msg, kind }); if (G.logs.length > 120) G.logs.pop(); }
 function virtualGrave(p) {
   let bonus = 0;
-  for (const pl of G.players) if (pl.godId === 'S1-002' && pl.seals.length === 0) bonus += 15;
+  for (const pl of G.players) if (pl.godId === 'S1-002') bonus += (pl.seals.length === 0 ? 15 : (6 - pl.seals.length) * 2);
   return p.grave.length + bonus;
 }
 function isVanillaUnit(u) {
@@ -2607,9 +2607,10 @@ function effAtk(u) {
   if (!u.immuneAtkDown) { const s2172Cnt = opp.altar.filter(x => x.cid === 'S2-172' && !x.stunned && !x.silenced).length; if (s2172Cnt > 0) atk -= 100 * s2172Cnt; }
   if (c.name.includes('いけにえ')) { const s2117Cnt = p.altar.filter(x => x.cid === 'S2-117' && !x.stunned && !x.silenced).length; if (s2117Cnt > 0) atk += 100 * s2117Cnt; }
   if (p.magicCircles.includes('S2-023') && c.name.includes('いけにえ')) atk = Math.max(0, 1000 - (c.atk || 0)) + u.atkMod;
-  if (opp.godId === 'S1-001' && opp.seals.length > 0 && !u.immuneAtkDown && !u.immuneGodEffect) {
-    if (opp.altar.some(x => x.cid === 'S1-018') && areaCid === 'S1-005') atk -= 400;
-    else if (atk > 50) atk = Math.max(50, atk - 100);
+  if (opp.godId === 'S1-001' && !u.immuneAtkDown && !u.immuneGodEffect) {
+    if (opp.seals.length === 0) atk = Math.max(0, atk - 200);
+    else if (opp.altar.some(x => x.cid === 'S1-018') && areaCid === 'S1-005') atk -= 400;
+    else if (atk > 50) atk = Math.max(50, atk - 200);
   }
   return atk;
 }
@@ -2771,9 +2772,10 @@ function triggerSignEffect(ownerP, oppP, cid, freeNoCost = false) {
   } else if (cid === 'S2-142') {
     const isAuto = (G.mode === 'cpu' && ownerP.pid === 1) || (G.mode === 'online' && ownerP.pid !== G.perspective);
     if (isAuto) {
-      if (oppP.altar.length >= 2) { [...oppP.altar].forEach(u => destroyUnit(oppP, u)); addLog(`【沈黙の印】相手盤面をすべて破壊！`, 'danger'); }
-      else if (oppP.seals.length > 0) { breakSeals(oppP, 2, null); addLog(`【沈黙の印】相手封印を2枚外した！`, 'danger'); }
-      else { drawCards(ownerP, 3); addLog(`【沈黙の印】3枚ドロー！`, 'accent'); }
+      const lowOpp = oppP.altar.filter(u => (CARD_MAP[u.cid]?.cost || 0) <= 6);
+      if (lowOpp.length >= 2) { [...lowOpp].forEach(u => destroyUnit(oppP, u)); addLog(`【沈黙の印】コスト6以下の相手ユニットをすべて破壊！`, 'danger'); }
+      else if (oppP.seals.length > 0) { breakSeals(oppP, 1, null); addLog(`【沈黙の印】相手封印を1枚外した！`, 'danger'); }
+      else { drawCards(ownerP, 2); addLog(`【沈黙の印】2枚ドロー！`, 'accent'); }
     } else {
       pendingModalQueue.push({ type: 'silence_sign_pick', pid: ownerP.pid });
     }
@@ -3356,9 +3358,9 @@ function summonUnit(p, cid, freeSummon = false, opts = {}) {
       if (p.seals.length > 0) {
         queueOptionalConfirm(p, {
           title: '[反旗翻す]ショゴス（任意効果）',
-          desc: '自身のゴッドの封印を1つ外しますか？（外した場合、ATK+500＆守護を獲得）',
+          desc: '自身のゴッドの封印を1つ外しますか？（外した場合、ATK+300＆守護を獲得）',
           yesLabel: '封印を1つ外す',
-          onYes: () => { if (p.seals.length > 0 && p.altar.includes(u)) { u.atkMod += 500; u.extraGuardian = true; addLog(`[反旗翻す]ショゴス：自身の封印を1つ外しATK+500＆守護を獲得！`, 'accent'); breakSeals(p, 1, null); } }
+          onYes: () => { if (p.seals.length > 0 && p.altar.includes(u)) { u.atkMod += 300; u.extraGuardian = true; addLog(`[反旗翻す]ショゴス：自身の封印を1つ外しATK+300＆守護を獲得！`, 'accent'); breakSeals(p, 1, null); } }
         });
       }
     } else if (cid === 'S2-012') {
@@ -3834,12 +3836,12 @@ function resolveSpell(p, cid) {
   else if (cid === 'S2-005') {
     while (p.hand.length) p.grave.push(p.hand.pop());
     drawCards(p, 1);
-    const cands = p.grave.filter(g => ['神話生物', '探索者'].includes(CARD_MAP[g].type) && !CARD_MAP[g].text.includes('無コストで'));
+    const cands = p.grave.filter(g => ['神話生物', '探索者'].includes(CARD_MAP[g].type) && (CARD_MAP[g].cost || 0) <= 6 && !CARD_MAP[g].text.includes('無コストで'));
     cands.sort((a, b) => (CARD_MAP[b].atk || 0) - (CARD_MAP[a].atk || 0)).slice(0, 2).forEach(pk => {
       const gi = p.grave.indexOf(pk);
       if (gi !== -1) { p.grave.splice(gi, 1); summonUnit(p, pk, true, { source: 'grave', silenced: true }); }
     });
-    addLog(`【創世の刻】手札全捨て1ドロー＆贄から最大2体を効果なしで無コスト召喚！`, 'accent');
+    addLog(`【創世の刻】手札全捨て1ドロー＆贄からコスト6以下を最大2体、効果なしで無コスト召喚！`, 'accent');
   } else if (cid === 'S2-006') {
     const gi = p.grave.findIndex(g => CARD_MAP[g].name.includes('いけにえ'));
     if (gi !== -1) { const [got] = p.grave.splice(gi, 1); p.hand.push(got); addLog(`人類の創造：贄から ${CARD_MAP[got].name} を手札に回収！`, 'accent'); }
@@ -4013,25 +4015,30 @@ function breakSeals(targetP, count, attacker) {
       } else targetP.hand.push(sealCid);
     } else targetP.hand.push(sealCid);
 
-    if (targetP.godId === 'S2-001' && attacker && targetP.usedDaoCounterTurn !== G.turn) {
+    if (targetP.godId === 'S2-001' && attacker) {
       const attP = G.players[attacker.owner];
       if (attP.altar.includes(attacker) && !attacker.immuneGodEffect) {
-        targetP.usedDaoCounterTurn = G.turn;
         SFX.god();
-        showCutin('G・ダオロス ヴェールの代償', `封印を剥がした ${CARD_MAP[attacker.cid].name} が発狂し破壊！`, 'S2-001');
-        addLog(`【G・ダオロス】1T1回：封印を外した ${CARD_MAP[attacker.cid].name} を破壊した！`, 'danger');
-        destroyUnit(attP, attacker);
+        const attCost = CARD_MAP[attacker.cid]?.cost || 0;
+        if (attCost <= 2) {
+          showCutin('G・ダオロス ヴェールの代償', `封印を剥がした ${CARD_MAP[attacker.cid].name}（C${attCost}）が発狂し破壊！`, 'S2-001');
+          addLog(`【G・ダオロス】コスト2以下の ${CARD_MAP[attacker.cid].name} を破壊した！`, 'danger');
+          destroyUnit(attP, attacker);
+        } else if (!attacker.immuneStun) {
+          attacker.stunned = true;
+          showCutin('G・ダオロス ヴェールの代償', `封印を剥がした ${CARD_MAP[attacker.cid].name}（C${attCost}）を硬直！`, 'S2-001');
+          addLog(`【G・ダオロス】コスト3以上の ${CARD_MAP[attacker.cid].name} を硬直させた！`, 'danger');
+        }
       }
     }
-    if (targetP.godId === 'S2-002' && targetP.usedUbboTurn !== G.turn) {
+    if (targetP.godId === 'S2-002') {
       const rem = targetP.seals.length;
-      const maxC = rem >= 4 ? 6 : (rem >= 2 ? 8 : 999);
+      const maxC = rem >= 4 ? 5 : (rem >= 2 ? 7 : 9);
       const cands = targetP.hand.filter(cid => {
         const cd = CARD_MAP[cid];
         return ['神話生物', '探索者'].includes(cd.type) && (typeof cd.cost === 'number' ? cd.cost : 99) <= maxC && !cd.text.includes('無コストで');
       });
       if (cands.length) {
-        targetP.usedUbboTurn = G.turn;
         if (G.mode === 'cpu' && targetP.pid === 1) {
           const pk = [...cands].sort((a, b) => (CARD_MAP[b].atk || 0) - (CARD_MAP[a].atk || 0))[0];
           const hi = targetP.hand.indexOf(pk);
@@ -4051,11 +4058,18 @@ function breakSeals(targetP, count, attacker) {
     }
     if (targetP.godId === 'S1-003' && !targetP.tsathUpgraded) {
       const rem = targetP.seals.length, allowSpells = targetP.magicCircles.includes('S1-080'), maxC = allowSpells ? (rem >= 4 ? 4 : (rem >= 2 ? 6 : 8)) : (rem >= 4 ? 5 : (rem >= 2 ? 7 : 9));
-      const cands = targetP.grave.filter(cid => {
+      const _tsFilter = cid => {
         const cd = CARD_MAP[cid];
         if ((cd.cost || 0) > maxC || (cid === 'S1-063' || cid === 'S1-052')) return false;
         return ['神話生物', '探索者'].includes(cd.type) || (allowSpells && ['呪文', 'エリア', '魔法陣', '儀式'].includes(cd.type));
-      });
+      };
+      let cands = targetP.grave.filter(_tsFilter);
+      if (cands.length === 0 && targetP.deck.length > 0) {
+        const milled = targetP.deck.pop();
+        targetP.grave.push(milled);
+        addLog(`【G・ツァトゥグア】贄に対象がなかったため山札上1枚（${CARD_MAP[milled]?.name || milled}）を贄に送った`, 'accent');
+        cands = targetP.grave.filter(_tsFilter);
+      }
       if (cands.length) {
         if (G.mode === 'cpu' && targetP.pid === 1) {
           const pk = cands.sort((a, b) => ((CARD_MAP[b].atk || 0) + (['S1-075','S1-076','S1-077'].includes(b) ? 200 : 0)) - ((CARD_MAP[a].atk || 0) + (['S1-075','S1-076','S1-077'].includes(a) ? 200 : 0)))[0];
@@ -4865,14 +4879,14 @@ function processModalQueue() {
   if (task.type === 'silence_sign_pick') {
     const p = G.players[task.pid], opp = G.players[1 - p.pid];
     const body = `<p class="text-xs text-[#c5ccd6] mb-2">【沈黙の印】発動！以下の3つから1つを選んでください。</p><div class="space-y-1.5">
-      <button id="sil-opt-1" class="w-full text-left px-3 py-2 rounded bg-[#181c22] hover:bg-[#232934] border border-white/15 text-xs font-bold text-[#e2e6ec]">▶ ① 山札からカードを3枚引く</button>
-      <button id="sil-opt-2" class="w-full text-left px-3 py-2 rounded bg-[#181c22] hover:bg-[#232934] border border-amber-400/40 text-xs font-bold text-[#f0c869]">▶ ② 相手のゴッドの封印を2枚外す</button>
-      <button id="sil-opt-3" class="w-full text-left px-3 py-2 rounded bg-[#7a2433]/80 hover:bg-[#932d3f] border border-rose-400/45 text-xs font-bold text-white">▶ ③ 相手の祭壇にいる神話生物・探索者をすべて破壊する</button>
+      <button id="sil-opt-1" class="w-full text-left px-3 py-2 rounded bg-[#181c22] hover:bg-[#232934] border border-white/15 text-xs font-bold text-[#e2e6ec]">▶ ① 山札からカードを2枚引く</button>
+      <button id="sil-opt-2" class="w-full text-left px-3 py-2 rounded bg-[#181c22] hover:bg-[#232934] border border-amber-400/40 text-xs font-bold text-[#f0c869]">▶ ② 相手のゴッドの封印を1枚外す</button>
+      <button id="sil-opt-3" class="w-full text-left px-3 py-2 rounded bg-[#7a2433]/80 hover:bg-[#932d3f] border border-rose-400/45 text-xs font-bold text-white">▶ ③ 相手の祭壇にいるコスト6以下の神話生物・探索者をすべて破壊する</button>
     </div>`;
     openGenericModal('【沈黙の印】効果選択', body);
-    document.getElementById('sil-opt-1')?.addEventListener('click', () => { closeGenericModal(); drawCards(p, 3); addLog(`【沈黙の印】3枚ドロー！`, 'accent'); syncGameStateToPeer(); renderAll(); processModalQueue(); });
-    document.getElementById('sil-opt-2')?.addEventListener('click', () => { closeGenericModal(); breakSeals(opp, 2, null); addLog(`【沈黙の印】相手の封印を2枚外した！`, 'danger'); syncGameStateToPeer(); renderAll(); processModalQueue(); });
-    document.getElementById('sil-opt-3')?.addEventListener('click', () => { closeGenericModal(); [...opp.altar].forEach(u => destroyUnit(opp, u)); addLog(`【沈黙の印】相手の祭壇をすべて破壊！`, 'danger'); syncGameStateToPeer(); renderAll(); processModalQueue(); });
+    document.getElementById('sil-opt-1')?.addEventListener('click', () => { closeGenericModal(); drawCards(p, 2); addLog(`【沈黙の印】2枚ドロー！`, 'accent'); syncGameStateToPeer(); renderAll(); processModalQueue(); });
+    document.getElementById('sil-opt-2')?.addEventListener('click', () => { closeGenericModal(); breakSeals(opp, 1, null); addLog(`【沈黙の印】相手の封印を1枚外した！`, 'danger'); syncGameStateToPeer(); renderAll(); processModalQueue(); });
+    document.getElementById('sil-opt-3')?.addEventListener('click', () => { closeGenericModal(); [...opp.altar].filter(u => (CARD_MAP[u.cid]?.cost || 0) <= 6).forEach(u => destroyUnit(opp, u)); addLog(`【沈黙の印】コスト6以下の相手ユニットをすべて破壊！`, 'danger'); syncGameStateToPeer(); renderAll(); processModalQueue(); });
     return;
   }
   if (task.type === 'ubbo_summon') {
@@ -5483,9 +5497,13 @@ function getUnitGrantedEffects(u) {
   // ゴッド・他ユニットからの常在効果
   if (p.godId === 'S2-003' && !isStealthed(u)) list.push({ src: 'G・ニャルラトホテプ', text: '守護を付与', tone: 'buff' });
   if (p.godId === 'S2-001' && p.seals.length === 0) list.push({ src: 'G・ダオロス（全解放）', text: '狂気：相手のゴッドの封印を1枚外す（1T1回）', tone: 'buff' });
-  if (opp.godId === 'S1-001' && opp.seals.length > 0 && !u.immuneAtkDown && !u.immuneGodEffect) {
-    const isBoosted = opp.altar.some(x => x.cid === 'S1-018') && areaCid === 'S1-005';
-    list.push({ src: '相手G・クトゥルフ', text: isBoosted ? 'ATK -400（ルルイエ＋ダゴン＆ハイドラ共鳴）' : 'ATK -100（下限50）', tone: 'debuff' });
+  if (opp.godId === 'S1-001' && !u.immuneAtkDown && !u.immuneGodEffect) {
+    if (opp.seals.length === 0) {
+      list.push({ src: '相手G・クトゥルフ（全解放）', text: 'ATK -200（下限0）', tone: 'debuff' });
+    } else {
+      const isBoosted = opp.altar.some(x => x.cid === 'S1-018') && areaCid === 'S1-005';
+      list.push({ src: '相手G・クトゥルフ', text: isBoosted ? 'ATK -400（ルルイエ＋ダゴン＆ハイドラ共鳴）' : 'ATK -200（下限50）', tone: 'debuff' });
+    }
   }
   if (c.name.includes('深き者ども') && p.altar.some(x => x.cid === 'S1-017' && !x.stunned)) list.push({ src: 'ハイドラ', text: '守護を付与', tone: 'buff' });
   if (c.name.includes('深き者ども') && p.altar.some(x => x.cid === 'S1-018' && !x.stunned && !x.silenced)) list.push({ src: 'ダゴン＆ハイドラ', text: '恩恵を付与', tone: 'buff' });
@@ -6846,7 +6864,7 @@ window.addEventListener('DOMContentLoaded', () => {
       <button id="nyar-opt-1" ${can1 ? '' : 'disabled'} class="w-full text-left px-3 py-2 rounded bg-[#7a2433]/80 hover:bg-[#932d3f] disabled:opacity-35 border border-rose-400/45 text-xs font-bold text-white">▶ ① 2マナ＋山札4枚除外 → 相手ユニット1体を贄送り（免疫：ゴッド効果有効）</button>
       <button id="nyar-opt-2" ${can2 ? '' : 'disabled'} class="w-full text-left px-3 py-2 rounded bg-[#181c22] hover:bg-[#232934] disabled:opacity-35 border border-white/15 text-xs font-bold text-[#e2e6ec]">▶ ② 手札1枚を贄に置き、1枚ドロー</button>
       <button id="nyar-opt-3" ${can3 ? '' : 'disabled'} class="w-full text-left px-3 py-2 rounded bg-[#181c22] hover:bg-[#232934] disabled:opacity-35 border border-white/15 text-xs font-bold text-[#e2e6ec]">▶ ③ 手札2枚を除外し、山札上1枚をマナゾーンへ</button>
-      <button id="nyar-opt-4" ${can4 ? '' : 'disabled'} class="w-full text-left px-3 py-2 rounded bg-[#181c22] hover:bg-[#232934] disabled:opacity-35 border border-white/15 text-xs font-bold text-[#e2e6ec]">▶ ④ 相手ターン終了時まで味方1体のATKを+500</button>
+      <button id="nyar-opt-4" ${can4 ? '' : 'disabled'} class="w-full text-left px-3 py-2 rounded bg-[#181c22] hover:bg-[#232934] disabled:opacity-35 border border-white/15 text-xs font-bold text-[#e2e6ec]">▶ ④ 相手ターン終了時まで味方1体のATKを+350</button>
     </div>`;
     openGenericModal('【G・ニャルラトホテプ】混沌の策謀（1T1回）', body, `<button id="nyar-opt-cancel" class="px-3 py-1.5 rounded bg-white/10 text-xs">閉じる</button>`);
     document.getElementById('nyar-opt-cancel')?.addEventListener('click', closeGenericModal);
@@ -6926,14 +6944,14 @@ window.addEventListener('DOMContentLoaded', () => {
       });
     });
     document.getElementById('nyar-opt-4')?.addEventListener('click', () => {
-      const listHtml = `<p class="text-xs text-[#c5ccd6] mb-2">相手ターン終了時までATKを+500する味方ユニットを1体選んでください。</p><div class="space-y-1.5">${me.altar.map(u => {
+      const listHtml = `<p class="text-xs text-[#c5ccd6] mb-2">相手ターン終了時までATKを+350する味方ユニットを1体選んでください。</p><div class="space-y-1.5">${me.altar.map(u => {
         const c = CARD_MAP[u.cid], cur = effAtk(u);
         return `<button data-nyar4-uid="${u.uid}" data-nyar4-cid="${u.cid}" class="w-full text-left p-2.5 rounded-lg bg-[#080b11] hover:bg-[#132923]/60 border border-white/10 hover:border-[#2ea885] flex items-center justify-between gap-2 text-xs transition">
           <span class="font-bold text-white truncate">${c.name} <span class="text-[10px] font-normal text-[#9aa3b2]">[${c.type}]</span></span>
-          <span class="font-mono text-[11px] text-[#7ae0c0] shrink-0">ATK ${cur} → ${cur + 500}</span>
+          <span class="font-mono text-[11px] text-[#7ae0c0] shrink-0">ATK ${cur} → ${cur + 350}</span>
         </button>`;
       }).join('')}</div>`;
-      openGenericModal('【混沌の策謀 ④】ATK+500する味方ユニットを選択', listHtml, `<button id="btn-nyar4-cancel" class="px-3 py-1.5 rounded bg-white/10 text-xs">キャンセル</button>`);
+      openGenericModal('【混沌の策謀 ④】ATK+350する味方ユニットを選択', listHtml, `<button id="btn-nyar4-cancel" class="px-3 py-1.5 rounded bg-white/10 text-xs">キャンセル</button>`);
       document.getElementById('btn-nyar4-cancel')?.addEventListener('click', closeGenericModal);
       document.querySelectorAll('[data-nyar4-uid]').forEach(btn => {
         const u = me.altar.find(x => x.uid === Number(btn.dataset.nyar4Uid));
@@ -6942,9 +6960,9 @@ window.addEventListener('DOMContentLoaded', () => {
           closeGenericModal();
           if (!u) return;
           me.usedNyarActTurn = G.turn;
-          u.tempAtkMod = (u.tempAtkMod || 0) + 500;
+          u.tempAtkMod = (u.tempAtkMod || 0) + 350;
           u.tempAtkUntilTurn = G.turn + 1;
-          addLog(`【G・ニャルラトホテプ】${CARD_MAP[u.cid].name} のATKを相手ターン終了時まで+500！`, 'accent');
+          addLog(`【G・ニャルラトホテプ】${CARD_MAP[u.cid].name} のATKを相手ターン終了時まで+350！`, 'accent');
           syncGameStateToPeer(); renderAll();
         });
       });
