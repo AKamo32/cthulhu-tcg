@@ -2538,7 +2538,7 @@ function makePlayer(pid, label, deckSpec, initHand = 5) {
   deckSpec.cards.forEach(([cid, cnt]) => { for (let i = 0; i < cnt; i++) deck.push(cid); });
   deck = shuffle(deck);
   const seals = deck.splice(0, 6), hand = deck.splice(0, initHand);
-  return { pid, label, deckName: deckSpec.name, godId: deckSpec.god_id, deck, seals, hand, matReady: [], matTapped: [], altar: [], magicCircles: [], rituals: [], signs: [], grave: [], exile: [], hasturTriggered: false, tsathUpgraded: false, daolothTriggered: false, usedDaoCounterTurn: 0, usedDaoMadnessTurn: 0, usedUbboTurn: 0, usedNyarActTurn: 0, cantSummonTurn: 0, noFreeSummonTurn: 0, s2040Turn: 0, extraTurns: 0, coinAvail: pid === 1, honeyMeadFetched: false, noLoseUntilTurn: 0, pendingLoseReason: '', s009UsedTurn: 0, s079Toggle: false };
+  return { pid, label, deckName: deckSpec.name, godId: deckSpec.god_id, deck, seals, hand, matReady: [], matTapped: [], altar: [], magicCircles: [], rituals: [], signs: [], grave: [], exile: [], hasturTriggered: false, tsathUpgraded: false, daolothTriggered: false, usedDaoCounterTurn: 0, usedDaoMadnessTurn: 0, usedUbboTurn: 0, usedNyarActTurn: 0, cantSummonTurn: 0, noFreeSummonTurn: 0, rlyehBookActive: false, s2040Turn: 0, extraTurns: 0, coinAvail: pid === 1, honeyMeadFetched: false, noLoseUntilTurn: 0, pendingLoseReason: '', s009UsedTurn: 0, s079Toggle: false };
 }
 function makeUnit(cid, owner, freeSummon = false) {
   const c = CARD_MAP[cid];
@@ -2555,7 +2555,7 @@ function initGame(mode, p1Spec, p2Spec, p1Name = 'プレイヤー1', p2Name = '�
   pls[0].coinAvail = (firstPid !== 0);
   pls[1].coinAvail = (firstPid !== 1);
   G = {
-    mode, privacyCurtain, rules, turn: 1, active: firstPid, firstPid, perspective: 0, matPlaced: false, actedMain: false, area: null, winner: null, winReason: '', logs: [], remotePendingModals: [],
+    mode, privacyCurtain, rules, turn: 1, active: firstPid, firstPid, perspective: 0, matPlaced: false, actedMain: false, forceEndTurn: false, area: null, winner: null, winReason: '', logs: [], remotePendingModals: [],
     players: pls
   };
   const firstPl = G.players[firstPid];
@@ -2578,15 +2578,24 @@ function initGame(mode, p1Spec, p2Spec, p1Name = 'プレイヤー1', p2Name = '�
       pl.grave.push(...opened);
       addLog(`【G・ニャルラトホテプ開幕】${pl.label}の封印6枚がすべて外れ贄に置かれた（解放最大1枚発動可）！`, 'danger');
       if (kaihouCands.length > 0) {
+        const oppPl = G.players[1 - pl.pid];
         const isAuto = (mode === 'cpu' && pl.pid === 1) || (mode === 'online' && pl.pid !== G.perspective);
         if (isAuto) {
-          const pick = kaihouCands[0];
-          const gi = pl.grave.lastIndexOf(pick);
-          if (gi !== -1) pl.grave.splice(gi, 1);
-          const pc = CARD_MAP[pick];
-          addLog(`【開幕解放】${pl.label}が ${pc.name} を無コスト発動！`, 'accent');
-          if (['神話生物', '探索者'].includes(pc.type)) summonUnit(pl, pick, true, { source: 'seal' });
-          else if (pc.type === '呪文') resolveSpell(pl, pick);
+          const validCands = kaihouCands.filter(cid => canTriggerKaihou(pl, oppPl, cid));
+          if (validCands.length > 0) {
+            const scored = [...validCands].sort((a, b) => {
+              const ua = ['神話生物', '探索者'].includes(CARD_MAP[a].type) ? 1 : 0;
+              const ub = ['神話生物', '探索者'].includes(CARD_MAP[b].type) ? 1 : 0;
+              if (ua !== ub) return ub - ua;
+              const sa = (CARD_MAP[a].atk || 0) + (a === 'S2-157' ? 120 : a === 'S2-159' ? 80 : 0);
+              const sb = (CARD_MAP[b].atk || 0) + (b === 'S2-157' ? 120 : b === 'S2-159' ? 80 : 0);
+              return sb - sa;
+            });
+            const pick = scored[0];
+            const gi = pl.grave.lastIndexOf(pick);
+            if (gi !== -1) pl.grave.splice(gi, 1);
+            executeKaihouCard(pl, oppPl, pick);
+          }
         } else if (!silent) {
           pendingModalQueue.push({ type: 'nyar_opening_kaihou', pid: pl.pid, cands: kaihouCands });
         }
@@ -2615,11 +2624,99 @@ function virtualGrave(p) {
   for (const pl of G.players) if (pl.godId === 'S1-002') bonus += (pl.seals.length === 0 ? 15 : (6 - pl.seals.length) * 2);
   return p.grave.length + bonus;
 }
+function altarSlots(p) {
+  if (!p) return 0;
+  return p.altar.length + p.magicCircles.length + (p.rituals ? p.rituals.length : 0) + (p.signs ? p.signs.length : 0);
+}
+function canFreeSummonCard(cid, source = 'any') {
+  const c = CARD_MAP[cid];
+  if (!c) return false;
+  const t = c.text || '';
+  if (t.includes('無コストで出せない') || t.includes('無コストで祭壇に出せない')) return false;
+  if (source === 'grave' && t.includes('贄から出せない')) return false;
+  return true;
+}
+function ignoresGuardian(u) {
+  if (!u || u.silenced || u.stunned) return false;
+  const opp = G.players[1 - u.owner];
+  if (opp && opp.godId === 'S2-003') return false;
+  const c = CARD_MAP[u.cid];
+  if (!c) return false;
+  return (c.kw || []).includes('免疫：守護') || (c.text || '').includes('免疫：守護');
+}
+function ignoresStealth(u) {
+  if (!u || u.silenced || u.stunned) return false;
+  const c = CARD_MAP[u.cid];
+  return !!(c && (c.text || '').includes('免疫：隠匿'));
+}
+function isUntargetable(u) {
+  if (!u || u.silenced || u.stunned) return false;
+  const c = CARD_MAP[u.cid];
+  return !!(u.cid === 'S2-055' || (c && (c.text || '').includes('カードの効果や能力で選択されない')));
+}
+function cannotBeAttackedByUnits(u) {
+  return !!(u && !u.silenced && (u.cid === 'S1-012' || u.cid === 'S2-098'));
+}
+function canUnitAttackTarget(attU, defU, defP) {
+  if (!attU || !defU || !canAttackAny(attU)) return false;
+  if (isStealthed(defU) && !ignoresStealth(attU)) return false;
+  if (cannotBeAttackedByUnits(defU)) return false;
+  const attackableGuards = defP.altar.filter(x => isGuardian(x) && !cannotBeAttackedByUnits(x));
+  if (attackableGuards.length > 0 && !isGuardian(defU) && !ignoresGuardian(attU)) return false;
+  return true;
+}
+function canAttackGodWithGuards(attU, defP) {
+  return !!(attU && canAttackGodNow(attU) && (ignoresGuardian(attU) || !defP.altar.some(x => isGuardian(x))));
+}
+function hasPierce(u) {
+  if (!u || u.stunned) return false;
+  if (u.extraPierce) return true;
+  const c = CARD_MAP[u.cid], p = G.players[u.owner];
+  if (!u.silenced && (c.kw || []).includes('貫通')) return true;
+  if (c.name.includes('いけにえ') && p.magicCircles.includes('S2-115')) return true;
+  return false;
+}
+function hasRevenge(u) {
+  if (!u || u.stunned) return false;
+  if (u.extraRevenge) return true;
+  const c = CARD_MAP[u.cid], p = G.players[u.owner], opp = G.players[1 - u.owner];
+  if (!u.silenced && (c.kw || []).includes('リベンジ')) return true;
+  if (c.name.includes('いけにえ') && p.magicCircles.includes('S2-115') && effAtk(u) > 400) return true;
+  if (!u.silenced && u.cid === 'S2-179' && opp.altar.filter(x => effAtk(x) !== (CARD_MAP[x.cid].atk || 0)).length >= 4) return true;
+  return false;
+}
+function destroyOrExileOppMana(actorP, victimP, dest = 'grave', count = 1) {
+  let moved = 0;
+  for (let k = 0; k < count; k++) {
+    if (victimP.matTapped.length) { victimP[dest].push(victimP.matTapped.pop()); moved++; }
+    else {
+      let ri = -1;
+      for (let j = victimP.matReady.length - 1; j >= 0; j--) { if (victimP.matReady[j] !== '__COIN__') { ri = j; break; } }
+      if (ri !== -1) { victimP[dest].push(victimP.matReady.splice(ri, 1)[0]); moved++; }
+    }
+  }
+  if (moved > 0 && victimP.signs.includes('S2-143')) {
+    triggerSignEffect(victimP, actorP, 'S2-143');
+  }
+  return moved;
+}
+function cardBaseName(fullName) {
+  return (fullName || '').replace(/^G・/, '').replace(/^\[[^\]]+\]/, '').trim();
+}
+function isForbiddenByGod(cid, godId) {
+  const c = CARD_MAP[cid], g = CARD_MAP[godId];
+  if (!c || !g || c.is_god) return false;
+  if (c.deck_rules && c.deck_rules.allow_same_as_god) return false;
+  return cardBaseName(c.name) === cardBaseName(g.name);
+}
 function isVanillaUnit(u) {
   if (!u) return false;
   const c = CARD_MAP[u.cid], p = G.players[u.owner];
   if (u.silenced) return true;
-  if (!c.text || c.text.trim() === '' || c.text.includes('効果なしとして扱う')) return true;
+  if (!c.text || c.text.trim() === '') return true;
+  if (u.cid === 'S2-020') return p.altar.some(x => x !== u && CARD_MAP[x.cid].name.includes('ウボ=サスラからの生き物'));
+  if (u.cid === 'S2-034') return p.altar.some(x => x !== u && CARD_MAP[x.cid].name.includes('ゾン・メザマレック'));
+  if (c.text.includes('効果なしとして扱う')) return true;
   if (G.area && G.area.cid === 'S2-004' && G.area.owner === p.pid) return true;
   return false;
 }
@@ -2657,7 +2754,8 @@ function canAttackGodNow(u) {
 }
 function effAtk(u) {
   const p = G.players[u.owner], opp = G.players[1 - u.owner], c = CARD_MAP[u.cid];
-  let atk = (c.atk || 0) + u.atkMod + (u.tempAtkMod || 0);
+  const baseAtk = (p.magicCircles.includes('S2-023') && c.name.includes('いけにえ')) ? Math.max(0, 1000 - (c.atk || 0)) : (c.atk || 0);
+  let atk = baseAtk + u.atkMod + (u.tempAtkMod || 0);
   const areaCid = G.area ? G.area.cid : null;
   if (areaCid === 'S1-005' && c.name.includes('深き者ども')) atk += 100;
   if (areaCid === 'S1-029' && c.name === '[クトゥルフ信仰]深き者ども') atk += 300;
@@ -2676,11 +2774,9 @@ function effAtk(u) {
   if (isVanillaUnit(u)) { const s2020Cnt = p.altar.filter(x => x.cid === 'S2-020' && !x.stunned && !x.silenced).length; if (s2020Cnt > 0) atk += 300 * s2020Cnt; }
   if (areaCid === 'S2-028' && G.area.owner === p.pid) atk += p.altar.some(x => CARD_MAP[x.cid].name.includes('古のもの')) ? 200 : 100;
   if (!u.silenced && u.cid === 'S2-095' && p.seals.length === 0) atk += 800;
-  if (!u.silenced && u.cid === 'S2-014' && opp.altar.length >= 0) {}
   if (!u.immuneAtkDown) { const s2014Cnt = opp.altar.filter(x => x.cid === 'S2-014' && !x.stunned && !x.silenced).length; if (s2014Cnt > 0) atk -= 50 * s2014Cnt; }
   if (!u.immuneAtkDown) { const s2172Cnt = opp.altar.filter(x => x.cid === 'S2-172' && !x.stunned && !x.silenced).length; if (s2172Cnt > 0) atk -= 100 * s2172Cnt; }
   if (c.name.includes('いけにえ')) { const s2117Cnt = p.altar.filter(x => x.cid === 'S2-117' && !x.stunned && !x.silenced).length; if (s2117Cnt > 0) atk += 100 * s2117Cnt; }
-  if (p.magicCircles.includes('S2-023') && c.name.includes('いけにえ')) atk = Math.max(0, 1000 - (c.atk || 0)) + u.atkMod;
   if (opp.godId === 'S1-001' && !u.immuneAtkDown && !u.immuneGodEffect) {
     if (opp.seals.length === 0) atk = Math.max(0, atk - 200);
     else if (opp.altar.some(x => x.cid === 'S1-018') && areaCid === 'S1-005') atk -= 400;
@@ -2689,9 +2785,11 @@ function effAtk(u) {
   return atk;
 }
 function isGuardian(u) {
-  const c = CARD_MAP[u.cid], p = G.players[u.owner];
+  const c = CARD_MAP[u.cid], p = G.players[u.owner], opp = G.players[1 - u.owner];
   if (p.godId === 'S2-003' && !isStealthed(u)) return true;
-  if (u.extraGuardian || (!u.silenced && c.kw.includes('守護'))) { if ((u.cid === 'S1-047' || u.cid === 'S1-073') && p.seals.length > 0) return false; return true; }
+  if (u.extraGuardian || (!u.silenced && c.kw.includes('守護'))) return true;
+  if (!u.silenced && (u.cid === 'S1-047' || u.cid === 'S1-073') && p.seals.length === 0) return true;
+  if (!u.silenced && u.cid === 'S2-179' && opp.altar.filter(x => effAtk(x) !== (CARD_MAP[x.cid].atk || 0)).length >= 1) return true;
   if (isVanillaUnit(u) && p.magicCircles.includes('S2-035')) return true;
   if (G.area && G.area.cid === 'S2-184' && (c.name.includes("'") || c.name.includes('ニャルラトホテプ'))) return true;
   if (c.name.includes('深き者ども') && p.altar.some(x => x.cid === 'S1-017' && !x.stunned)) return true;
@@ -2706,6 +2804,8 @@ function isDeathlink(u) {
   if (!u.silenced && c.kw.includes('道連れ')) return true;
   if (p.magicCircles.includes('S2-016') && c.name.includes('いけにえ')) return true;
   if (G.area && G.area.cid === 'S2-184' && (c.name.includes("'") || c.name.includes('ニャルラトホテプ'))) return true;
+  if (c.name.includes('深き者ども') && effAtk(u) > (c.atk || 0) && G.area && CARD_MAP[G.area.cid]?.name.includes('ルルイエ') && p.altar.some(x => x.cid === 'S1-017' && !x.stunned && !x.silenced)) return true;
+  if (p.rlyehBookActive && (c.name.includes('深き者ども') || c.name.includes('混血種')) && effAtk(u) > 600) return true;
   return !!(u.freeSummon && G.area && G.area.cid === 'S1-066' && c.type === '神話生物');
 }
 function hasEnkei(u) {
@@ -2727,25 +2827,42 @@ function isRideHost(u) {
   return !!(u && !u.stunned && !u.silenced && !u.ridingUnder && (CARD_MAP[u.cid].kw || []).includes('ライド'));
 }
 function sealPower(u) {
-  if (['S1-049', 'S1-050', 'S1-094', 'S2-078', 'S2-090', 'S2-094', 'S2-098'].includes(u.cid) && !u.silenced) return 0;
-  if (u.cid === 'RE1-005' && !u.silenced && virtualGrave(G.players[u.owner]) < 7) return 0;
-  if (u.silenced) return u.extraDuo ? 2 : 1;
-  const kw = CARD_MAP[u.cid].kw;
-  if (kw.includes('セクステット')) return 6;
-  if (kw.includes('クインテット')) return 5;
-  if (kw.includes('カルテット')) return 4;
-  if (kw.includes('トリオ')) return 3;
-  if (kw.includes('デュオ') || u.extraDuo) return 2;
-  return 1;
+  const p = G.players[u.owner], opp = G.players[1 - u.owner], c = CARD_MAP[u.cid];
+  if (['S1-049', 'S1-050', 'S1-094', 'S2-047', 'S2-078', 'S2-090', 'S2-094', 'S2-098'].includes(u.cid) && !u.silenced) return 0;
+  if (u.cid === 'RE1-005' && !u.silenced && virtualGrave(p) < 7) return 0;
+  let base = 1;
+  if (u.silenced) {
+    base = u.extraDuo ? 2 : 1;
+  } else if (u.cid === 'S2-029' && p.magicCircles.some(m => CARD_MAP[m].name.includes('ゾン・メザマレックの水晶'))) {
+    base = 2;
+  } else {
+    const kw = c.kw || [];
+    if (kw.includes('セクステット')) base = 6;
+    else if (kw.includes('クインテット')) base = 5;
+    else if (kw.includes('カルテット')) base = 4;
+    else if (kw.includes('トリオ')) base = 3;
+    else if (kw.includes('デュオ') || u.extraDuo) base = 2;
+    else base = 1;
+    if (u.cid === 'S2-159' && p.altar.filter(x => CARD_MAP[x.cid].name.includes('深き者ども')).length >= 3) base = Math.max(base, 2);
+    if (u.cid === 'S2-179' && opp.altar.filter(x => effAtk(x) !== (CARD_MAP[x.cid].atk || 0)).length >= 3) base = Math.max(base, 2);
+  }
+  if (base > 0) {
+    if (u.ridingUnder) base += 1;
+    if (p.rlyehBookActive && (c.name.includes('深き者ども') || c.name.includes('混血種')) && effAtk(u) > 600) base += 1;
+  }
+  return base;
 }
 function effectiveCost(p, cid) {
   const c = CARD_MAP[cid];
+  if ((c.text || '').includes('コストを軽減できない')) return c.cost || 0;
   let cost = c.cost || 0;
   if (c.name.includes('深き者ども')) { const dagonCnt = p.altar.filter(x => (x.cid === 'S1-016' || x.cid === 'RE1-002') && !x.stunned && !x.silenced).length; if (dagonCnt > 0) cost = Math.max(0, cost - dagonCnt); }
   if ((cid === 'S1-016' || cid === 'RE1-002') && G.area && G.area.cid === 'S1-030') cost = Math.max(0, cost - 1);
   if (cid === 'S1-053') { const tot = p.matReady.length + p.matTapped.length; if (tot >= 5) cost = Math.max(0, tot - 2); }
   if (cid === 'S1-018' || cid === 'S1-015') cost = Math.max(0, cost - p.grave.filter(g => CARD_MAP[g].name.includes('深き者ども')).length);
   if (cid === 'S1-052') cost = Math.max(0, cost - p.grave.filter(g => (CARD_MAP[g].kw || []).includes('守護')).length);
+  if (cid === 'S2-007') cost = Math.max(0, cost - p.grave.filter(g => CARD_MAP[g].name.includes('南極大陸')).length);
+  if (cid === 'S2-129') cost = Math.max(0, cost - p.grave.filter(g => { const gn = CARD_MAP[g].name; return gn.includes('深き者ども') || gn.includes('ビヤーキー') || gn.includes('黄色フードの少年'); }).length);
   if (c.type === '神話生物' && (p.nextMythosCostDiscount || 0) > 0) cost = Math.max(0, cost - p.nextMythosCostDiscount);
   return cost;
 }
@@ -2833,11 +2950,11 @@ function triggerSignEffect(ownerP, oppP, cid, freeNoCost = false) {
   showCutin('印発動', `${c.name}`, cid);
   if (cid === 'S2-025') { breakSeals(oppP, 2, null); }
   else if (cid === 'S2-046') {
-    const ti = ownerP.hand.findIndex(x => CARD_MAP[x].name.includes('ティンダロスの猟犬'));
-    if (ti !== -1) { const [got] = ownerP.hand.splice(ti, 1); summonUnit(ownerP, got, true, { source: 'hand' }); }
+    const ti = ownerP.hand.findIndex(x => CARD_MAP[x].name.includes('ティンダロスの猟犬') && canFreeSummonCard(x, 'hand'));
+    if (ti !== -1 && altarSlots(ownerP) < 6 && ownerP.noFreeSummonTurn < G.turn) { const [got] = ownerP.hand.splice(ti, 1); summonUnit(ownerP, got, true, { source: 'hand' }); }
   } else if (cid === 'S2-075') {
     addLog(`【黒い風'】現在行動中のターンを強制終了する！`, 'danger');
-    setTimeout(() => { if (G && G.winner === null) finishEndTurnAfterCap(); }, 300);
+    G.forceEndTurn = true;
   } else if (cid === 'S2-123') {
     queueOppUnitPick(ownerP, oppP, { title: '意味ある犠牲：破壊する相手ユニットを選択', effect: 'destroy', filterFn: () => true, sourceName: '意味ある犠牲' });
   } else if (cid === 'S2-135') {
@@ -2862,12 +2979,18 @@ function triggerSignEffect(ownerP, oppP, cid, freeNoCost = false) {
 }
 
 function canPlayCard(p, cid) {
-  const opp = G.players[1 - p.pid], cost = effectiveCost(p, cid);
+  const opp = G.players[1 - p.pid], c = CARD_MAP[cid], cost = effectiveCost(p, cid);
+  const isUnit = ['神話生物', '探索者'].includes(c.type);
+  const freeBlocked = isUnit && p.noFreeSummonTurn >= G.turn;
   const sacReq = getFormlessSacReq(cid);
   const sacCount = sacReq ? p.altar.filter(isFormlessSpawn).length : 0;
-  const canSacFree = sacReq > 0 && sacCount >= sacReq;
+  const canSacFree = !freeBlocked && sacReq > 0 && sacCount >= sacReq;
+  const canS2Free = !freeBlocked && ((cid === 'S2-029' && p.altar.filter(isVanillaUnit).length >= 5) || (cid === 'S2-154' && p.hand.length === 1));
+  const needsSlot = ['神話生物', '探索者', '魔法陣', '儀式', '印'].includes(c.type);
+  const altarFull = needsSlot && altarSlots(p) >= 6;
+  if (altarFull && !canSacFree) return { ok: false, cost, canNormal: false, canSacFree: false, sacReq, reason: '祭壇の上限（6枠）に達しています' };
   const availMana = p.matReady.length + ((G.area && G.area.cid === 'S1-055') ? p.grave.length : 0);
-  const canNormal = cost <= availMana;
+  const canNormal = !altarFull && ((cost <= availMana) || canS2Free);
   if (!canNormal && !canSacFree) {
     return {
       ok: false,
@@ -2891,13 +3014,11 @@ function canPlayCard(p, cid) {
   if (cid === 'S1-040' && p.grave.length < 3) return { ok: false, reason: '贄が3枚必要' };
   if (cid === 'S1-042' && p.grave.length < 5) return { ok: false, reason: '贄が5枚必要' };
   if (cid === 'S1-039' && p.grave.length < 5) return { ok: false, reason: '贄が5枚必要' };
-  const c = CARD_MAP[cid];
-  if (p.cantSummonTurn === G.turn && ['神話生物', '探索者'].includes(c.type)) return { ok: false, reason: 'G・ダオロス全解放効果によりこのターン祭壇に出せない' };
-  if (G.area && G.area.cid === 'S2-007' && G.area.owner !== p.pid && ['神話生物', '探索者'].includes(c.type) && (c.cost || 0) >= 7) return { ok: false, reason: '狂気山脈の効果で7コスト以上は出せない' };
+  if (p.cantSummonTurn === G.turn && isUnit) return { ok: false, reason: 'G・ダオロス全解放効果によりこのターン祭壇に出せない' };
+  if (G.area && G.area.cid === 'S2-007' && G.area.owner !== p.pid && isUnit && (c.cost || 0) >= 7) return { ok: false, reason: '狂気山脈の効果で7コスト以上は出せない' };
   if (cid === 'S2-026' && p.altar.filter(isVanillaUnit).length < 2) return { ok: false, reason: '効果なしの生命系が祭壇に2体必要' };
   if (cid === 'S2-165' && virtualGrave(p) < 50) return { ok: false, reason: '自身の贄が50枚以上必要' };
-  const canS2Free = (cid === 'S2-029' && p.altar.filter(isVanillaUnit).length >= 5) || (cid === 'S2-154' && p.hand.length === 1);
-  return { ok: true, cost: canS2Free ? 0 : cost, canNormal: canNormal || canS2Free, canSacFree, sacReq };
+  return { ok: true, cost: canS2Free ? 0 : cost, canNormal, canSacFree, sacReq };
 }
 function drawCards(p, n = 1) {
   for (let i = 0; i < n; i++) {
@@ -2969,6 +3090,10 @@ function destroyUnit(p, u, reason = '') {
     addLog(`【黄金の蜂蜜酒】${CARD_MAP[u.cid].name} は破壊を耐えた！`, 'accent');
     return;
   }
+  if (reason !== 'atk0' && CARD_MAP[u.cid].name.includes('ゾン・メザマレック') && p.altar.some(x => x !== u && x.cid === 'S2-034' && !x.silenced && !x.stunned)) {
+    addLog(`【ポール・トリガーディス】${CARD_MAP[u.cid].name} は破壊されない！`, 'accent');
+    return;
+  }
   if (u.ridingUnder && reason !== 'atk0') {
     const underCid = u.ridingUnder;
     const underTurn = u.ridingUnderTurn;
@@ -3005,12 +3130,12 @@ function destroyUnit(p, u, reason = '') {
   if (u.cid === 'S1-087') { drawCards(p, 1); addLog(`いけにえの破壊時効果で1ドロー！`, 'info'); }
   if (p.s2040Turn === G.turn) { drawCards(p, 1); addLog(`【サーマーの儀式】自軍破壊により1ドロー！`, 'accent'); }
   if (p.signs.includes('S2-123') && opp.altar.length) { triggerSignEffect(p, opp, 'S2-123'); }
-  if (u.cid === 'S2-071' && !u.silenced) {
+  if (u.cid === 'S2-071' && !u.silenced && altarSlots(p) < 6 && p.noFreeSummonTurn < G.turn) {
     queueGravePick(p, {
       title: "[型なき千の姿]無貌の神'：贄から無コスト召喚する[']カードを選択（任意）",
       count: 1,
       optional: true,
-      filterFn: g => g !== 'S2-071' && CARD_MAP[g].name.includes("'") && ['神話生物', '探索者'].includes(CARD_MAP[g].type) && !CARD_MAP[g].text.includes('無コストで'),
+      filterFn: g => g !== 'S2-071' && CARD_MAP[g].name.includes("'") && ['神話生物', '探索者'].includes(CARD_MAP[g].type) && canFreeSummonCard(g, 'grave'),
       autoSortFn: (a, b) => (CARD_MAP[b].atk || 0) - (CARD_MAP[a].atk || 0),
       onConfirm: cids => {
         const pk = cids[0]; if (!pk) return;
@@ -3018,6 +3143,10 @@ function destroyUnit(p, u, reason = '') {
         summonUnit(p, pk, true, { source: 'grave' });
       }
     });
+  }
+  if (u.cid === 'S2-158' && !u.silenced && CARD_MAP[p.godId].name.includes('クトゥルフ')) {
+    const gi = p.grave.lastIndexOf('S2-158');
+    if (gi !== -1) { p.grave.splice(gi, 1); p.matReady.push('S2-158'); addLog(`【寵愛を受けし者】破壊時にマナゾーンへ置かれた！`, 'accent'); }
   }
   if (u.cid === 'S2-173' && !u.silenced) {
     const gi = p.grave.lastIndexOf('S2-173');
@@ -3243,7 +3372,7 @@ function executeAllMadnessEffects(p, u) {
 }
 
 function queueOppUnitPick(actorP, oppP, { title, effect, filterFn, count = 1, sourceName, front = false, sourceUid = null }) {
-  const cands = oppP.altar.filter(x => !isStealthed(x) && filterFn(x));
+  const cands = oppP.altar.filter(x => !isStealthed(x) && !isUntargetable(x) && filterFn(x));
   if (!cands.length) return;
   const isAuto = (G.mode === 'cpu' && actorP.pid === 1) || (G.mode === 'online' && actorP.pid !== G.perspective);
   if (isAuto) {
@@ -3267,30 +3396,45 @@ function queueOppUnitPick(actorP, oppP, { title, effect, filterFn, count = 1, so
 }
 
 function summonUnit(p, cid, freeSummon = false, opts = {}) {
-  if (!freeSummon && CARD_MAP[cid]?.type === '神話生物' && (p.nextMythosCostDiscount || 0) > 0) p.nextMythosCostDiscount = 0;
   const opp = G.players[1 - p.pid], c = CARD_MAP[cid];
+  const origin = opts.source || 'hand';
+  const returnCardToOrigin = () => {
+    if (origin === 'grave') p.grave.push(cid);
+    else if (origin === 'deck') p.deck.push(cid);
+    else p.hand.push(cid);
+  };
+  if (freeSummon && !canFreeSummonCard(cid, origin)) {
+    addLog(`${c.name} は条件により無コスト／贄から召喚できない`, 'info');
+    returnCardToOrigin(); return null;
+  }
+  if (freeSummon && p.noFreeSummonTurn >= G.turn) {
+    addLog(`無コスト召喚制限により ${c.name} を出せなかった`, 'info');
+    returnCardToOrigin(); return null;
+  }
+  if (!freeSummon && CARD_MAP[cid]?.type === '神話生物' && (p.nextMythosCostDiscount || 0) > 0) p.nextMythosCostDiscount = 0;
   if (freeSummon && opp.signs.includes('S2-122')) {
     if (triggerSignEffect(opp, p, 'S2-122')) { p.grave.push(cid); addLog(`【禁忌の無贄】無コストの ${c.name} を無効化し破壊！`, 'danger'); return null; }
   }
-  if (opp.signs.includes('S1-083') && ['神話生物', '探索者'].includes(c.type)) {
-    opp.signs.splice(opp.signs.indexOf('S1-083'), 1); opp.grave.push('S1-083');
+  if (opp.signs.includes('S1-083') && ['神話生物', '探索者'].includes(c.type) && opp.matReady.length >= (CARD_MAP['S1-083'].cost || 5)) {
+    opp.signs.splice(opp.signs.indexOf('S1-083'), 1); payCost(opp, CARD_MAP['S1-083'].cost || 5, 'tap'); opp.grave.push('S1-083');
     p.exile.push(cid); SFX.destroy();
     addLog(`【印発動】[見開く目]エルダーサイン！ ${c.name} の召喚を無効化しゲームから除外！`, 'danger');
     showCutin('印発動', `[見開く目]エルダーサイン：${c.name} を除外！`, 'S1-083');
     return null;
   }
-  if (opp.signs.includes('S1-081')) {
-    opp.signs.splice(opp.signs.indexOf('S1-081'), 1); opp.grave.push('S1-081');
-    const origin = opts.source || 'hand';
-    if (origin === 'grave') p.grave.push(cid);
-    else if (origin === 'deck') p.deck.push(cid);
-    else p.hand.push(cid);
+  if (opp.signs.includes('S1-081') && opp.matReady.length >= (CARD_MAP['S1-081'].cost || 4)) {
+    opp.signs.splice(opp.signs.indexOf('S1-081'), 1); payCost(opp, CARD_MAP['S1-081'].cost || 4, 'tap'); opp.grave.push('S1-081');
+    returnCardToOrigin();
     SFX.spell();
     addLog(`【印発動】暗黒の呪文！ ${c.name} を元の場所（${origin === 'grave' ? '贄' : origin === 'deck' ? '山札' : '手札'}）へ戻した！`, 'danger');
     showCutin('印発動', `暗黒の呪文：${c.name} を差し戻し！`, 'S1-081');
     return null;
   }
   for (const x of [...p.altar]) if (x.cid === 'S1-049') destroyUnit(p, x);
+  if (altarSlots(p) >= 6) {
+    addLog(`祭壇が満杯（6枠上限）のため ${c.name} を出せなかった`, 'info');
+    returnCardToOrigin(); return null;
+  }
   const u = makeUnit(cid, p.pid, freeSummon);
   if (opts.silenced && !u.immuneOwnGodDebuff) u.silenced = true;
   p.altar.push(u); SFX.summon();
@@ -3452,8 +3596,8 @@ function summonUnit(p, cid, freeSummon = false, opts = {}) {
   } else if (cid === 'S1-076' && freeSummon) { drawCards(p, 1); addLog(`ヴーアミ族で1枚ドロー！`, 'info'); }
   else if (cid === 'S1-077') {
     for (let i = 0; i < 3; i++) if (p.deck.length) p.exile.push(p.deck.pop());
-    const cands = p.grave.filter(g => ['神話生物', '探索者'].includes(CARD_MAP[g].type) && (g !== 'S1-063' && g !== 'S1-052'));
-    if (cands.length) { const pk = cands.sort((a, b) => (CARD_MAP[b].atk || 0) - (CARD_MAP[a].atk || 0))[0]; p.grave.splice(p.grave.indexOf(pk), 1); summonUnit(p, pk, true); }
+    const cands = p.grave.filter(g => ['神話生物', '探索者'].includes(CARD_MAP[g].type) && canFreeSummonCard(g, 'grave'));
+    if (cands.length && altarSlots(p) < 6 && p.noFreeSummonTurn < G.turn) { const pk = cands.sort((a, b) => (CARD_MAP[b].atk || 0) - (CARD_MAP[a].atk || 0))[0]; p.grave.splice(p.grave.indexOf(pk), 1); summonUnit(p, pk, true, { source: 'grave' }); }
     if (freeSummon) { breakSeals(p, 1, null); breakSeals(opp, 1, null); }
   } else if (cid === 'S1-078' && p.deck.length) p.matReady.push(p.deck.pop());
   else if (cid === 'S1-047' && p.deck.length) { p.grave.push(p.deck.pop()); addLog(`黄色の印の兄弟団の効果で山札上1枚を贄に置いた`, 'info'); }
@@ -3511,11 +3655,33 @@ function summonUnit(p, cid, freeSummon = false, opts = {}) {
       if (aA === 4 && p.altar.length === 4 && aG === 4 && p.grave.length === 4 && aM >= 4 && aH === 4 && p.hand.length === 4) {
         declareWinner(p.pid, `[蠢く密林]アフトゥ'の条件を達成し特殊勝利！`); return u;
       }
+    } else if (cid === 'S2-047') {
+      const exps = opp.altar.filter(x => CARD_MAP[x.cid].type === '探索者' && !x.silenced && !isStealthed(x) && !isUntargetable(x));
+      if (exps.length) {
+        const tgt = exps.sort((a, b) => effAtk(b) - effAtk(a))[0];
+        tgt.silenced = true;
+        addLog(`脳缶：相手の ${CARD_MAP[tgt.cid].name} の効果を封じた！`, 'accent');
+      }
+    } else if (cid === 'S2-086') {
+      if (p.deck.length <= 20) { u.atkMod += 200; u.extraEnkei = true; addLog(`緑の男'：山札20枚以下→ATK+200＆恩恵獲得！`, 'accent'); }
+    } else if (cid === 'S2-092') {
+      if (virtualGrave(p) <= 10) { u.extraDeathlink = true; addLog(`嘆きもだえるもの'：贄10枚以下→道連れ獲得！`, 'accent'); }
+    } else if (cid === 'S2-146') {
+      if (p.hand.length <= 2) u.atkMod += 100;
+      if (p.hand.length === 0) { u.extraEnkei = true; addLog(`[姿見し哀れなるもの]いけにえ：手札0枚→恩恵獲得！`, 'accent'); }
+    } else if (cid === 'S2-158') {
+      u.atkMod += (p.altar.length - 1) * 100;
+      if (p.altar.some(x => x !== u && CARD_MAP[x.cid].name.includes('クトゥルフ'))) { u.atkMod += 500; u.extraDuo = true; addLog(`寵愛を受けし者：共鳴『クトゥルフ』→ATK+500＆デュオ獲得！`, 'accent'); }
+    } else if (cid === 'S2-172') {
+      const vg = virtualGrave(p);
+      if (vg >= 5) u.extraDuo = true;
+      if (vg >= 10) { [...p.altar, ...opp.altar].filter(x => x !== u && effAtk(x) !== (CARD_MAP[x.cid].atk || 0)).forEach(x => destroyUnit(G.players[x.owner], x)); }
+      if (vg >= 15) u.extraEnkei = true;
     } else if (cid === 'S2-102') {
       if (p.deck.length) p.matReady.push(p.deck.pop());
       if (p.seals.length === 0) {
         if (p.matTapped.length) p.grave.push(p.matTapped.pop()); else if (p.matReady.length) p.grave.push(p.matReady.pop());
-        if (opp.matTapped.length) opp.grave.push(opp.matTapped.pop()); else if (opp.matReady.length) opp.grave.push(opp.matReady.pop());
+        destroyOrExileOppMana(p, opp, 'grave', 1);
         addLog(`【天啓】赤の女王'：お互いのマナを1枚ずつ贄に置いた！`, 'accent');
       }
     } else if (cid === 'S2-119') {
@@ -3549,9 +3715,9 @@ function summonUnit(p, cid, freeSummon = false, opts = {}) {
       if (p.altar.some(x => CARD_MAP[x.cid].name.includes('古のもの'))) u.extraEnkei = true;
     } else if (cid === 'S2-129') {
       [...opp.altar].forEach(ou => destroyUnit(opp, ou));
-      for (let k = 0; k < 2; k++) { if (opp.matTapped.length) opp.exile.push(opp.matTapped.pop()); else if (opp.matReady.length) opp.exile.push(opp.matReady.pop()); }
-      p.altar.forEach(au => { au.atkMod += 100; });
-      showCutin('伝説なる二柱 降臨', '相手盤面全破壊＆相手マナ2除外＆自軍ATK+100！', 'S2-129');
+      destroyOrExileOppMana(p, opp, 'exile', 2);
+      p.altar.forEach(au => { au.atkMod += 100; au.extraRevenge = true; });
+      showCutin('伝説なる二柱 降臨', '相手盤面全破壊＆相手マナ2除外＆自軍ATK+100＆リベンジ付与！', 'S2-129');
     } else if (cid === 'S2-140') {
       const toFlip = [...p.signs];
       if (toFlip.length) {
@@ -3625,12 +3791,17 @@ function summonUnit(p, cid, freeSummon = false, opts = {}) {
   checkStateDeaths(); return u;
 }
 function playArea(p, cid) {
+  const prevAreaCid = G.area ? G.area.cid : null;
   if (G.area) G.players[G.area.owner].grave.push(G.area.cid);
   G.area = { owner: p.pid, cid };
   SFX.spell();
   const ac = CARD_MAP[cid];
   addLog(`${p.label}がエリア ${ac.name} を展開！`, 'accent');
   queueEffectBanner({ tag: 'エリア展開', title: ac.name, desc: (ac.text || '').split('\n')[0].slice(0, 68), tone: 'gold', actor: p.label, duration: 1950 });
+  if (cid === 'S2-007' && prevAreaCid && CARD_MAP[prevAreaCid]?.name.includes('南極大陸')) {
+    addLog(`【狂気山脈】南極大陸が破壊されたため相手の封印を1枚外す！`, 'accent');
+    breakSeals(G.players[1 - p.pid], 1, null);
+  }
   if (cid === 'S2-093') {
     for (const pl of G.players) {
       const oldMana = [...pl.matReady, ...pl.matTapped].filter(x => x !== '__COIN__');
@@ -3661,6 +3832,7 @@ function playArea(p, cid) {
 }
 function playMagicCircle(p, cid) {
   const opp = G.players[1 - p.pid], c = CARD_MAP[cid];
+  if (altarSlots(p) >= 6) { addLog(`祭壇が満杯（6枠上限）のため魔法陣 ${c.name} を配置できない`, 'info'); p.grave.push(cid); return; }
   p.magicCircles.push(cid); SFX.spell();
   addLog(`${p.label}が魔法陣 ${c.name} を配置！`, 'accent');
   queueEffectBanner({ tag: '魔法陣配置', title: c.name, desc: (c.text || '').replace(/\n/g, ' ').slice(0, 72), tone: 'violet', actor: p.label, duration: 1700 });
@@ -3679,14 +3851,16 @@ function playMagicCircle(p, cid) {
       onYes: () => { if (p.deck.length) { p.matReady.push(p.deck.pop()); addLog(`[生命誕生の軌跡]ゾン・メザマレックの水晶：山札上1枚をマナへ！`, 'accent'); } }
     });
   } else if (cid === 'S2-016') {
-    const sacs = p.grave.filter(g => CARD_MAP[g].name.includes('いけにえ') && ['神話生物', '探索者'].includes(CARD_MAP[g].type) && (CARD_MAP[g].cost || 0) <= 4);
+    const sacs = p.grave.filter(g => CARD_MAP[g].name.includes('いけにえ') && ['神話生物', '探索者'].includes(CARD_MAP[g].type) && (CARD_MAP[g].cost || 0) <= 4 && canFreeSummonCard(g, 'grave'));
     if (sacs.length >= 5) {
       const giveShuku = sacs.length >= 10;
-      sacs.forEach(sc => {
+      let summoned = 0;
+      for (const sc of sacs) {
+        if (altarSlots(p) >= 6 || p.noFreeSummonTurn >= G.turn) break;
         const gi = p.grave.indexOf(sc);
-        if (gi !== -1) { p.grave.splice(gi, 1); const su = summonUnit(p, sc, true, { source: 'grave' }); if (su && giveShuku) su.extraShukufuku = true; }
-      });
-      addLog(`【人類の反逆】贄のコスト4以下いけにえ${sacs.length}体を一斉無コスト召喚！`, 'accent');
+        if (gi !== -1) { p.grave.splice(gi, 1); const su = summonUnit(p, sc, true, { source: 'grave' }); if (su) { summoned++; if (giveShuku) su.extraShukufuku = true; } }
+      }
+      addLog(`【人類の反逆】贄のコスト4以下いけにえ${summoned}体を一斉無コスト召喚！`, 'accent');
     }
   } else if (cid === 'S1-025') {
     drawCards(p, 1);
@@ -3717,6 +3891,7 @@ function playMagicCircle(p, cid) {
 
 function playRitual(p, cid) {
   const opp = G.players[1 - p.pid], c = CARD_MAP[cid];
+  if (altarSlots(p) >= 6) { addLog(`祭壇が満杯（6枠上限）のため儀式 ${c.name} を開始できない`, 'info'); p.grave.push(cid); return; }
   p.rituals.push({ cid, turns: 0 }); SFX.spell();
   addLog(`${p.label}が儀式 ${c.name} を開始！`, 'accent');
   queueEffectBanner({ tag: '儀式開始', title: c.name, desc: (c.text || '').replace(/\n/g, ' ').slice(0, 72), tone: 'violet', actor: p.label, duration: 1850 });
@@ -3863,14 +4038,16 @@ function resolveSpell(p, cid) {
     queueGravePick(p, {
       title: 'RE：黄金の蜂蜜酒：贄から無コスト召喚するビヤーキーを選択（任意）',
       count: 1, optional: true,
-      filterFn: g => CARD_MAP[g].name.includes('ビヤーキー') && CARD_MAP[g].type === '神話生物',
+      filterFn: g => CARD_MAP[g].name.includes('ビヤーキー') && CARD_MAP[g].type === '神話生物' && canFreeSummonCard(g, 'grave'),
       autoSortFn: (a, b) => (CARD_MAP[b].cost || 0) - (CARD_MAP[a].cost || 0),
-      onConfirm: (picked) => { if (picked.length) { summonUnit(p, picked[0], true, { fromHoneyMead: true }); } }
+      onConfirm: (picked) => { if (picked.length && altarSlots(p) < 6 && p.noFreeSummonTurn < G.turn) { summonUnit(p, picked[0], true, { source: 'grave', fromHoneyMead: true }); } }
     });
     const gi = p.grave.lastIndexOf('RE1-009');
     if (gi !== -1) p.matReady.push(p.grave.splice(gi, 1)[0]);
     else p.matReady.push('RE1-009');
     addLog(`RE：黄金の蜂蜜酒は使用後、マナゾーンへ置かれた`, 'accent');
+    checkStateDeaths();
+    return;
   } else if (cid === 'RE1-011') {
     queueOppUnitPick(p, opp, { title: `${c.name}：破壊するコスト7以上の相手ユニットを選択`, effect: 'destroy', filterFn: x => (CARD_MAP[x.cid].cost || 0) >= 7, sourceName: c.name });
   } else if (cid === 'S1-032') {
@@ -3879,11 +4056,13 @@ function resolveSpell(p, cid) {
   else if (cid === 'S1-054') opp.altar.filter(x => effAtk(x) !== (CARD_MAP[x.cid].atk || 0)).forEach(x => destroyUnit(opp, x));
   else if (cid === 'S1-056') {
     drawCards(p, 1); if (opp.hand.length) opp.grave.push(opp.hand.shift());
-    if (virtualGrave(opp) >= 10) { if (opp.matTapped.length) opp.grave.push(opp.matTapped.pop()); else if (opp.matReady.length) opp.grave.push(opp.matReady.pop()); }
+    if (virtualGrave(opp) >= 10) destroyOrExileOppMana(p, opp, 'grave', 1);
   }
   else if (cid === 'S1-067') { p.tsathUpgraded = true; showCutin('逆鱗発動', 'G・ツァトゥグアが0封印覚醒モードへ！', 'S1-003'); }
   else if (cid === 'S1-004') {
     drawCards(p, 1); if (p.deck.length) p.grave.push(p.deck.pop());
+    p.rlyehBookActive = true;
+    addLog(`[水底の案内本]ルルイエ異本：ATK600超の深き者ども・混血種に封印+1＆道連れを付与！`, 'accent');
     if (p.hand.includes('S1-005')) {
       queueOptionalConfirm(p, {
         title: '[水底の案内本]ルルイエ異本（任意効果）',
@@ -3921,7 +4100,7 @@ function resolveSpell(p, cid) {
       title: '黄金の蜂蜜酒：贄から無コスト召喚するビヤーキーを選択（任意）',
       count: 1,
       optional: true,
-      filterFn: g => CARD_MAP[g].name.includes('ビヤーキー') && CARD_MAP[g].type === '神話生物',
+      filterFn: g => CARD_MAP[g].name.includes('ビヤーキー') && CARD_MAP[g].type === '神話生物' && canFreeSummonCard(g, 'grave'),
       autoSortFn: (a, b) => (CARD_MAP[b].atk || 0) - (CARD_MAP[a].atk || 0),
       onConfirm: cids => { if (cids[0]) summonUnit(p, cids[0], true, { source: 'grave', fromHoneyMead: true }); }
     });
@@ -3933,14 +4112,14 @@ function resolveSpell(p, cid) {
         title: '[夜空に輝く]黄金の蜂蜜酒：贄から無コスト召喚するビヤーキーを選択（任意）',
         count: 1,
         optional: true,
-        filterFn: g => CARD_MAP[g].name.includes('ビヤーキー') && CARD_MAP[g].type === '神話生物',
+        filterFn: g => CARD_MAP[g].name.includes('ビヤーキー') && CARD_MAP[g].type === '神話生物' && canFreeSummonCard(g, 'grave'),
         autoSortFn: (a, b) => (CARD_MAP[b].atk || 0) - (CARD_MAP[a].atk || 0),
         onConfirm: cids => { if (cids[0]) summonUnit(p, cids[0], true, { source: 'grave', fromHoneyMead: true }); }
       });
     }
   } else if (cid === 'S1-079') {
-    const cands = p.grave.filter(g => ['神話生物', '探索者'].includes(CARD_MAP[g].type) && (g !== 'S1-063' && g !== 'S1-052') && g !== 'S1-052');
-    if (cands.length) {
+    const cands = p.grave.filter(g => ['神話生物', '探索者'].includes(CARD_MAP[g].type) && canFreeSummonCard(g, 'grave'));
+    if (cands.length && altarSlots(p) < 6 && p.noFreeSummonTurn < G.turn) {
       const pk = cands.sort((a, b) => (CARD_MAP[b].atk || 0) - (CARD_MAP[a].atk || 0))[0];
       p.grave.splice(p.grave.indexOf(pk), 1);
       const su = summonUnit(p, pk, true, { source: 'grave' });
@@ -3972,8 +4151,9 @@ function resolveSpell(p, cid) {
   else if (cid === 'S2-005') {
     while (p.hand.length) p.grave.push(p.hand.pop());
     drawCards(p, 1);
-    const cands = p.grave.filter(g => ['神話生物', '探索者'].includes(CARD_MAP[g].type) && (CARD_MAP[g].cost || 0) <= 6 && !CARD_MAP[g].text.includes('無コストで'));
+    const cands = p.grave.filter(g => ['神話生物', '探索者'].includes(CARD_MAP[g].type) && (CARD_MAP[g].cost || 0) <= 6 && canFreeSummonCard(g, 'grave'));
     cands.sort((a, b) => (CARD_MAP[b].atk || 0) - (CARD_MAP[a].atk || 0)).slice(0, 2).forEach(pk => {
+      if (altarSlots(p) >= 6 || p.noFreeSummonTurn >= G.turn) return;
       const gi = p.grave.indexOf(pk);
       if (gi !== -1) { p.grave.splice(gi, 1); summonUnit(p, pk, true, { source: 'grave', silenced: true }); }
     });
@@ -4016,7 +4196,7 @@ function resolveSpell(p, cid) {
         queueGravePick(p, {
           title: `矛盾する混沌：贄から無コスト発動するコスト${tc}のカードを選択`,
           count: 1,
-          filterFn: g => (CARD_MAP[g].cost || 0) === tc && g !== sac.cid && !CARD_MAP[g].text.includes('無コストで'),
+          filterFn: g => (CARD_MAP[g].cost || 0) === tc && g !== sac.cid && canFreeSummonCard(g, 'grave'),
           autoSortFn: (a, b) => (CARD_MAP[b].atk || 0) - (CARD_MAP[a].atk || 0),
           onConfirm: cids => {
             const got = cids[0]; if (!got) return;
@@ -4042,12 +4222,12 @@ function resolveSpell(p, cid) {
     addLog(`【[部屋にびっしり]エルダーサイン】贄のエルダーサイン${elders.length}枚を無コスト発動！`, 'accent');
   } else if (cid === 'S2-036') {
     if (opp.signs.includes('S2-046')) { if (triggerSignEffect(opp, p, 'S2-046')) { p.grave.push(cid); checkStateDeaths(); return; } }
-    const hasCands = p.grave.some(g => ['神話生物', '探索者'].includes(CARD_MAP[g].type) && !CARD_MAP[g].text.includes('無コストで'));
+    const hasCands = altarSlots(p) < 6 && p.noFreeSummonTurn < G.turn && p.grave.some(g => ['神話生物', '探索者'].includes(CARD_MAP[g].type) && canFreeSummonCard(g, 'grave'));
     if (hasCands) {
       queueGravePick(p, {
         title: `${CARD_MAP[cid].name}：贄から蘇生するユニットを選択`,
         count: 1,
-        filterFn: g => ['神話生物', '探索者'].includes(CARD_MAP[g].type) && !CARD_MAP[g].text.includes('無コストで'),
+        filterFn: g => ['神話生物', '探索者'].includes(CARD_MAP[g].type) && canFreeSummonCard(g, 'grave'),
         autoSortFn: (a, b) => (CARD_MAP[b].atk || 0) - (CARD_MAP[a].atk || 0),
         onConfirm: cids => { const pk = cids[0]; if (!pk) return; const su = summonUnit(p, pk, true, { source: 'grave' }); if (su) su.destroyAtTurnEnd = true; }
       });
@@ -4069,7 +4249,17 @@ function resolveSpell(p, cid) {
   } else if (cid === 'S2-088') {
     drawCards(p, 1); opp.noFreeSummonTurn = G.turn + 1; addLog(`這いよる霧'：1ドロー＆相手の無コスト召喚を制限！`, 'accent');
   } else if (cid === 'S2-104' || cid === 'S2-111') {
-    queueAllyUnitPick(p, { title: `${CARD_MAP[cid].name}：破壊する味方ユニットを選択（1ドロー）`, autoSortFn: (a, b) => effAtk(a) - effAtk(b), onConfirm: u => { destroyUnit(p, u); drawCards(p, 1); addLog(`${CARD_MAP[cid].name}：${CARD_MAP[u.cid].name} を破壊して1ドロー！`, 'accent'); } });
+    const _gospelSet = ['S2-039','S2-041','S2-042','S2-044','S2-051','S2-053','S2-057','S2-059','S2-155','S2-156'];
+    queueAllyUnitPick(p, {
+      title: `${CARD_MAP[cid].name}：破壊する味方ユニットを選択（1ドロー）`,
+      autoSortFn: (a, b) => {
+        const ag = (a.summonedThisTurn && _gospelSet.includes(a.cid)) ? 1 : 0;
+        const bg = (b.summonedThisTurn && _gospelSet.includes(b.cid)) ? 1 : 0;
+        if (ag !== bg) return bg - ag;
+        return effAtk(a) - effAtk(b);
+      },
+      onConfirm: u => { destroyUnit(p, u); drawCards(p, 1); addLog(`${CARD_MAP[cid].name}：${CARD_MAP[u.cid].name} を破壊して1ドロー！`, 'accent'); }
+    });
   } else if (cid === 'S2-107') {
     queueGravePick(p, { title: '信仰の代償：除外する贄カードを1枚選択（2ドロー）', count: 1, onConfirm: cids => { cids.forEach(c => p.exile.push(c)); drawCards(p, 2); addLog(`信仰の代償：${CARD_MAP[cids[0]].name} を除外し2枚ドロー！`, 'accent'); } });
   } else if (cid === 'S2-109') {
@@ -4089,12 +4279,86 @@ function resolveSpell(p, cid) {
   } else if (cid === 'S2-134') {
     drawCards(p, 5);
     queueHandPick(p, { title: '悦楽の恐怖：贄（墓地）に置く手札を3枚選択', desc: '5枚ドローしました。手札から3枚を選んで贄に置きます。', count: 3, onConfirm: cids => { cids.forEach(c => p.grave.push(c)); addLog(`悦楽の恐怖：${cids.map(c => CARD_MAP[c].name).join('・')} を贄に置いた`, 'info'); } });
+  } else if (cid === 'S2-145') {
+    if (p.altar.length > 0) {
+      queueAllyUnitPick(p, {
+        title: 'わからない恐怖：破壊する味方ユニットを選択',
+        autoSortFn: (a, b) => effAtk(a) - effAtk(b),
+        onConfirm: au => {
+          destroyUnit(p, au);
+          queueOppUnitPick(p, opp, { title: 'わからない恐怖：破壊する相手ユニットを選択', effect: 'destroy', filterFn: () => true, sourceName: 'わからない恐怖' });
+        }
+      });
+    } else {
+      addLog(`わからない恐怖：自身の祭壇にユニットがいないため不発`, 'info');
+    }
+  } else if (cid === 'S2-148') {
+    queueAllyUnitPick(p, { title: '墓への手招き：道連れを付与する味方ユニットを選択', autoSortFn: (a, b) => effAtk(a) - effAtk(b), onConfirm: au => { au.extraDeathlink = true; addLog(`墓への手招き：${CARD_MAP[au.cid].name} に道連れを付与！`, 'accent'); } });
   } else if (cid === 'S2-175') {
     drawCards(p, 1);
   } else if (cid === 'S2-177') {
     queueAllyUnitPick(p, { title: '神のギフト：恩恵を付与する味方ユニットを選択', autoSortFn: (a, b) => (b.summonedThisTurn && !hasEnkei(b) ? 1 : 0) - (a.summonedThisTurn && !hasEnkei(a) ? 1 : 0) || effAtk(b) - effAtk(a), onConfirm: tu => { tu.extraEnkei = true; addLog(`神のギフト：${CARD_MAP[tu.cid].name} に恩恵を付与！`, 'accent'); } });
   }
   p.grave.push(cid); checkStateDeaths();
+}
+
+function canTriggerKaihou(targetP, opp, sealCid) {
+  const sc = CARD_MAP[sealCid];
+  if (!sc) return false;
+  if (['神話生物', '探索者'].includes(sc.type)) {
+    return altarSlots(targetP) < 6 && targetP.noFreeSummonTurn < G.turn && canFreeSummonCard(sealCid, 'seal');
+  }
+  if (sealCid === 'S1-082') return opp.altar.some(u => !isStealthed(u) && !isUntargetable(u) && (CARD_MAP[u.cid].cost || 0) <= 5);
+  if (sealCid === 'RE1-011') return opp.altar.some(u => !isStealthed(u) && !isUntargetable(u) && (CARD_MAP[u.cid].cost || 0) >= 7);
+  if (sealCid === 'S1-042' || sealCid === 'RE1-007' || sealCid === 'S1-056' || sealCid === 'S2-175') return true;
+  if (sealCid === 'S2-066') return targetP.grave.length > 0 && opp.altar.some(u => !isStealthed(u) && !isUntargetable(u));
+  if (sealCid === 'S2-125') return opp.altar.some(u => !isStealthed(u) && !isUntargetable(u) && effAtk(u) >= 1000);
+  if (sealCid === 'S2-127') return (targetP.matReady.length + targetP.matTapped.length) > 0 && opp.altar.some(u => !isStealthed(u) && !isUntargetable(u));
+  if (sealCid === 'S2-145') return targetP.altar.length > 0 && opp.altar.some(u => !isStealthed(u) && !isUntargetable(u));
+  if (sealCid === 'S2-177') return targetP.altar.length > 0;
+  return sc.type === '呪文';
+}
+
+function executeKaihouCard(targetP, opp, sealCid, frontPick = false) {
+  const sc = CARD_MAP[sealCid];
+  if (!sc) return;
+  addLog(`【解放】${targetP.label}の ${sc.name} が発動！`, 'accent');
+  showCutin('解放発動', `${targetP.label}：${sc.name}`, sealCid);
+  if (['神話生物', '探索者'].includes(sc.type)) {
+    summonUnit(targetP, sealCid, true, { source: 'seal' });
+  } else if (sealCid === 'RE1-007') {
+    if (virtualGrave(targetP) >= 15 && opp.altar.length >= 1) {
+      queueOppUnitPick(targetP, opp, { title: '【解放】RE：寒風：破壊する相手ユニットを選択（最大2体）', effect: 'destroy', filterFn: () => true, count: 2, sourceName: 'RE：寒風', front: frontPick });
+    } else {
+      drawCards(targetP, 1); for (let k = 0; k < 2; k++) if (targetP.deck.length) targetP.grave.push(targetP.deck.pop());
+    }
+    targetP.exile.push(sealCid);
+  } else if (sealCid === 'S1-042') {
+    if (virtualGrave(targetP) >= 7 && opp.altar.length) queueOppUnitPick(targetP, opp, { title: '【解放】寒風：破壊する相手ユニットを選択', effect: 'destroy', filterFn: () => true, sourceName: '【解放】寒風', front: frontPick });
+    else { drawCards(targetP, 1); for (let k = 0; k < 2; k++) if (targetP.deck.length) targetP.grave.push(targetP.deck.pop()); }
+    targetP.exile.push(sealCid);
+  } else if (sealCid === 'S1-056') {
+    drawCards(targetP, 1); if (opp.hand.length) opp.grave.push(opp.hand.shift());
+    if (virtualGrave(opp) >= 10) destroyOrExileOppMana(targetP, opp, 'grave', 1);
+    targetP.exile.push(sealCid);
+  } else if (sc.type === '呪文') {
+    resolveSpell(targetP, sealCid);
+  } else {
+    targetP.hand.push(sealCid);
+  }
+}
+
+function tryTriggerS1084(defenderP, targetP, protectUnit) {
+  if (!defenderP.signs.includes('S1-084') || defenderP.matReady.length < (CARD_MAP['S1-084'].cost || 4)) return false;
+  const unit = protectUnit || [...defenderP.altar].sort((a, b) => effAtk(b) - effAtk(a))[0];
+  if (!unit) return false;
+  defenderP.signs.splice(defenderP.signs.indexOf('S1-084'), 1);
+  payCost(defenderP, CARD_MAP['S1-084'].cost || 4, 'tap');
+  defenderP.grave.push('S1-084');
+  unit.immuneGodEffect = true;
+  drawCards(defenderP, 1);
+  addLog(`【印発動】[岩石に描かれた不可解]エルダーサイン！ ${CARD_MAP[unit.cid].name} に『免疫：ゴッド効果』付与＋1ドロー！`, 'accent');
+  return true;
 }
 
 function breakSeals(targetP, count, attacker) {
@@ -4106,8 +4370,8 @@ function breakSeals(targetP, count, attacker) {
       addLog(`${targetP.label}の黄の印が発動！ 攻撃者を破壊！`, 'danger'); destroyUnit(opp, attacker);
     }
     if (!targetP.seals.length) break;
-    if (targetP.seals.length === 1 && attacker && targetP.signs.includes('S1-028')) {
-      targetP.signs.splice(targetP.signs.indexOf('S1-028'), 1); targetP.grave.push('S1-028');
+    if (targetP.seals.length === 1 && attacker && targetP.signs.includes('S1-028') && targetP.matReady.length >= (CARD_MAP['S1-028'].cost || 9)) {
+      targetP.signs.splice(targetP.signs.indexOf('S1-028'), 1); payCost(targetP, CARD_MAP['S1-028'].cost || 9, 'tap'); targetP.grave.push('S1-028');
       addLog(`【印発動】[祈りの刻み]星辰の変化！ 全ユニット破壊＆自身の贄全除外＆互いの封印を3枚へリセット！`, 'danger');
       showCutin('祈りの刻み', '全ユニット破壊＆互いの封印を3枚へ再構築！', 'S1-028');
       [...targetP.altar].forEach(u => destroyUnit(targetP, u));
@@ -4123,76 +4387,57 @@ function breakSeals(targetP, count, attacker) {
     SFX.seal();
     addLog(`${targetP.label}の封印が外れた（残り${targetP.seals.length}枚）`, 'accent');
 
-    if (sc.kw.includes('解放')) {
+    if ((sc.kw || []).includes('解放')) {
       const isCpuDef = (G.mode === 'cpu' && targetP.pid === 1);
       const isRemoteDef = (G.mode === 'online' && targetP.pid !== G.perspective);
-      if (!isCpuDef && ['S1-082', 'S1-042', 'S1-056'].includes(sealCid)) {
+      if (!isCpuDef) {
         addLog(`${targetP.label}の封印から【解放】${sc.name} がめくられた！`, 'accent');
         const kTask = { type: 'kaihou_prompt', pid: targetP.pid, oppPid: opp.pid, cid: sealCid };
         if (isRemoteDef) { if (!Array.isArray(G.remotePendingModals)) G.remotePendingModals = []; G.remotePendingModals.push(kTask); showToast(`相手が【解放】${sc.name} の発動を選択中...`, 'warn'); }
         else pendingModalQueue.push(kTask);
-      } else if (sealCid === 'RE1-011' && opp.altar.some(u => (CARD_MAP[u.cid].cost || 0) >= 7)) {
-        addLog(`【解放】RE：[退廃の]エルダーサイン！ 相手のコスト7以上を1体破壊！`, 'danger');
-        queueOppUnitPick(targetP, opp, { title: '【解放】RE：エルダーサイン：破壊するコスト7以上を選択', effect: 'destroy', filterFn: u => (CARD_MAP[u.cid].cost || 0) >= 7, sourceName: 'RE：エルダーサイン' });
-        targetP.grave.push(sealCid);
-      } else if (sealCid === 'RE1-007') {
-        addLog(`【解放】RE：寒風を発動！（使用後除外）`, 'accent');
-        if (virtualGrave(targetP) >= 15 && opp.altar.length >= 1) {
-          queueOppUnitPick(targetP, opp, { title: '【解放】RE：寒風：破壊する相手ユニットを選択（最大2体）', effect: 'destroy', filterFn: () => true, count: 2, sourceName: 'RE：寒風' });
-        } else {
-          drawCards(targetP, 1); for (let k = 0; k < 2; k++) if (targetP.deck.length) targetP.grave.push(targetP.deck.pop());
-        }
-        targetP.exile.push(sealCid);
-      } else if (sealCid === 'S1-082' && opp.altar.some(u => (CARD_MAP[u.cid].cost || 0) <= 5)) {
-        addLog(`【解放】${targetP.label}の ${sc.name} が発動！`, 'accent');
-        showCutin('解放発動', `${targetP.label}：${sc.name}`, sealCid);
-        queueOppUnitPick(targetP, opp, { title: `【解放】${sc.name}：破壊するコスト5以下の相手ユニットを選択`, effect: 'destroy', filterFn: u => (CARD_MAP[u.cid].cost || 0) <= 5, sourceName: `【解放】${sc.name}` });
-        targetP.grave.push(sealCid);
-      } else if (sealCid === 'S1-042') {
-        addLog(`【解放】${targetP.label}の ${sc.name} が発動！`, 'accent');
-        showCutin('解放発動', `${targetP.label}：${sc.name}`, sealCid);
-        if (virtualGrave(targetP) >= 7 && opp.altar.length) queueOppUnitPick(targetP, opp, { title: '【解放】寒風：破壊する相手ユニットを選択', effect: 'destroy', filterFn: () => true, sourceName: '【解放】寒風' });
-        else { drawCards(targetP, 1); for (let k = 0; k < 2; k++) if (targetP.deck.length) targetP.grave.push(targetP.deck.pop()); }
-        targetP.exile.push(sealCid);
-      } else if (sealCid === 'S1-056') {
-        addLog(`【解放】${targetP.label}の ${sc.name} が発動！`, 'accent');
-        showCutin('解放発動', `${targetP.label}：${sc.name}`, sealCid);
-        drawCards(targetP, 1); if (opp.hand.length) opp.grave.push(opp.hand.shift());
-        if (virtualGrave(opp) >= 10) { if (opp.matTapped.length) opp.grave.push(opp.matTapped.pop()); else if (opp.matReady.length) opp.grave.push(opp.matReady.pop()); }
-        targetP.exile.push(sealCid);
-      } else targetP.hand.push(sealCid);
+      } else if (canTriggerKaihou(targetP, opp, sealCid)) {
+        executeKaihouCard(targetP, opp, sealCid);
+      } else {
+        targetP.hand.push(sealCid);
+      }
     } else targetP.hand.push(sealCid);
 
-    if (targetP.godId === 'S2-001' && attacker) {
+    if (targetP.godId === 'S2-001' && attacker && targetP.usedDaoCounterTurn !== G.turn) {
       const attP = G.players[attacker.owner];
-      if (attP.altar.includes(attacker) && !attacker.immuneGodEffect) {
-        SFX.god();
-        const attCost = CARD_MAP[attacker.cid]?.cost || 0;
-        if (attCost <= 2) {
-          showCutin('G・ダオロス ヴェールの代償', `封印を剥がした ${CARD_MAP[attacker.cid].name}（C${attCost}）が発狂し破壊！`, 'S2-001');
-          addLog(`【G・ダオロス】コスト2以下の ${CARD_MAP[attacker.cid].name} を破壊した！`, 'danger');
-          destroyUnit(attP, attacker);
-        } else if (!attacker.immuneStun) {
-          attacker.stunned = true;
-          showCutin('G・ダオロス ヴェールの代償', `封印を剥がした ${CARD_MAP[attacker.cid].name}（C${attCost}）を硬直！`, 'S2-001');
-          addLog(`【G・ダオロス】コスト3以上の ${CARD_MAP[attacker.cid].name} を硬直させた！`, 'danger');
+      if (attP.altar.includes(attacker)) {
+        tryTriggerS1084(attP, targetP, attacker);
+        if (!attacker.immuneGodEffect) {
+          SFX.god();
+          const attCost = CARD_MAP[attacker.cid]?.cost || 0;
+          if (attCost <= 2) {
+            targetP.usedDaoCounterTurn = G.turn;
+            showCutin('G・ダオロス ヴェールの代償', `封印を剥がした ${CARD_MAP[attacker.cid].name}（C${attCost}）が発狂し破壊！`, 'S2-001');
+            addLog(`【G・ダオロス】コスト2以下の ${CARD_MAP[attacker.cid].name} を破壊した！（1T1回）`, 'danger');
+            destroyUnit(attP, attacker);
+          } else if (!attacker.immuneStun) {
+            targetP.usedDaoCounterTurn = G.turn;
+            attacker.stunned = true;
+            showCutin('G・ダオロス ヴェールの代償', `封印を剥がした ${CARD_MAP[attacker.cid].name}（C${attCost}）を硬直！`, 'S2-001');
+            addLog(`【G・ダオロス】コスト3以上の ${CARD_MAP[attacker.cid].name} を硬直させた！（1T1回）`, 'danger');
+          }
         }
       }
     }
-    if (targetP.godId === 'S2-002') {
+    if (targetP.godId === 'S2-002' && targetP.usedUbboTurn !== G.turn && targetP.noFreeSummonTurn < G.turn && altarSlots(targetP) < 6) {
       const rem = targetP.seals.length;
       const maxC = rem >= 4 ? 5 : (rem >= 2 ? 7 : 9);
       const cands = targetP.hand.filter(cid => {
         const cd = CARD_MAP[cid];
-        return ['神話生物', '探索者'].includes(cd.type) && (typeof cd.cost === 'number' ? cd.cost : 99) <= maxC && !cd.text.includes('無コストで');
+        return ['神話生物', '探索者'].includes(cd.type) && (typeof cd.cost === 'number' ? cd.cost : 99) <= maxC && canFreeSummonCard(cid, 'hand');
       });
       if (cands.length) {
+        targetP.usedUbboTurn = G.turn;
         if (G.mode === 'cpu' && targetP.pid === 1) {
           const pk = [...cands].sort((a, b) => (CARD_MAP[b].atk || 0) - (CARD_MAP[a].atk || 0))[0];
           const hi = targetP.hand.indexOf(pk);
           if (hi !== -1) {
             targetP.hand.splice(hi, 1);
-            addLog(`【G・ウボ=サスラ】手札から ${CARD_MAP[pk].name} を効果なしで無コスト召喚！`, 'accent');
+            addLog(`【G・ウボ=サスラ】手札から ${CARD_MAP[pk].name} を効果なしで無コスト召喚！（1T1回）`, 'accent');
             summonUnit(targetP, pk, true, { source: 'hand', silenced: true });
           }
         } else if (G.mode === 'online' && targetP.pid !== G.perspective) {
@@ -4208,8 +4453,11 @@ function breakSeals(targetP, count, attacker) {
       const rem = targetP.seals.length, allowSpells = targetP.magicCircles.includes('S1-080'), maxC = allowSpells ? (rem >= 4 ? 4 : (rem >= 2 ? 6 : 8)) : (rem >= 4 ? 5 : (rem >= 2 ? 7 : 9));
       const _tsFilter = cid => {
         const cd = CARD_MAP[cid];
-        if ((cd.cost || 0) > maxC || (cid === 'S1-063' || cid === 'S1-052')) return false;
-        return ['神話生物', '探索者'].includes(cd.type) || (allowSpells && ['呪文', 'エリア', '魔法陣', '儀式'].includes(cd.type));
+        if ((cd.cost || 0) > maxC) return false;
+        const isUnit = ['神話生物', '探索者'].includes(cd.type);
+        if (isUnit) return canFreeSummonCard(cid, 'grave') && altarSlots(targetP) < 6 && targetP.noFreeSummonTurn < G.turn;
+        if (allowSpells && ['魔法陣', '儀式'].includes(cd.type)) return altarSlots(targetP) < 6;
+        return allowSpells && ['呪文', 'エリア'].includes(cd.type);
       };
       let cands = targetP.grave.filter(_tsFilter);
       if (cands.length === 0 && targetP.deck.length > 0) {
@@ -4237,32 +4485,29 @@ function breakSeals(targetP, count, attacker) {
       if (targetP.signs.includes('S2-025') && attacker) { triggerSignEffect(targetP, opp, 'S2-025'); }
       if (targetP.godId === 'S1-002' && !targetP.hasturTriggered) {
         targetP.hasturTriggered = true; SFX.god();
-        if (opp.signs.includes('S1-084') && opp.altar.length) {
-          opp.signs.splice(opp.signs.indexOf('S1-084'), 1); opp.grave.push('S1-084');
-          const ace = [...opp.altar].sort((a, b) => effAtk(b) - effAtk(a))[0];
-          ace.immuneGodEffect = true; drawCards(opp, 1);
-          addLog(`【印発動】[岩石に描かれた不可解]エルダーサイン！ ${CARD_MAP[ace.cid].name} に『免疫：ゴッド効果』付与＋1ドロー！`, 'accent');
-        }
+        tryTriggerS1084(opp, targetP, null);
         showCutin('黄衣の王 覚醒', '相手祭壇最大4体贄送り＋贄2・マナ1・手札2除外！', 'S1-002');
         addLog(`【G・ハスター覚醒】相手祭壇最大4体を贄送り＋贄2・マナ1・手札2除外＋互いの贄+15扱い！`, 'danger');
         [...opp.altar].filter(v => !v.immuneGodEffect).sort((a, b) => effAtk(b) - effAtk(a)).slice(0, 4).forEach(v => { opp.altar.splice(opp.altar.indexOf(v), 1); opp.grave.push(v.cid); });
         for (let k = 0; k < 2; k++) if (opp.grave.length) opp.exile.push(opp.grave.pop());
-        if (opp.matTapped.length) opp.exile.push(opp.matTapped.pop()); else if (opp.matReady.length) opp.exile.push(opp.matReady.pop());
+        destroyOrExileOppMana(targetP, opp, 'exile', 1);
         for (let k = 0; k < 2; k++) if (opp.hand.length) opp.exile.push(opp.hand.pop());
       } else if (targetP.godId === 'S2-001' && !targetP.daolothTriggered) {
         targetP.daolothTriggered = true; SFX.god();
+        tryTriggerS1084(opp, targetP, null);
         showCutin('G・ダオロス 全解放', '相手盤面をすべて破壊＆このターン召喚ロック！', 'S2-001');
         addLog(`【G・ダオロス全解放】相手祭壇の生命系をすべて破壊！ 相手はこのターン祭壇に出せず、自軍は狂気：封印外し（1T1回）を獲得！`, 'danger');
         [...opp.altar].filter(v => !v.immuneGodEffect).forEach(v => destroyUnit(opp, v));
         opp.cantSummonTurn = G.turn;
       } else if (targetP.godId === 'S1-003' && targetP.tsathUpgraded) {
         SFX.god();
+        tryTriggerS1084(opp, targetP, null);
         showCutin('逆鱗・ツァトゥグア覚醒', '相手盤面を全て贄送り＆贄から2体無コスト召喚！', 'S1-003');
-        opp.altar.forEach(u => opp.grave.push(u.cid)); opp.altar = [];
+        [...opp.altar].filter(u => !u.immuneGodEffect).forEach(u => { opp.altar.splice(opp.altar.indexOf(u), 1); opp.grave.push(u.cid); });
         queueGravePick(targetP, {
           title: '逆鱗・G・ツァトゥグア：贄から無コスト召喚するユニットを2体選択',
           count: 2,
-          filterFn: g => ['神話生物', '探索者'].includes(CARD_MAP[g].type) && g !== 'S1-063' && g !== 'S1-052',
+          filterFn: g => ['神話生物', '探索者'].includes(CARD_MAP[g].type) && canFreeSummonCard(g, 'grave'),
           autoSortFn: (a, b) => (CARD_MAP[b].atk || 0) - (CARD_MAP[a].atk || 0),
           onConfirm: cids => { cids.forEach(pk => summonUnit(targetP, pk, true, { source: 'grave' })); }
         });
@@ -4325,6 +4570,7 @@ function resolveBattle(attP, attU, defP, defU) {
   let aAtk = effAtk(attU);
   let dAtk = effAtk(defU);
   if (!attU.silenced && attU.cid === 'S2-084' && isGuardian(defU)) aAtk += 500;
+  if (!attU.silenced && attU.cid === 'S2-098' && hasRawEnkei(defU)) aAtk += 800;
   if (!defU.silenced && defU.cid === 'S2-076' && isGuardian(defU)) dAtk += 300;
   if (!defU.silenced && defU.cid === 'S2-090' && isGuardian(defU)) dAtk += (6 - defP.seals.length) * 100;
   if (!defU.silenced && defU.cid === 'S2-072') aAtk = Math.max(0, aAtk - (defP.seals.length === 0 ? 200 : 100));
@@ -4352,16 +4598,16 @@ function resolveBattle(attP, attU, defP, defU) {
     addLog(`${CARD_MAP[attU.cid].name}：相手を破壊したため相手の封印を1枚外す！`, 'accent');
     breakSeals(defP, 1, attP.altar.includes(attU) ? attU : null);
   }
-  if (defDies && (CARD_MAP[attU.cid].kw.includes('貫通') || attU.extraPierce)) {
+  if (defDies && hasPierce(attU)) {
     addLog(`【貫通】相手の封印を1枚外した！`, 'accent');
     breakSeals(defP, 1, attP.altar.includes(attU) ? attU : null);
   }
-  if (defDies && (CARD_MAP[defU.cid].kw || []).includes('リベンジ')) {
+  if (defDies && hasRevenge(defU)) {
     addLog(`【リベンジ】${CARD_MAP[defU.cid].name} がバトル破壊されたため、${attP.label}の封印を1枚外す！`, 'accent');
     queueEffectBanner({ tag: 'リベンジ発動', title: CARD_MAP[defU.cid].name, desc: `${attP.label}の封印を1枚破壊！`, tone: 'crimson', actor: defP.label, duration: 1650 });
     breakSeals(attP, 1, null);
   }
-  if (attDies && (CARD_MAP[attU.cid].kw || []).includes('リベンジ')) {
+  if (attDies && hasRevenge(attU)) {
     addLog(`【リベンジ】${CARD_MAP[attU.cid].name} がバトル破壊されたため、${defP.label}の封印を1枚外す！`, 'accent');
     queueEffectBanner({ tag: 'リベンジ発動', title: CARD_MAP[attU.cid].name, desc: `${defP.label}の封印を1枚破壊！`, tone: 'crimson', actor: attP.label, duration: 1650 });
     breakSeals(defP, 1, null);
@@ -4506,6 +4752,15 @@ function applyStartOfTurnAreaTriggers(p) {
 }
 function finishEndTurnAfterCap() {
   const cur = G.players[G.active];
+  G.forceEndTurn = false;
+  if (cur.pid === 1 && G.mode === 'cpu') {
+    const cpuCap = getHandCap(cur);
+    while (cpuCap > 0 && cur.hand.length > cpuCap) {
+      let hi = 0; cur.hand.forEach((cid, i) => { if ((CARD_MAP[cid].cost || 0) > (CARD_MAP[cur.hand[hi]].cost || 0)) hi = i; });
+      const [disc] = cur.hand.splice(hi, 1); cur.grave.push(disc);
+      addLog(`【手札上限】${cur.label}が ${CARD_MAP[disc].name} を贄に送った`, 'info');
+    }
+  }
   cleanupTurnEndState(cur);
   selectedAttackerUid = null; selectedHandIdx = null;
   G.turn += 1;
@@ -4529,6 +4784,8 @@ function finishEndTurnAfterCap() {
     syncGameStateToPeer(); renderAll();
   } else if (G.mode === 'cpu' && G.active === 1) {
     renderAll(); runCpuTurn();
+  } else {
+    renderAll(); processModalQueue();
   }
 }
 function endTurn() {
@@ -4544,14 +4801,42 @@ function endTurn() {
   finishEndTurnAfterCap();
 }
 
+function exileDiscountGraveCards(p, cid, paidCost) {
+  const c = CARD_MAP[cid];
+  const discount = Math.max(0, (c?.cost || 0) - paidCost);
+  if (discount <= 0) return;
+  if (cid === 'S1-018') {
+    for (let k = 0; k < discount; k++) {
+      const gi = p.grave.findIndex(g => CARD_MAP[g].name.includes('深き者ども'));
+      if (gi !== -1) p.exile.push(p.grave.splice(gi, 1)[0]);
+    }
+  } else if (cid === 'S1-052') {
+    for (let k = 0; k < discount; k++) {
+      const gi = p.grave.findIndex(g => (CARD_MAP[g].kw || []).includes('守護'));
+      if (gi !== -1) p.exile.push(p.grave.splice(gi, 1)[0]);
+    }
+  } else if (cid === 'S2-007') {
+    for (let k = 0; k < discount; k++) {
+      const gi = p.grave.findIndex(g => CARD_MAP[g].name.includes('南極大陸'));
+      if (gi !== -1) p.exile.push(p.grave.splice(gi, 1)[0]);
+    }
+  } else if (cid === 'S2-129') {
+    for (let k = 0; k < discount; k++) {
+      const gi = p.grave.findIndex(g => { const gn = CARD_MAP[g].name; return gn.includes('深き者ども') || gn.includes('ビヤーキー') || gn.includes('黄色フードの少年'); });
+      if (gi !== -1) p.exile.push(p.grave.splice(gi, 1)[0]);
+    }
+  }
+}
+
 function runCpuTurn() {
   cpuBusy = true;
-  cpuTurnCtx = { phase: 'mana', playSteps: 0, attackQueue: [] };
+  cpuTurnCtx = { phase: 'mana', playSteps: 0, attackSteps: 0, nyarActChecked: false, madnessChecked: false, attackQueue: [] };
   setTimeout(stepCpuTurn, paceMs(1150));
 }
 
 function stepCpuTurn() {
   if (!G || G.winner !== null || !cpuTurnCtx) { cpuBusy = false; cpuTurnCtx = null; renderAll(); return; }
+  if (G.forceEndTurn) { G.forceEndTurn = false; cpuBusy = false; cpuTurnCtx = null; finishEndTurnAfterCap(); return; }
   if (pendingModalQueue.length > 0) { renderAll(); processModalQueue(); return; }
   const p = G.players[1], opp = G.players[0];
 
@@ -4578,35 +4863,92 @@ function stepCpuTurn() {
       addLog(`【神託マナ】${p.label}が後攻専用ボーナスを使用（このターン使用可能マナ+1）`, 'accent');
       queueEffectBanner({ tag: '神託マナ', title: `${p.label}：神託マナ +1`, desc: 'このターンだけ使用可能マナが+1された', tone: 'mana', actor: p.label, duration: 1200 });
     }
+    if (!cpuTurnCtx.nyarActChecked && p.godId === 'S2-003' && p.usedNyarActTurn !== G.turn && p.altar.length === 0 && !p.hand.some(cid => ['神話生物', '探索者'].includes(CARD_MAP[cid].type) && canPlayCard(p, cid).ok) && p.hand.length >= 2) {
+      cpuTurnCtx.nyarActChecked = true;
+      let di = 0; p.hand.forEach((cid, i) => { if ((CARD_MAP[cid].cost || 0) > (CARD_MAP[p.hand[di]].cost || 0)) di = i; });
+      const [disc] = p.hand.splice(di, 1); p.grave.push(disc); p.usedNyarActTurn = G.turn; drawCards(p, 1);
+      addLog(`【G・ニャルラトホテプ】${CARD_MAP[disc].name} を贄に置き1ドロー！`, 'accent');
+      renderAll(); setTimeout(stepCpuTurn, paceMs(900)); return;
+    }
     const payMode = (p.godId !== 'S1-001' && p.matReady.length >= 6 && p.grave.length < 10) ? 'grave' : 'tap';
     if (cpuTurnCtx.playSteps < 5 && G.winner === null) {
-      let bestIdx = -1, bestScore = -1;
+      let bestIdx = -1, bestScore = -1, bestJihi = null, bestChk = null;
       p.hand.forEach((cid, idx) => {
-        const chk = canPlayCard(p, cid); if (!chk.ok) return;
-        const c = CARD_MAP[cid]; let sc = -1;
-        if (['神話生物', '探索者'].includes(c.type)) sc = 50 + (c.cost || 0) * 10 + (c.atk || 0) * 0.05;
-        else if (c.type === 'エリア' && (!G.area || G.area.owner !== 1)) sc = 78;
-        else if (c.type === '呪文') sc = ['RE1-003','RE1-004','RE1-007','RE1-009','RE1-011','S1-053','S1-041','S1-032','S1-082'].includes(cid) ? 90 : 72;
-        if (sc > bestScore) { bestScore = sc; bestIdx = idx; }
+        const c = CARD_MAP[cid];
+        const chk = canPlayCard(p, cid);
+        if (chk.ok) {
+          let sc = -1;
+          if (['神話生物', '探索者'].includes(c.type)) {
+            sc = 50 + (c.cost || 0) * 10 + (c.atk || 0) * 0.05;
+            if ((p.seals.length <= 2 || p.godId === 'S2-003') && (c.kw || []).includes('守護')) sc += 12;
+          } else if (c.type === 'エリア' && (!G.area || G.area.owner !== 1)) {
+            sc = 78;
+          } else if (c.type === '魔法陣' && altarSlots(p) < 6 && p.magicCircles.filter(m => m === cid).length < 2) {
+            sc = ['S2-032', 'S2-035', 'S2-049', 'S2-043', 'S1-009', 'S2-016'].includes(cid) ? 86 : 80;
+          } else if (c.type === '儀式' && altarSlots(p) < 6 && !(p.rituals || []).some(r => r.cid === cid)) {
+            sc = 74;
+          } else if (c.type === '印' && altarSlots(p) < 6 && p.signs.length < 2) {
+            sc = 68;
+          } else if (c.type === '呪文') {
+            const _gospelIds = ['S2-039','S2-041','S2-042','S2-044','S2-051','S2-053','S2-057','S2-059','S2-155','S2-156'];
+            if (cid === 'S2-145' && (p.altar.length === 0 || opp.altar.length === 0)) sc = -1;
+            else if (cid === 'S2-061' && !p.altar.some(u => CARD_MAP[u.cid].type === '探索者')) sc = -1;
+            else if (cid === 'S2-177' && p.altar.length === 0) sc = -1;
+            else if (cid === 'S2-066' && (p.grave.length === 0 || opp.altar.length === 0)) sc = -1;
+            else if (cid === 'S2-125' && !opp.altar.some(u => effAtk(u) >= 1000)) sc = -1;
+            else if ((cid === 'S2-104' || cid === 'S2-111') && !p.altar.some(u => (u.summonedThisTurn && _gospelIds.includes(u.cid)) || effAtk(u) <= 150)) sc = -1;
+            else if (cid === 'S2-107' && p.grave.length === 0) sc = -1;
+            else if (cid === 'S2-127' && (opp.altar.length === 0 || (p.matReady.length + p.matTapped.length) < 4)) sc = -1;
+            else if (cid === 'S2-088') sc = (opp.godId === 'S1-003' || opp.godId === 'S2-002') ? 85 : 74;
+            else sc = ['RE1-003','RE1-004','RE1-007','RE1-009','RE1-011','S1-053','S1-041','S1-032','S1-082','S2-038','S2-066','S2-125','S2-127','S2-005','S2-036','S2-134','S2-175'].includes(cid) ? 90 : 72;
+          }
+          if (sc > bestScore) { bestScore = sc; bestIdx = idx; bestJihi = null; bestChk = chk; }
+        }
+        const jAll = getJihiOptions(cid).filter(o => o.cost <= p.matReady.length && o.cost > 0);
+        if (jAll.length > 0) {
+          let jTop = null, jScore = -1;
+          if (cid === 'S2-095') {
+            if (p.grave.length < 15 && p.hand.length >= 4 && bestScore < 45) {
+              jTop = jAll.find(o => o.cost === 3) || null;
+              jScore = jTop ? 40 : -1;
+            }
+          } else if (cid === 'S2-067' || cid === 'S2-064') {
+            const hi = jAll.filter(o => o.cost >= 3);
+            if (hi.length > 0) {
+              jTop = hi[0];
+              if ((jTop.cost === 9 && opp.altar.length >= 2) || ([10, 6, 5].includes(jTop.cost) && opp.seals.length <= 2)) jScore = 94;
+              else jScore = 56 + jTop.cost * 4;
+            }
+          } else if (!chk.ok) {
+            jTop = jAll[0];
+            jScore = 58 + jTop.cost * 4;
+          }
+          if (jTop && jScore > bestScore) { bestScore = jScore; bestIdx = idx; bestJihi = jTop; bestChk = null; }
+        }
       });
       if (bestIdx !== -1) {
         cpuTurnCtx.playSteps += 1;
         const [cid] = p.hand.splice(bestIdx, 1), c = CARD_MAP[cid];
-        if (c.type === '印') {
+        if (bestJihi) {
+          payCost(p, bestJihi.cost, 'tap');
+          executeJihiEffect(p, cid, bestJihi.cost);
+        } else if (c.type === '印') {
           p.signs.push(cid); SFX.mana();
           addLog(`${p.label}が裏向きの「印」をセットした`, 'info');
           queueEffectBanner({ tag: '印セット', title: '裏向きの「印」を配置', desc: '発動条件を満たすと自動発動する', tone: 'gold', actor: p.label, duration: 1350 });
         } else {
-          const chkNow = canPlayCard(p, cid);
+          const chkNow = bestChk;
           const useSacFree = chkNow.canSacFree && (!chkNow.canNormal || (c.cost || 0) >= 4);
           if (useSacFree) {
             const fsList = p.altar.filter(isFormlessSpawn).sort((a, b) => effAtk(a) - effAtk(b)).slice(0, chkNow.sacReq);
             fsList.forEach(fu => destroyUnit(p, fu));
             addLog(`${p.label}が祭壇の無形の落とし子${fsList.length}体を破壊して ${c.name} を無コスト召喚！`, 'accent');
-            summonUnit(p, cid, true);
+            summonUnit(p, cid, true, { source: 'hand' });
           } else {
-            payCost(p, effectiveCost(p, cid), payMode);
-            if (['神話生物', '探索者'].includes(c.type)) summonUnit(p, cid, false);
+            const paidCost = chkNow.cost ?? effectiveCost(p, cid);
+            exileDiscountGraveCards(p, cid, paidCost);
+            payCost(p, paidCost, payMode);
+            if (['神話生物', '探索者'].includes(c.type)) summonUnit(p, cid, paidCost === 0 && (c.cost || 0) > 0 && effectiveCost(p, cid) > 0, { source: 'hand' });
             else if (c.type === 'エリア') playArea(p, cid);
             else if (c.type === '魔法陣') playMagicCircle(p, cid);
             else if (c.type === '儀式') playRitual(p, cid);
@@ -4614,10 +4956,54 @@ function stepCpuTurn() {
           }
         }
         renderAll();
+        if (G.forceEndTurn) { G.forceEndTurn = false; cpuBusy = false; cpuTurnCtx = null; finishEndTurnAfterCap(); return; }
         if (pendingModalQueue.length > 0) { processModalQueue(); return; }
         if (G.winner !== null) { cpuBusy = false; cpuTurnCtx = null; renderAll(); return; }
         const wait = (c.type === '呪文' || c.type === 'エリア') ? 1550 : 1200;
         setTimeout(stepCpuTurn, paceMs(wait));
+        return;
+      }
+    }
+    if (!cpuTurnCtx.nyarActChecked && p.godId === 'S2-003' && p.usedNyarActTurn !== G.turn && G.winner === null) {
+      cpuTurnCtx.nyarActChecked = true;
+      const killCands = opp.altar.filter(x => !x.immuneGodEffect && !isStealthed(x) && !isUntargetable(x) && effAtk(x) >= 400).sort((a, b) => effAtk(b) - effAtk(a));
+      if (p.altar.length >= 1 && killCands.length && p.matReady.length >= 2 && p.deck.length >= 14) {
+        p.usedNyarActTurn = G.turn; payCost(p, 2, 'tap');
+        for (let k = 0; k < 4; k++) if (p.deck.length) p.exile.push(p.deck.pop());
+        executeOppUnitEffect(p, opp, killCands[0], 'destroy', 'G・ニャルラトホテプ');
+        renderAll(); setTimeout(stepCpuTurn, paceMs(1100)); return;
+      } else if (p.altar.length > 0 && opp.altar.length > 0) {
+        const ace = [...p.altar].sort((a, b) => effAtk(b) - effAtk(a))[0];
+        p.usedNyarActTurn = G.turn; ace.tempAtkMod = (ace.tempAtkMod || 0) + 350; ace.tempAtkUntilTurn = G.turn + 1;
+        addLog(`【G・ニャルラトホテプ】${CARD_MAP[ace.cid].name} のATKを+350！`, 'accent');
+        renderAll(); setTimeout(stepCpuTurn, paceMs(900)); return;
+      } else if (p.hand.length >= 2) {
+        let di = 0; p.hand.forEach((cid, i) => { if ((CARD_MAP[cid].cost || 0) > (CARD_MAP[p.hand[di]].cost || 0)) di = i; });
+        const [disc] = p.hand.splice(di, 1); p.grave.push(disc); p.usedNyarActTurn = G.turn; drawCards(p, 1);
+        addLog(`【G・ニャルラトホテプ】${CARD_MAP[disc].name} を贄に置き1ドロー！`, 'accent');
+        renderAll(); setTimeout(stepCpuTurn, paceMs(900)); return;
+      }
+    }
+    if (!cpuTurnCtx.madnessChecked && G.winner === null) {
+      cpuTurnCtx.madnessChecked = true;
+      const gospelIds = ['S2-039', 'S2-041', 'S2-042', 'S2-044', 'S2-051', 'S2-053', 'S2-057', 'S2-059', 'S2-155', 'S2-156'];
+      const madCand = p.altar.find(u => {
+        const opts = getUnitMadnessOptions(p, u);
+        if (!opts.length) return false;
+        const c = CARD_MAP[u.cid];
+        const hasDaoGod = opts.some(o => o.key === 'god_dao');
+        const hasS2070 = opts.some(o => o.key === 'unit_s2070');
+        const isGospelNow = u.summonedThisTurn && gospelIds.includes(u.cid);
+        const bigOpp = opp.altar.some(x => !isStealthed(x) && !isUntargetable(x) && effAtk(x) >= 400);
+        return isGospelNow
+          || (hasS2070 && bigOpp && (u.attacked || opp.altar.some(x => isGuardian(x) && effAtk(x) > effAtk(u))))
+          || (hasDaoGod && (opp.seals.length <= 1 || ((c.cost || 0) <= 3 && (u.attacked || (u.summonedThisTurn && !hasEnkei(u))))));
+      });
+      if (madCand) {
+        executeAllMadnessEffects(p, madCand);
+        renderAll();
+        if (G.winner !== null) { cpuBusy = false; cpuTurnCtx = null; renderAll(); return; }
+        setTimeout(stepCpuTurn, paceMs(1000));
         return;
       }
     }
@@ -4628,25 +5014,32 @@ function stepCpuTurn() {
 
   // Phase 3: Execute 1 attack per tick so battles & seal breaks are clear
   if (cpuTurnCtx.phase === 'attack') {
-    while (cpuTurnCtx.attackQueue.length > 0 && G.winner === null) {
+    while (cpuTurnCtx.attackQueue.length > 0 && cpuTurnCtx.attackSteps < 20 && G.winner === null) {
       const uid = cpuTurnCtx.attackQueue.shift();
       const u = p.altar.find(x => x.uid === uid);
       if (!canAttackAny(u)) continue;
-      const g = opp.altar.filter(x => isGuardian(x));
-      if (g.length) {
-        const gt = g.sort((a, b) => effAtk(a) - effAtk(b))[0];
+      const validTargets = opp.altar.filter(x => canUnitAttackTarget(u, x, opp));
+      const guardTargets = validTargets.filter(x => isGuardian(x));
+      const mustKeepGuard = p.seals.length === 0 && isGuardian(u) && p.altar.filter(x => isGuardian(x)).length <= 1 && opp.altar.length > 0;
+      if (guardTargets.length && !ignoresGuardian(u)) {
+        const gt = guardTargets.sort((a, b) => effAtk(a) - effAtk(b))[0];
+        if (mustKeepGuard && (effAtk(u) <= effAtk(gt) || isDeathlink(gt))) continue;
         if (effAtk(u) >= effAtk(gt) || isDeathlink(u)) resolveBattle(p, u, opp, gt);
         else continue;
-      } else if (canAttackGodNow(u)) {
+      } else if (canAttackGodWithGuards(u, opp)) {
         resolveAttackGod(p, u, opp);
-      } else if (opp.altar.length) {
-        const tg = opp.altar.filter(x => !isStealthed(x)).sort((a, b) => effAtk(a) - effAtk(b))[0];
+      } else if (validTargets.length) {
+        const tg = validTargets.sort((a, b) => effAtk(a) - effAtk(b))[0];
+        if (mustKeepGuard && tg && (effAtk(u) <= effAtk(tg) || isDeathlink(tg))) continue;
         if (tg && (effAtk(u) >= effAtk(tg) || isDeathlink(u))) resolveBattle(p, u, opp, tg);
         else continue;
       } else {
         continue;
       }
+      cpuTurnCtx.attackSteps += 1;
+      if (p.altar.includes(u) && canAttackAny(u)) cpuTurnCtx.attackQueue.unshift(u.uid);
       renderAll();
+      if (G.forceEndTurn) { G.forceEndTurn = false; cpuBusy = false; cpuTurnCtx = null; finishEndTurnAfterCap(); return; }
       if (pendingModalQueue.length > 0) { processModalQueue(); return; }
       if (G.winner !== null) { cpuBusy = false; cpuTurnCtx = null; renderAll(); return; }
       setTimeout(stepCpuTurn, paceMs(1350));
@@ -4657,26 +5050,12 @@ function stepCpuTurn() {
     return;
   }
 
-  // Phase 4: CPU hand cap & Pass turn back to Player with Turn Start Banner
+  // Phase 4: Delegate turn handoff cleanly to finishEndTurnAfterCap (handles hand cap, extraTurns, extraAttacks reset)
   cpuBusy = false;
   cpuTurnCtx = null;
   if (G.winner === null) {
-    const cpuCap = getHandCap(p);
-    while (cpuCap > 0 && p.hand.length > cpuCap) {
-      let hi = 0; p.hand.forEach((cid, i) => { if ((CARD_MAP[cid].cost || 0) > (CARD_MAP[p.hand[hi]].cost || 0)) hi = i; });
-      const [disc] = p.hand.splice(hi, 1); p.grave.push(disc);
-      addLog(`【手札上限】${p.label}が ${CARD_MAP[disc].name} を贄に送った`, 'info');
-    }
-    cleanupTurnEndState(p);
-    G.turn += 1; G.active = 0; G.matPlaced = false; G.actedMain = false;
-    const me = G.players[0]; me.matReady.push(...me.matTapped); me.matTapped = [];
-    me.altar.forEach(u => { u.summonedThisTurn = false; u.attacked = false; });
-    addLog(`--- ターン${G.turn}：${me.label}のターン ---`, 'system');
-    if (drawCards(me, turnDrawAmount(me))) {
-      applyStartOfTurnAreaTriggers(me);
-      applyAutoMana(me);
-      showTurnBanner(G.turn, me.label, true, me.godId);
-    }
+    finishEndTurnAfterCap();
+    return;
   }
   renderAll();
   processModalQueue();
@@ -4687,23 +5066,19 @@ function commitPlayHandCard(p, idx, cid, cost, tapCount, graveIndices) {
   G.actedMain = true;
   p.hand.splice(idx, 1);
   selectedHandIdx = null;
-  if (cid === 'S1-018') {
-    for (let k = 0; k < (c.cost || 0) - cost; k++) {
-      const gi = p.grave.findIndex(g => CARD_MAP[g].name.includes('深き者ども'));
-      if (gi !== -1) p.exile.push(p.grave.splice(gi, 1)[0]);
-    }
-  }
+  exileDiscountGraveCards(p, cid, cost);
   if (c.type === '印') {
     p.signs.push(cid);
     addLog(`${p.label}が裏向きの「印」をセットした`, 'info');
   } else {
     if (cost > 0) payCostMixed(p, tapCount, graveIndices);
-    if (['神話生物', '探索者'].includes(c.type)) summonUnit(p, cid, false);
+    if (['神話生物', '探索者'].includes(c.type)) summonUnit(p, cid, cost === 0 && (c.cost || 0) > 0 && effectiveCost(p, cid) > 0, { source: 'hand' });
     else if (c.type === 'エリア') playArea(p, cid);
     else if (c.type === '魔法陣') playMagicCircle(p, cid);
     else if (c.type === '儀式') playRitual(p, cid);
     else if (c.type === '呪文') resolveSpell(p, cid);
   }
+  if (G && G.winner === null && G.forceEndTurn) { G.forceEndTurn = false; finishEndTurnAfterCap(); return; }
   syncGameStateToPeer(); renderAll(); processModalQueue();
 }
 
@@ -4833,7 +5208,8 @@ function executeSacrificeFreeSummon(p, idx, cid, targetUids) {
   selectedHandIdx = null;
   targets.forEach(tu => destroyUnit(p, tu));
   addLog(`${p.label}が祭壇の無形の落とし子${targets.length}体を破壊し、${c.name} を無コスト召喚！`, 'accent');
-  summonUnit(p, cid, true);
+  summonUnit(p, cid, true, { source: 'hand' });
+  if (G && G.winner === null && G.forceEndTurn) { G.forceEndTurn = false; finishEndTurnAfterCap(); return; }
   syncGameStateToPeer(); renderAll(); processModalQueue();
 }
 
@@ -4895,6 +5271,7 @@ function playHandCardSacrificeFree(idx) {
 function processModalQueue() {
   if (G.winner !== null) { pendingModalQueue = []; cpuBusy = false; cpuTurnCtx = null; return; }
   if (!pendingModalQueue.length) {
+    if (G.forceEndTurn) { G.forceEndTurn = false; cpuBusy = false; cpuTurnCtx = null; finishEndTurnAfterCap(); return; }
     if (cpuTurnCtx) setTimeout(stepCpuTurn, paceMs(650));
     else if (G.mode === 'cpu' && G.active === 1 && !cpuBusy && G.winner === null) setTimeout(runCpuTurn, paceMs(650));
     return;
@@ -5041,8 +5418,8 @@ function processModalQueue() {
   }
   if (task.type === 'ubbo_summon') {
     const p = G.players[task.pid];
-    const cands = p.hand.map((cid, idx) => ({ cid, idx, c: CARD_MAP[cid] })).filter(x => ['神話生物', '探索者'].includes(x.c.type) && (typeof x.c.cost === 'number' ? x.c.cost : 99) <= task.maxC && !x.c.text.includes('無コストで'));
-    if (!cands.length) { syncGameStateToPeer(); processModalQueue(); return; }
+    const cands = p.hand.map((cid, idx) => ({ cid, idx, c: CARD_MAP[cid] })).filter(x => ['神話生物', '探索者'].includes(x.c.type) && (typeof x.c.cost === 'number' ? x.c.cost : 99) <= task.maxC && canFreeSummonCard(x.cid, 'hand'));
+    if (!cands.length || altarSlots(p) >= 6 || p.noFreeSummonTurn >= G.turn) { syncGameStateToPeer(); processModalQueue(); return; }
     const body = `<p class="text-xs text-[#d6c6af] mb-2">手札からコスト${task.maxC === 999 ? '無制限' : task.maxC + '以下'}の生命系を1体、<b class="text-[#ece0cb]">効果なし</b>で無コスト召喚できます。</p>
       <div class="space-y-1.5 max-h-60 overflow-y-auto">${cands.map(x => `<button data-ubbo-idx="${x.idx}" class="w-full text-left px-3 py-2 rounded bg-[#14211b] hover:bg-[#1d3028] border border-[#4f8f75] text-xs flex justify-between"><span><b class="text-[#92c99e]">[${x.c.cost}]</b> ${x.c.name}</span><span class="font-mono text-[#c29642]">ATK ${x.c.atk}</span></button>`).join('')}</div>`;
     openGenericModal('【G・ウボ=サスラ】原初の生物を召喚', body, `<button id="btn-ubbo-skip" class="px-3 py-1.5 rounded bg-white/10 text-xs">出さない</button>`, { mandatory: true });
@@ -5064,11 +5441,9 @@ function processModalQueue() {
     document.getElementById('btn-nyark-skip')?.addEventListener('click', () => { closeGenericModal(); renderAll(); processModalQueue(); });
     document.querySelectorAll('[data-nyar-k]').forEach(b => b.addEventListener('click', () => {
       const cid = task.cands[Number(b.dataset.nyarK)]; closeGenericModal();
+      const opp = G.players[1 - p.pid];
       const gi = p.grave.lastIndexOf(cid); if (gi !== -1) p.grave.splice(gi, 1);
-      const pc = CARD_MAP[cid];
-      addLog(`【開幕解放】${pc.name} を無コスト発動！`, 'accent');
-      if (['神話生物', '探索者'].includes(pc.type)) summonUnit(p, cid, true, { source: 'seal' });
-      else if (pc.type === '呪文') resolveSpell(p, cid);
+      executeKaihouCard(p, opp, cid, true);
       syncGameStateToPeer(); renderAll(); processModalQueue();
     }));
     return;
@@ -5090,26 +5465,23 @@ function processModalQueue() {
   }
   if (task.type === 'kaihou_prompt') {
     const p = G.players[task.pid], opp = G.players[task.oppPid], c = CARD_MAP[task.cid];
-    const hasCost4Target = opp.altar.some(u => (CARD_MAP[u.cid].cost || 0) <= 5);
     const canKanpuDestroy = virtualGrave(p) >= 7 && opp.altar.length > 0;
-    const oppGrave10 = virtualGrave(opp) >= 10;
+    const canRun = canTriggerKaihou(p, opp, task.cid);
     let btnsHtml = '';
-    if (task.cid === 'S1-082') {
-      btnsHtml = `
-        ${hasCost4Target
-          ? `<button id="btn-kaihou-run" class="w-full py-2.5 px-3 rounded-lg bg-[#c29642] hover:bg-[#d4a957] text-[#120b07] text-xs font-extrabold transition text-left">⚡ 解放を発動する（相手のコスト5以下を1体選んで破壊 → 使用後は贄へ）</button>`
-          : `<div class="p-2.5 rounded-lg bg-white/[0.03] border border-[#5c3b2e] text-[11px] text-[#b5a289]">現在、相手の祭壇にコスト5以下の対象がいません。</div>`}
-        <button id="btn-kaihou-hand" class="w-full py-2 px-3 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-[#5c3b2e] text-[#ece0cb] text-xs font-bold transition text-left">✋ 発動せず手札に加える</button>`;
-    } else if (task.cid === 'S1-042') {
+    if (task.cid === 'S1-042') {
       btnsHtml = `
         <button id="btn-kaihou-kanpu-draw" class="w-full py-2.5 px-3 rounded-lg bg-[#c29642] hover:bg-[#d4a957] text-[#120b07] text-xs font-extrabold transition text-left">⚡ 解放①：山札から1枚手札に加え、2枚を贄に置く（使用後は除外）</button>
         ${canKanpuDestroy
           ? `<button id="btn-kaihou-kanpu-destroy" class="w-full py-2.5 px-3 rounded-lg bg-[#9e1d24] hover:bg-[#b5252d] text-[#ece0cb] text-xs font-extrabold transition text-left">⚡ 解放②：相手のユニット1体を選んで破壊（贄7枚以上・使用後は除外）</button>`
           : `<div class="p-2 rounded-lg bg-white/[0.03] border border-[#5c3b2e] text-[11px] text-[#b5a289]">解放②（相手1体破壊）は自分の贄7枚以上＆相手盤面ありで選択可能（現在 贄${virtualGrave(p)}枚）</div>`}
         <button id="btn-kaihou-hand" class="w-full py-2 px-3 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-[#5c3b2e] text-[#ece0cb] text-xs font-bold transition text-left">✋ 発動せず手札に加える</button>`;
-    } else if (task.cid === 'S1-056') {
+    } else {
+      const isUnit = ['神話生物', '探索者'].includes(c.type);
+      const runDesc = isUnit ? '無コストで祭壇に出す' : (['S1-056', 'RE1-007'].includes(task.cid) ? '効果を発動 → 使用後は除外' : '効果を発動 → 使用後は贄へ');
       btnsHtml = `
-        <button id="btn-kaihou-run" class="w-full py-2.5 px-3 rounded-lg bg-[#c29642] hover:bg-[#d4a957] text-[#120b07] text-xs font-extrabold transition text-left">⚡ 解放を発動する（1ドロー＆相手手札1枚贄${oppGrave10 ? '＆相手マナ1枚贄' : ''} → 使用後は除外）</button>
+        ${canRun
+          ? `<button id="btn-kaihou-run" class="w-full py-2.5 px-3 rounded-lg bg-[#c29642] hover:bg-[#d4a957] text-[#120b07] text-xs font-extrabold transition text-left">⚡ 解放を発動する（${runDesc}）</button>`
+          : `<div class="p-2.5 rounded-lg bg-white/[0.03] border border-[#5c3b2e] text-[11px] text-[#b5a289]">現在、発動条件（対象／祭壇空き枠／コスト）を満たしていません。</div>`}
         <button id="btn-kaihou-hand" class="w-full py-2 px-3 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-[#5c3b2e] text-[#ece0cb] text-xs font-bold transition text-left">✋ 発動せず手札に加える</button>`;
     }
     const bodyHtml = `
@@ -5132,16 +5504,7 @@ function processModalQueue() {
     });
     document.getElementById('btn-kaihou-run')?.addEventListener('click', () => {
       closeGenericModal();
-      addLog(`【解放】${p.label}の ${c.name} が発動！`, 'accent');
-      showCutin('解放発動', `${p.label}：${c.name}`, task.cid);
-      if (task.cid === 'S1-082') {
-        p.grave.push(task.cid);
-        queueOppUnitPick(p, opp, { title: `【解放】${c.name}：破壊するコスト5以下の相手ユニットを選択`, effect: 'destroy', filterFn: u => (CARD_MAP[u.cid].cost || 0) <= 5, sourceName: `【解放】${c.name}`, front: true });
-      } else if (task.cid === 'S1-056') {
-        drawCards(p, 1); if (opp.hand.length) opp.grave.push(opp.hand.shift());
-        if (virtualGrave(opp) >= 10) { if (opp.matTapped.length) opp.grave.push(opp.matTapped.pop()); else if (opp.matReady.length) opp.grave.push(opp.matReady.pop()); }
-        p.exile.push(task.cid);
-      }
+      executeKaihouCard(p, opp, task.cid, true);
       checkStateDeaths(); syncGameStateToPeer(); renderAll(); processModalQueue();
     });
     document.getElementById('btn-kaihou-kanpu-draw')?.addEventListener('click', () => {
@@ -5184,8 +5547,11 @@ function processModalQueue() {
     const p = G.players[task.pid];
     const cands = [...new Set(p.grave.filter(cid => {
       const cd = CARD_MAP[cid];
-      if ((cd.cost || 0) > task.maxC || (cid === 'S1-063' || cid === 'S1-052')) return false;
-      return ['神話生物', '探索者'].includes(cd.type) || (task.allowSpells && ['呪文', 'エリア', '魔法陣', '儀式'].includes(cd.type));
+      if ((cd.cost || 0) > task.maxC) return false;
+      const isUnit = ['神話生物', '探索者'].includes(cd.type);
+      if (isUnit) return canFreeSummonCard(cid, 'grave') && altarSlots(p) < 6 && p.noFreeSummonTurn < G.turn;
+      if (task.allowSpells && ['魔法陣', '儀式'].includes(cd.type)) return altarSlots(p) < 6;
+      return task.allowSpells && ['呪文', 'エリア'].includes(cd.type);
     }))];
     if (!cands.length) { syncGameStateToPeer(); processModalQueue(); return; }
     openGenericModal(
@@ -5615,10 +5981,12 @@ function getUnitGrantedEffects(u) {
   if (isVanillaUnit(u) && p.magicCircles.includes('S2-035')) list.push({ src: `魔法陣：${CARD_MAP['S2-035']?.name || 'S2-035'}`, text: '守護を付与', tone: 'buff' });
   if (c.name.includes('いけにえ') && p.magicCircles.includes('S2-016')) list.push({ src: `魔法陣：${CARD_MAP['S2-016']?.name || '人類の反逆'}`, text: '道連れを付与', tone: 'buff' });
   if (c.name.includes('いけにえ') && p.magicCircles.includes('S2-023')) list.push({ src: `魔法陣：${CARD_MAP['S2-023']?.name || 'S2-023'}`, text: `基礎ATKを反転（${Math.max(0, 1000 - (c.atk || 0))}）`, tone: 'info' });
-  const daoModelCnt = p.magicCircles.filter(m => m === 'S2-006').length;
-  if (daoModelCnt > 0) list.push({ src: `魔法陣：${CARD_MAP['S2-006']?.name || 'ダオロスの模型'}${daoModelCnt > 1 ? ` ×${daoModelCnt}` : ''}`, text: `狂気：山札上1枚を贄に置き1ドロー${daoModelCnt > 1 ? `（×${daoModelCnt}重複）` : ''}`, tone: 'buff' });
-  const madSculptCnt = p.magicCircles.filter(m => m === 'S2-010').length;
-  if (madSculptCnt > 0) list.push({ src: `魔法陣：${CARD_MAP['S2-010']?.name || '狂気の造形'}${madSculptCnt > 1 ? ` ×${madSculptCnt}` : ''}`, text: `狂気：相手ユニット1体のATK -100${madSculptCnt > 1 ? `（×${madSculptCnt}重複）` : ''}`, tone: 'buff' });
+  const daoModelCnt = p.magicCircles.filter(m => m === 'S2-049').length;
+  if (daoModelCnt > 0) list.push({ src: `魔法陣：${CARD_MAP['S2-049']?.name || 'ダオロスの模型'}${daoModelCnt > 1 ? ` ×${daoModelCnt}` : ''}`, text: `狂気：山札から1ドロー${daoModelCnt > 1 ? `（×${daoModelCnt}重複）` : ''}`, tone: 'buff' });
+  const madSculptCnt = p.magicCircles.filter(m => m === 'S2-043').length;
+  if (madSculptCnt > 0) list.push({ src: `魔法陣：${CARD_MAP['S2-043']?.name || '狂気の造形'}${madSculptCnt > 1 ? ` ×${madSculptCnt}` : ''}`, text: '狂気：このカードをマナゾーンに置く', tone: 'buff' });
+  if (c.name.includes('いけにえ') && p.magicCircles.includes('S2-115')) list.push({ src: `魔法陣：${CARD_MAP['S2-115']?.name || '叡智の石板'}`, text: effAtk(u) > 400 ? '貫通・リベンジを付与' : '貫通を付与', tone: 'buff' });
+  if (p.rlyehBookActive && (c.name.includes('深き者ども') || c.name.includes('混血種')) && effAtk(u) > 600) list.push({ src: 'ルルイエ異本', text: '封印破壊+1・道連れを付与', tone: 'buff' });
   if (opp.magicCircles.includes('S1-009') && opp.altar.some(x => x.cid === 'S1-008') && !u.immuneAtkDown) {
     const topTarget = [...p.altar].sort((a, b) => (CARD_MAP[b.cid].atk || 0) - (CARD_MAP[a.cid].atk || 0))[0];
     if (topTarget && topTarget.uid === u.uid) list.push({ src: `相手魔法陣：${CARD_MAP['S1-009']?.name || 'イソグサ像'}`, text: 'ATK -200', tone: 'debuff' });
@@ -5677,7 +6045,7 @@ function getUnitGrantedEffects(u) {
   if (u.immuneGodEffect) list.push({ src: '効果付与', text: '免疫：ゴッド効果', tone: 'buff' });
   if (u.indestructibleUntilTurn && G.turn <= u.indestructibleUntilTurn) list.push({ src: '効果付与', text: '破壊耐性（破壊されない）', tone: 'buff' });
   if (u.stunned) list.push({ src: '状態異常', text: (u.stunLockedByUids && u.stunLockedByUids.length) ? '硬直（攻撃不可・ガタノソアが場を離れると解除）' : '硬直（攻撃不可）', tone: 'debuff' });
-  if (u.ridingUnder) list.push({ src: 'ライド騎乗', text: `下に ${CARD_MAP[u.ridingUnder.cid]?.name || 'ユニット'}（破壊時の身代わり）`, tone: 'info' });
+  if (u.ridingUnder) list.push({ src: 'ライド騎乗', text: `下に ${CARD_MAP[u.ridingUnder]?.name || 'ユニット'}（破壊時の身代わり・封印破壊+1）`, tone: 'info' });
   if (u.freeSummon) list.push({ src: '召喚状態', text: '無コスト召喚', tone: 'info' });
   return list;
 }
@@ -5825,8 +6193,9 @@ function renderUnitCard(u, isMine) {
   const c = CARD_MAP[u.cid], atk = effAtk(u);
   const canAtk = isMine && isMyControl() && !activeBoardTarget && canAttackAny(u);
   const isSel = selectedAttackerUid === u.uid;
-  const opp = G.players[1 - G.perspective], oppG = opp.altar.filter(x => isGuardian(x));
-  const isAtkTarget = !isMine && selectedAttackerUid !== null && !isStealthed(u) && (oppG.length === 0 || isGuardian(u));
+  const opp = G.players[1 - G.perspective];
+  const selAtt = selectedAttackerUid !== null ? G.players[G.perspective].altar.find(x => x.uid === selectedAttackerUid) : null;
+  const isAtkTarget = !isMine && selAtt !== null && canUnitAttackTarget(selAtt, u, opp);
   const isEffTarget = !isMine && activeBoardTarget !== null && activeBoardTarget.oppPid === opp.pid && activeBoardTarget.uids.includes(u.uid);
   const isValidTarget = isAtkTarget || isEffTarget;
   const isDim = isMine && !canAtk && !isSel;
@@ -5836,7 +6205,7 @@ function renderUnitCard(u, isMine) {
     u.immuneGodEffect ? 'card-ward' : '',
     u.stunned ? 'card-stunned' : '',
     isDeathlink(u) ? 'card-deathlink' : '',
-    (c.kw.includes('貫通') || u.extraPierce) ? 'card-pierce' : '',
+    hasPierce(u) ? 'card-pierce' : '',
     isStealthed(u) ? 'card-stealth' : '',
     hasKago(u) ? 'card-kago' : ''
   ].filter(Boolean).join(' ');
@@ -5848,9 +6217,9 @@ function renderUnitCard(u, isMine) {
   if (hasEnkei(u) && u.summonedThisTurn) kws.push('恩恵');
   else if (hasShukufuku(u) && u.summonedThisTurn) kws.push('祝福');
   if (isDeathlink(u)) kws.push('道連れ');
-  if (c.kw.includes('貫通') || u.extraPierce) kws.push('貫通');
+  if (hasPierce(u)) kws.push('貫通');
   if (u.immuneGodEffect) kws.push('神免疫');
-  if ((c.kw || []).includes('リベンジ')) kws.push('リベンジ');
+  if (hasRevenge(u)) kws.push('リベンジ');
   if (isStealthed(u)) kws.push('隠匿');
   if (hasKago(u)) kws.push('加護');
   if (u.ridingUnder || isRideHost(u)) kws.push('ライド');
@@ -5966,9 +6335,8 @@ function renderAll() {
 
   const renderGod = (pl, prefix) => {
     const btn = document.getElementById(`${prefix}-god-card`);
-    const oppG = opp.altar.filter(x => isGuardian(x));
     const selAtt = selectedAttackerUid !== null ? me.altar.find(x => x.uid === selectedAttackerUid) : null;
-    const canHitOppGod = prefix === 'opp' && selAtt !== null && canAttackGodNow(selAtt) && !activeBoardTarget && oppG.length === 0;
+    const canHitOppGod = prefix === 'opp' && selAtt !== null && !activeBoardTarget && canAttackGodWithGuards(selAtt, opp);
     btn.className = `group text-left pr-2.5 pl-1.5 py-1 rounded border border-[#4c2f25] bg-[#17100d] transition flex items-center gap-2 min-w-0 ${pl.seals.length === 0 ? 'god-awakened' : ''} ${canHitOppGod ? 'card-target cursor-pointer' : ''}`;
     document.getElementById(`${prefix}-god-sigil`).innerHTML = godSigilSvg(pl.godId, 22);
     document.getElementById(`${prefix}-god-name`).textContent = CARD_MAP[pl.godId].name;
@@ -6003,7 +6371,7 @@ function renderAll() {
   document.getElementById('my-hand-cnt').textContent = me.hand.length;
 
   document.getElementById('btn-s070-revive').classList.toggle('hidden', !(myTurn && !activeBoardTarget && me.grave.includes('S1-070') && me.grave.filter(g => CARD_MAP[g].name.includes('無形の落とし子')).length >= 3));
-  const canS009 = myTurn && !activeBoardTarget && me.magicCircles.includes('S1-009') && me.s009UsedTurn !== G.turn && me.grave.some(g => ['神話生物','探索者'].includes(CARD_MAP[g].type) && g !== 'S1-052' && effectiveCost(me, g) <= me.matReady.length);
+  const canS009 = myTurn && !activeBoardTarget && altarSlots(me) < 6 && me.magicCircles.includes('S1-009') && me.s009UsedTurn !== G.turn && me.grave.some(g => ['神話生物','探索者'].includes(CARD_MAP[g].type) && !(CARD_MAP[g].text || '').includes('贄から出せない') && effectiveCost(me, g) <= me.matReady.length);
   document.getElementById('btn-s009-revive')?.classList.toggle('hidden', !canS009);
   const canNyar = myTurn && !activeBoardTarget && me.godId === 'S2-003' && me.usedNyarActTurn !== G.turn;
   document.getElementById('btn-nyar-act')?.classList.toggle('hidden', !canNyar);
@@ -6073,12 +6441,17 @@ function renderAll() {
         selectedAttackerUid = (selectedAttackerUid === uid) ? null : uid;
         renderAll();
       } else if (selectedAttackerUid !== null) {
-        const au = me.altar.find(x => x.uid === selectedAttackerUid), oppG = opp.altar.filter(x => isGuardian(x));
-        if (isStealthed(u)) { showToast('「隠匿」を持つユニットは攻撃されるまで対象に選べません', 'warn'); return; }
-        if (oppG.length && !isGuardian(u)) { showToast('守護を持つユニットを先に攻撃してください', 'warn'); return; }
+        const au = me.altar.find(x => x.uid === selectedAttackerUid);
+        if (!canUnitAttackTarget(au, u, opp)) {
+          if (isStealthed(u) && !ignoresStealth(au)) showToast('「隠匿」を持つユニットは攻撃されるまで対象に選べません', 'warn');
+          else if (cannotBeAttackedByUnits(u)) showToast('このユニットは他の神話生物・探索者に攻撃されません', 'warn');
+          else showToast('守護を持つユニットを先に攻撃してください', 'warn');
+          return;
+        }
         selectedAttackerUid = null;
         if (!G.matPlaced && !G.actedMain) G.actedMain = true;
         resolveBattle(me, au, opp, u);
+        if (G && G.winner === null && G.forceEndTurn) { G.forceEndTurn = false; finishEndTurnAfterCap(); return; }
         syncGameStateToPeer(); renderAll(); processModalQueue();
       } else {
         showFloatingInspector(u.cid, u, clientX, true);
@@ -6310,7 +6683,8 @@ function renderBuilder() {
         ${bodyHtml}
         <div class="flex items-center justify-between pt-1.5 border-t border-[#4c2f25]">
           ${c.is_god ? `<button type="button" data-set-god="${c.id}" class="w-full py-1 rounded bg-[#c29642]/15 hover:bg-[#c29642]/25 border border-[#c29642]/40 text-[11px] font-bold text-[#e8c476] transition">ゴッドに設定</button>`
-          : `<span class="text-[11px] text-[#b5a289] tabular-nums">投入 <b class="text-[#ece0cb]">${cnt}/${cardMaxCopies(c.id) >= 50 ? '∞' : cardMaxCopies(c.id)}</b></span><div class="flex gap-1"><button type="button" data-dec="${c.id}" aria-label="${c.name.replace(/"/g, '&quot;')}を1枚減らす" class="w-6 h-6 rounded bg-white/[0.06] hover:bg-white/[0.12] border border-[#5c3b2e] text-xs font-bold text-[#ece0cb] transition">-</button><button type="button" data-inc="${c.id}" aria-label="${c.name.replace(/"/g, '&quot;')}を1枚追加" class="w-6 h-6 rounded bg-[#192e26] hover:bg-[#234d3e] border border-[#4f8f75] text-xs font-bold text-[#d6eee4] transition">+</button></div>`}
+          : (isForbiddenByGod(c.id, customDeck.god_id) ? `<span class="text-[10px] font-bold text-[#f0959a]">ゴッド同名不可</span><span class="text-[10px] text-[#b5a289]">${cnt}/0</span>`
+            : `<span class="text-[11px] text-[#b5a289] tabular-nums">投入 <b class="text-[#ece0cb]">${cnt}/${cardMaxCopies(c.id) >= 50 ? '∞' : cardMaxCopies(c.id)}</b></span><div class="flex gap-1"><button type="button" data-dec="${c.id}" aria-label="${c.name.replace(/"/g, '&quot;')}を1枚減らす" class="w-6 h-6 rounded bg-white/[0.06] hover:bg-white/[0.12] border border-[#5c3b2e] text-xs font-bold text-[#ece0cb] transition">-</button><button type="button" data-inc="${c.id}" aria-label="${c.name.replace(/"/g, '&quot;')}を1枚追加" class="w-6 h-6 rounded bg-[#192e26] hover:bg-[#234d3e] border border-[#4f8f75] text-xs font-bold text-[#d6eee4] transition">+</button></div>`)}
         </div>
       </div>
     </div>`;
@@ -6332,7 +6706,7 @@ function renderBuilder() {
   });
   document.querySelectorAll('[data-inc]').forEach(b => b.addEventListener('click', () => changeDeckCard(b.dataset.inc, 1)));
   document.querySelectorAll('[data-dec]').forEach(b => b.addEventListener('click', () => changeDeckCard(b.dataset.dec, -1)));
-  document.querySelectorAll('[data-set-god]').forEach(b => b.addEventListener('click', () => { customDeck.god_id = b.dataset.setGod; saveCustomDeck(); renderBuilder(); }));
+  document.querySelectorAll('[data-set-god]').forEach(b => b.addEventListener('click', () => { setBuilderGod(b.dataset.setGod); }));
 
   const dnEl = document.getElementById('builder-deck-name');
   if (dnEl && document.activeElement !== dnEl) dnEl.value = customDeck.name || 'カスタムデッキ';
@@ -6364,7 +6738,21 @@ function renderBuilder() {
   document.querySelectorAll('[data-ldec]').forEach(b => b.addEventListener('click', () => changeDeckCard(b.dataset.ldec, -1)));
 }
 
+function setBuilderGod(newGodId) {
+  customDeck.god_id = newGodId;
+  const before = customDeck.cards.length;
+  customDeck.cards = customDeck.cards.filter(([cid]) => !isForbiddenByGod(cid, newGodId));
+  if (customDeck.cards.length < before) {
+    showToast(`ゴッドと同名不可のカード ${before - customDeck.cards.length}種を外しました`, 'warn');
+  }
+  saveCustomDeck();
+  renderBuilder();
+}
 function changeDeckCard(cid, delta) {
+  if (delta > 0 && isForbiddenByGod(cid, customDeck.god_id)) {
+    showToast('ゴッドと同名のカードはデッキに入れられません', 'warn');
+    return;
+  }
   const map = new Map(customDeck.cards);
   const maxC = cardMaxCopies(cid);
   const next = Math.max(0, Math.min(maxC, (map.get(cid) || 0) + delta));
@@ -6420,8 +6808,9 @@ function parseDeckImportPayload(raw) {
       if (Array.isArray(entry)) { cid = entry[0]; cnt = Number(entry[1] || 1); }
       else if (entry && typeof entry === 'object') { cid = entry.card_id || entry.id; cnt = Number(entry.count || entry.qty || 1); }
       else if (typeof entry === 'string') { cid = entry; cnt = 1; }
-      if (cid && CARD_MAP[cid] && !CARD_MAP[cid].is_god && cnt > 0) {
-        counts.set(cid, Math.min(4, (counts.get(cid) || 0) + cnt));
+      if (cid && CARD_MAP[cid] && !CARD_MAP[cid].is_god && !isForbiddenByGod(cid, godId) && cnt > 0) {
+        const maxC = cardMaxCopies(cid);
+        counts.set(cid, Math.min(maxC, (counts.get(cid) || 0) + cnt));
       }
     }
     if (counts.size === 0) throw new Error('有効なカードが見つかりません');
@@ -6439,12 +6828,12 @@ function parseDeckImportPayload(raw) {
       if (n && name === 'インポートデッキ') name = n.slice(0, 28);
       continue;
     }
-    const idMatch = line.match(/\b(S1-\d{3})\b/i);
+    const idMatch = line.match(/\b((?:S1|S2|RE1)-\d{3})\b/i);
     let card = idMatch ? CARD_MAP[idMatch[1].toUpperCase()] : null;
     let cnt = 1;
     const cntSuffix = line.match(/[x×\*]\s*(\d+)\s*$/i) || line.match(/(\d+)\s*枚?\s*$/);
     const cntPrefix = line.match(/^(\d+)\s*[x×\*]?\s+/i);
-    if (cntSuffix && (!idMatch || cntSuffix[1] !== idMatch[1].slice(3))) cnt = Number(cntSuffix[1]);
+    if (cntSuffix && (!idMatch || cntSuffix[1] !== idMatch[1].split('-')[1])) cnt = Number(cntSuffix[1]);
     else if (cntPrefix) cnt = Number(cntPrefix[1]);
 
     if (!card) {
@@ -6457,10 +6846,14 @@ function parseDeckImportPayload(raw) {
     }
     if (!card) continue;
     if (card.is_god) { godId = card.id; continue; }
-    counts.set(card.id, Math.min(4, (counts.get(card.id) || 0) + Math.max(1, Math.min(4, cnt))));
+    const maxC = cardMaxCopies(card.id);
+    counts.set(card.id, Math.min(maxC, (counts.get(card.id) || 0) + Math.max(1, Math.min(maxC, cnt))));
   }
   if (counts.size === 0) throw new Error('デッキコードまたはカードリストを認識できませんでした');
-  return { name, god_id: godId || 'S1-001', cards: [...counts.entries()] };
+  const finalGod = godId || 'S1-001';
+  const filteredCards = [...counts.entries()].filter(([cid]) => !isForbiddenByGod(cid, finalGod));
+  if (filteredCards.length === 0) throw new Error('有効なカードが見つかりません（ゴッド同名不可）');
+  return { name, god_id: finalGod, cards: filteredCards };
 }
 
 function openDeckImportModal(target = 'builder') {
@@ -6532,7 +6925,7 @@ function openDeckImportModal(target = 'builder') {
           saveCustomDeck();
           populateDeckSelects(null, 'custom');
         }
-        renderSavedDecksList();
+        renderSavedDecks();
         closeGenericModal();
         showToast(`CPUデッキに「${parsed.name}」をセットしました！`);
       } else {
@@ -6937,9 +7330,15 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('opp-god-card').addEventListener('click', (e) => {
     e.stopPropagation();
     const me = G.players[G.perspective], opp = G.players[1 - G.perspective];
-    if (isMyControl() && !activeBoardTarget && selectedAttackerUid !== null && opp.altar.every(x => !isGuardian(x))) {
-      const au = me.altar.find(x => x.uid === selectedAttackerUid); selectedAttackerUid = null;
-      if (au) { if (!G.matPlaced && !G.actedMain) G.actedMain = true; resolveAttackGod(me, au, opp); syncGameStateToPeer(); renderAll(); processModalQueue(); return; }
+    if (isMyControl() && !activeBoardTarget && selectedAttackerUid !== null) {
+      const au = me.altar.find(x => x.uid === selectedAttackerUid);
+      if (au && canAttackGodWithGuards(au, opp)) {
+        selectedAttackerUid = null;
+        if (!G.matPlaced && !G.actedMain) G.actedMain = true;
+        resolveAttackGod(me, au, opp);
+        if (G && G.winner === null && G.forceEndTurn) { G.forceEndTurn = false; finishEndTurnAfterCap(); return; }
+        syncGameStateToPeer(); renderAll(); processModalQueue(); return;
+      }
     }
     showFloatingInspector(opp.godId, null, e.clientX, true);
   });
@@ -7145,8 +7544,8 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btn-s009-revive')?.addEventListener('click', () => {
     if (!isMyControl() || activeBoardTarget) return;
     const me = G.players[G.perspective];
-    if (!me.magicCircles.includes('S1-009') || me.s009UsedTurn === G.turn) return;
-    const cands = [...new Set(me.grave.filter(g => ['神話生物','探索者'].includes(CARD_MAP[g].type) && g !== 'S1-052' && effectiveCost(me, g) <= me.matReady.length))];
+    if (!me.magicCircles.includes('S1-009') || me.s009UsedTurn === G.turn || altarSlots(me) >= 6) return;
+    const cands = [...new Set(me.grave.filter(g => ['神話生物','探索者'].includes(CARD_MAP[g].type) && !(CARD_MAP[g].text || '').includes('贄から出せない') && effectiveCost(me, g) <= me.matReady.length))];
     if (!cands.length) { showToast('コストを支払って贄から出せるユニットがいません', 'warn'); return; }
     openGenericModal(
       '[テレパシー媒体]イソグサ像：コストを支払って贄から召喚（1ターンに1度）',
@@ -7211,7 +7610,7 @@ window.addEventListener('DOMContentLoaded', () => {
   });
 
   ['db-search', 'db-type', 'db-cost', 'db-set'].forEach(id => document.getElementById(id)?.addEventListener('input', renderBuilder));
-  document.getElementById('builder-god-select').addEventListener('change', (e) => { customDeck.god_id = e.target.value; saveCustomDeck(); renderBuilder(); });
+  document.getElementById('builder-god-select').addEventListener('change', (e) => { setBuilderGod(e.target.value); });
   document.querySelectorAll('.btn-load-starter').forEach(b => b.addEventListener('click', () => {
     const st = STARTER_DECKS[Number(b.dataset.loadStarter)]; customDeck.god_id = st.god_id; customDeck.cards = st.cards.map(x => [...x]); saveCustomDeck(); renderBuilder(); showToast(`${st.name} を読み込みました`);
   }));

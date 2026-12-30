@@ -1,45 +1,49 @@
 {
   "meta": {
-    "version": "4.1 (v1.3 Restrained Set 1, 3-Way RPS Verified)",
-    "format": "ダカーポ（第一弾97枚限定・v1.3バランス調整版）",
-    "deck_count": 3,
+    "version": "5.0 (Set1+Set2+RE1 Optimal Recipes, 6-Way Verified)",
+    "format": "Set1+Set2+RE1 適正構築",
+    "deck_count": 6,
     "simulation_verified": {
-      "games_per_pair": 500,
-      "total_games": 1500,
-      "p1_win_rate": "49.6%",
-      "cthulhu_vs_hastur": "47.4% - 52.6% (ハスター有利)",
-      "cthulhu_vs_tsathoggua": "53.8% - 46.2% (クトゥルフ有利)",
-      "hastur_vs_tsathoggua": "42.4% - 57.6% (ツァトゥグア有利)",
+      "games_per_pair": 200,
+      "total_games": 3000,
+      "first_player_win_rate": "47.9%",
+      "avg_turns": 12.9,
+      "deckout_rate": "3.7%",
+      "over_6_altar_games": 0,
+      "runtime_errors": 0,
       "overall": {
-        "cthulhu": "50.6%",
-        "hastur": "47.5%",
-        "tsathoggua": "51.9%"
+        "cthulhu": "55.5%",
+        "hastur": "49.2%",
+        "tsathoggua": "52.1%",
+        "daoloth": "49.4%",
+        "ubbo_sathla": "48.1%",
+        "nyarlathotep": "45.7%"
       },
-      "rules": "毎ターン2ドロー(先攻T1=0) / 終了時手札上限5枚(超過は贄送り) / 初期マリガン / 後攻専用「神託マナ」(+1一時マナ)"
+      "rules": "毎ターン2ドロー(先攻T1=0) / 終了時手札上限5枚(超過は贄送り) / 初期マリガン / 後攻専用「神託マナ」(+1一時マナ) / 祭壇6枠上限"
     }
   },
   "decks": [
     {
       "id": "S1-STARTER-CTHULHU",
-      "name": "深海の呼び声（クトゥルフ・深き者ども）",
-      "format": "ダカーポ（第一弾97枚限定・v1.3バランス調整版）",
-      "archetype": "盤面デバフ・ミッドレンジ（対ツァトゥグア有利）",
-      "description": "G・クトゥルフの常時ATK-100（下限50）で盤面戦を制し、深き者ども・ゾス＆ユグ・ガタノソアの硬直・クトゥルフの触手で押し切る純正デッキ。",
+      "name": "深海の呼び声（クトゥルフ・適正構築）",
+      "format": "Set1+Set2+RE1 適正構築",
+      "archetype": "盤面デバフ・深き者どもミッドレンジ",
+      "description": "G・クトゥルフの常時ATK-200で盤面を制し、深き者ども・ルルイエ異本・バイアティス・四柱の子らの連携で押し切る適正構築。",
       "god_card": {
         "card_id": "S1-001",
         "full_name": "G・[悪夢の呼び声]クトゥルフ",
         "text": "封印されている間、常時相手の祭壇に出ている神話生物、探索者のATKを-100する。（ただしこの効果でATKは50未満にならない）"
       },
       "total_cards": 50,
-      "unique_cards": 18,
+      "unique_cards": 21,
       "cost_curve": {
         "1": 8,
         "2": 10,
-        "3": 8,
-        "4": 5,
-        "5": 11,
+        "3": 10,
+        "4": 6,
+        "5": 9,
         "6": 2,
-        "7+": 6
+        "7+": 5
       },
       "type_breakdown": {
         "神話生物": 30,
@@ -53,6 +57,22 @@
           "cost": 1,
           "atk": 150,
           "card_type": "神話生物",
+          "count": 3
+        },
+        {
+          "card_id": "S1-086",
+          "full_name": "信仰の報酬",
+          "cost": 1,
+          "atk": null,
+          "card_type": "呪文",
+          "count": 2
+        },
+        {
+          "card_id": "S1-096",
+          "full_name": "我が神に生贄を",
+          "cost": 1,
+          "atk": null,
+          "card_type": "呪文",
           "count": 3
         },
         {
@@ -72,19 +92,11 @@
           "count": 4
         },
         {
-          "card_id": "S1-086",
-          "full_name": "信仰の報酬",
-          "cost": 1,
-          "atk": null,
-          "card_type": "呪文",
-          "count": 2
-        },
-        {
-          "card_id": "S1-096",
-          "full_name": "我が神に生贄を",
-          "cost": 1,
-          "atk": null,
-          "card_type": "呪文",
+          "card_id": "S1-097",
+          "full_name": "[ゾス=オムモグの従者]ユグ",
+          "cost": 2,
+          "atk": 150,
+          "card_type": "神話生物",
           "count": 3
         },
         {
@@ -94,14 +106,6 @@
           "atk": 400,
           "card_type": "神話生物",
           "count": 4
-        },
-        {
-          "card_id": "S1-097",
-          "full_name": "[ゾス=オムモグの従者]ユグ",
-          "cost": 2,
-          "atk": 150,
-          "card_type": "神話生物",
-          "count": 3
         },
         {
           "card_id": "S1-005",
@@ -120,6 +124,14 @@
           "count": 2
         },
         {
+          "card_id": "S1-012",
+          "full_name": "[クトゥルフの秘密の姫]クティーラ",
+          "cost": 3,
+          "atk": 100,
+          "card_type": "神話生物",
+          "count": 2
+        },
+        {
           "card_id": "S1-006",
           "full_name": "[ゾス星からの飛来]クトゥルフの落とし子",
           "cost": 4,
@@ -133,7 +145,23 @@
           "cost": 4,
           "atk": null,
           "card_type": "呪文",
-          "count": 3
+          "count": 2
+        },
+        {
+          "card_id": "S2-159",
+          "full_name": "バイアティス",
+          "cost": 4,
+          "atk": 300,
+          "card_type": "神話生物",
+          "count": 2
+        },
+        {
+          "card_id": "S1-004",
+          "full_name": "[水底の案内本]ルルイエ異本",
+          "cost": 5,
+          "atk": null,
+          "card_type": "呪文",
+          "count": 2
         },
         {
           "card_id": "S1-007",
@@ -141,7 +169,7 @@
           "cost": 5,
           "atk": 400,
           "card_type": "神話生物",
-          "count": 4
+          "count": 2
         },
         {
           "card_id": "S1-016",
@@ -149,7 +177,7 @@
           "cost": 5,
           "atk": 500,
           "card_type": "神話生物",
-          "count": 4
+          "count": 2
         },
         {
           "card_id": "S1-082",
@@ -160,10 +188,10 @@
           "count": 3
         },
         {
-          "card_id": "S1-023",
-          "full_name": "[海から這い出る恐怖]深き者ども",
+          "card_id": "RE1-002",
+          "full_name": "RE：[深き者どもの父]ダゴン",
           "cost": 6,
-          "atk": 500,
+          "atk": 600,
           "card_type": "神話生物",
           "count": 2
         },
@@ -181,7 +209,7 @@
           "cost": 8,
           "atk": null,
           "card_type": "呪文",
-          "count": 3
+          "count": 2
         },
         {
           "card_id": "S1-013",
@@ -195,43 +223,35 @@
     },
     {
       "id": "S1-STARTER-HASTUR",
-      "name": "黄衣の旋風（ハスター・風と贄コンボ）",
-      "format": "ダカーポ（第一弾97枚限定・v1.3バランス調整版）",
-      "archetype": "風コンボ＆封印0逆転リセット（対クトゥルフ有利）",
-      "description": "ATK300以上の主力と風呪文でクトゥルフのデバフを乗り越え、G・ハスターの封印全解除リセット（相手祭壇最大4体を贄送り＋贄2・マナ1・手札2除外）で逆転を決める純正デッキ。",
+      "name": "黄衣の旋風（ハスター・適正構築）",
+      "format": "Set1+Set2+RE1 適正構築",
+      "archetype": "風コンボ＆蜂蜜酒・封印0逆転リセット",
+      "description": "ATK300以上の主力とRE寒風・RE蜂蜜酒・加速ビヤーキーを採用し、高回転で贄を肥やして黄衣の王覚醒から逆転を決める適正構築。",
       "god_card": {
         "card_id": "S1-002",
         "full_name": "G・[黄衣の王]ハスター",
         "text": "封印が全て外された時、相手の祭壇にいる神話生物、探索者を最大4体選んで贄に置き、相手の贄から2枚、マナゾーンから1枚、手札から2枚をゲームから除外する。\n封印がすべて外れている間、相手と自分の贄には+15枚贄があるとして扱う。（この仮想のカードは除外したり祭壇に出したりマナとして扱ったりできない）"
       },
       "total_cards": 50,
-      "unique_cards": 21,
+      "unique_cards": 20,
       "cost_curve": {
-        "0": 5,
-        "1": 9,
-        "2": 12,
-        "3": 2,
-        "4": 7,
+        "0": 6,
+        "1": 6,
+        "2": 13,
+        "3": 4,
+        "4": 4,
         "5": 9,
-        "6": 5,
-        "7+": 1
+        "6": 6,
+        "7+": 2
       },
       "type_breakdown": {
-        "呪文": 19,
-        "神話生物": 21,
+        "呪文": 24,
+        "神話生物": 16,
         "探索者": 4,
         "印": 2,
         "エリア": 4
       },
       "cards": [
-        {
-          "card_id": "S1-043",
-          "full_name": "春風",
-          "cost": 1,
-          "atk": null,
-          "card_type": "呪文",
-          "count": 4
-        },
         {
           "card_id": "S1-041",
           "full_name": "突風",
@@ -241,20 +261,28 @@
           "count": 3
         },
         {
-          "card_id": "S1-042",
-          "full_name": "寒風",
+          "card_id": "RE1-007",
+          "full_name": "RE：寒風",
           "cost": 0,
           "atk": null,
           "card_type": "呪文",
-          "count": 2
+          "count": 3
         },
         {
-          "card_id": "S1-049",
-          "full_name": "[見えぬ半霊体]黄色フードの少年",
+          "card_id": "S1-043",
+          "full_name": "春風",
           "cost": 1,
-          "atk": 50,
-          "card_type": "神話生物",
-          "count": 2
+          "atk": null,
+          "card_type": "呪文",
+          "count": 3
+        },
+        {
+          "card_id": "S1-096",
+          "full_name": "我が神に生贄を",
+          "cost": 1,
+          "atk": null,
+          "card_type": "呪文",
+          "count": 3
         },
         {
           "card_id": "S1-050",
@@ -286,14 +314,6 @@
           "cost": 2,
           "atk": null,
           "card_type": "呪文",
-          "count": 2
-        },
-        {
-          "card_id": "S1-096",
-          "full_name": "我が神に生贄を",
-          "cost": 1,
-          "atk": null,
-          "card_type": "呪文",
           "count": 3
         },
         {
@@ -305,11 +325,11 @@
           "count": 2
         },
         {
-          "card_id": "S1-034",
-          "full_name": "[寒波巻き起こす風]イタクァ",
-          "cost": 4,
-          "atk": 100,
-          "card_type": "神話生物",
+          "card_id": "S1-044",
+          "full_name": "[風なびく]黒きハリ湖",
+          "cost": 3,
+          "atk": null,
+          "card_type": "エリア",
           "count": 2
         },
         {
@@ -318,15 +338,15 @@
           "cost": 4,
           "atk": null,
           "card_type": "呪文",
-          "count": 3
+          "count": 2
         },
         {
-          "card_id": "S1-035",
-          "full_name": "[風の巨体]イタクァ",
+          "card_id": "RE1-009",
+          "full_name": "RE：[退廃の]黄金の蜂蜜酒",
           "cost": 5,
-          "atk": 500,
-          "card_type": "神話生物",
-          "count": 1
+          "atk": null,
+          "card_type": "呪文",
+          "count": 3
         },
         {
           "card_id": "S1-036",
@@ -334,7 +354,7 @@
           "cost": 5,
           "atk": 400,
           "card_type": "神話生物",
-          "count": 3
+          "count": 2
         },
         {
           "card_id": "S1-037",
@@ -342,22 +362,22 @@
           "cost": 5,
           "atk": 400,
           "card_type": "神話生物",
-          "count": 3
+          "count": 2
         },
         {
           "card_id": "S1-056",
           "full_name": "戯曲『黄衣の王』",
-          "cost": 5,
+          "cost": 4,
           "atk": null,
           "card_type": "呪文",
           "count": 2
         },
         {
-          "card_id": "S1-044",
-          "full_name": "[風なびく]黒きハリ湖",
-          "cost": 4,
+          "card_id": "S1-082",
+          "full_name": "エルダーサイン",
+          "cost": 5,
           "atk": null,
-          "card_type": "エリア",
+          "card_type": "呪文",
           "count": 2
         },
         {
@@ -382,45 +402,45 @@
           "cost": 6,
           "atk": 1000,
           "card_type": "神話生物",
-          "count": 1
+          "count": 2
         },
         {
-          "card_id": "S1-038",
-          "full_name": "[忌々しき双子]ロイガー＆ツァール",
+          "card_id": "RE1-010",
+          "full_name": "RE：[退廃の加速する蜂蜜酒]ビヤーキー",
           "cost": 7,
           "atk": 500,
           "card_type": "神話生物",
-          "count": 1
+          "count": 2
         }
       ]
     },
     {
       "id": "S1-STARTER-TSATHOGGUA",
-      "name": "地底の増殖（ツァトゥグア・無形の落とし子）",
-      "format": "ダカーポ（第一弾97枚限定・v1.3バランス調整版）",
-      "archetype": "贄蘇生・無コスト展開（対ハスター有利）",
-      "description": "無形の落とし子・ヴーアミ族・ツァトゥグァの末裔・エイボンを贄から無コスト展開。ハスターの封印0除去も贄からの再展開で乗り越えて押し切る純正テーマデッキ。",
+      "name": "地底の増殖（ツァトゥグア・適正構築）",
+      "format": "Set1+Set2+RE1 適正構築",
+      "archetype": "贄蘇生・貫通＆無コスト物量展開",
+      "description": "無形の落とし子・RE貫く黒体・エイボンの書・ツァトゥグァの末裔を贄から無コスト展開して盤面を制圧する適正構築。",
       "god_card": {
         "card_id": "S1-003",
         "full_name": "G・[怠惰なる恐怖]ツァトゥグア",
         "text": "自身の封印が外されるたびに贄から神話生物もしくは探索者を1体、以下のコスト以下で無コストで出してよい。\n残りの封印（これ以上ある場合のコスト上限）\n5~4：5以下\n3~2：7以下\n1~0：9以下"
       },
       "total_cards": 50,
-      "unique_cards": 16,
+      "unique_cards": 19,
       "cost_curve": {
-        "1": 6,
-        "2": 8,
-        "3": 7,
-        "4": 17,
-        "5": 5,
-        "6": 4,
-        "7+": 3
+        "1": 7,
+        "2": 11,
+        "3": 6,
+        "4": 15,
+        "5": 6,
+        "6": 3,
+        "7+": 2
       },
       "type_breakdown": {
-        "神話生物": 26,
+        "神話生物": 28,
         "呪文": 14,
         "エリア": 5,
-        "探索者": 5
+        "探索者": 3
       },
       "cards": [
         {
@@ -429,15 +449,7 @@
           "cost": 1,
           "atk": 100,
           "card_type": "神話生物",
-          "count": 2
-        },
-        {
-          "card_id": "S1-069",
-          "full_name": "[1つに溶けゆく]無形の落とし子",
-          "cost": 2,
-          "atk": 70,
-          "card_type": "神話生物",
-          "count": 4
+          "count": 3
         },
         {
           "card_id": "S1-096",
@@ -445,6 +457,14 @@
           "cost": 1,
           "atk": null,
           "card_type": "呪文",
+          "count": 4
+        },
+        {
+          "card_id": "S1-069",
+          "full_name": "[1つに溶けゆく]無形の落とし子",
+          "cost": 2,
+          "atk": 70,
+          "card_type": "神話生物",
           "count": 4
         },
         {
@@ -464,12 +484,28 @@
           "count": 4
         },
         {
+          "card_id": "RE1-013",
+          "full_name": "RE：[退廃の不定形なる塊]無形の落とし子",
+          "cost": 3,
+          "atk": 450,
+          "card_type": "神話生物",
+          "count": 2
+        },
+        {
           "card_id": "S1-065",
           "full_name": "[暗き地下世界]クン=ヤン",
-          "cost": 3,
+          "cost": 2,
           "atk": null,
           "card_type": "エリア",
           "count": 3
+        },
+        {
+          "card_id": "RE1-012",
+          "full_name": "RE：[退廃の貫く黒体]無形の落とし子",
+          "cost": 4,
+          "atk": 600,
+          "card_type": "神話生物",
+          "count": 2
         },
         {
           "card_id": "S1-071",
@@ -477,7 +513,7 @@
           "cost": 4,
           "atk": 400,
           "card_type": "神話生物",
-          "count": 4
+          "count": 3
         },
         {
           "card_id": "S1-072",
@@ -485,7 +521,7 @@
           "cost": 4,
           "atk": 500,
           "card_type": "神話生物",
-          "count": 4
+          "count": 3
         },
         {
           "card_id": "S1-076",
@@ -493,7 +529,7 @@
           "cost": 4,
           "atk": 500,
           "card_type": "神話生物",
-          "count": 4
+          "count": 3
         },
         {
           "card_id": "S1-078",
@@ -501,12 +537,20 @@
           "cost": 4,
           "atk": 100,
           "card_type": "探索者",
-          "count": 3
+          "count": 2
         },
         {
           "card_id": "S1-095",
           "full_name": "無形の分裂",
           "cost": 4,
+          "atk": null,
+          "card_type": "呪文",
+          "count": 2
+        },
+        {
+          "card_id": "S1-079",
+          "full_name": "[ツァトゥグアの記述]エイボンの書",
+          "cost": 9,
           "atk": null,
           "card_type": "呪文",
           "count": 2
@@ -525,7 +569,7 @@
           "cost": 5,
           "atk": null,
           "card_type": "呪文",
-          "count": 3
+          "count": 2
         },
         {
           "card_id": "S1-075",
@@ -533,22 +577,22 @@
           "cost": 6,
           "atk": 500,
           "card_type": "神話生物",
-          "count": 4
+          "count": 2
+        },
+        {
+          "card_id": "S1-073",
+          "full_name": "[肥大する形なき者]無形の落とし子",
+          "cost": 5,
+          "atk": 500,
+          "card_type": "神話生物",
+          "count": 2
         },
         {
           "card_id": "S1-077",
           "full_name": "[崇拝者]魔導士エイボン",
-          "cost": 7,
-          "atk": 300,
+          "cost": 6,
+          "atk": 400,
           "card_type": "探索者",
-          "count": 2
-        },
-        {
-          "card_id": "S1-067",
-          "full_name": "[温和なるツァトゥグアの怒り]逆鱗",
-          "cost": 8,
-          "atk": null,
-          "card_type": "呪文",
           "count": 1
         }
       ]

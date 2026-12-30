@@ -3,267 +3,497 @@
   "decks": [
     {
       "id": "S2-ST-DAO",
-      "name": "ダオロス：狂気と福音のヴェール",
-      "set": "第二弾",
-      "archetype": "カウンター＆自壊福音コンボ",
-      "description": "ダオロスの模型で自軍に『狂気』を与え、ミ=ゴやティンダロスの猟犬の『福音』を連鎖させるテクニカルデッキ。",
+      "name": "ダオロス：狂気と福音のヴェール（適正構築）",
+      "set": "Set1+Set2+RE1 適正構築",
+      "archetype": "低コスト福音連鎖＆カウンター制圧",
+      "description": "グール＆ミ=ゴの軽量福音ユニットを罰当たりな信仰やダオロスの模型で能動的に割り、アド差と封印破壊を重ねる適正構築。",
       "god_card": {
         "card_id": "S2-001",
         "name": "G・[ヴェールを被るもの]ダオロス"
       },
       "cards": [
         {
+          "card_id": "S2-111",
+          "name": "罰当たりな信仰",
+          "cost": 1,
+          "atk": null,
+          "card_type": "呪文",
+          "count": 4
+        },
+        {
           "card_id": "S2-045",
           "name": "[下級種族]ミ=ゴ",
+          "cost": 2,
+          "atk": 100,
+          "card_type": "神話生物",
           "count": 4
+        },
+        {
+          "card_id": "S2-156",
+          "name": "[囚われはりつけ]グール",
+          "cost": 2,
+          "atk": 1000,
+          "card_type": "神話生物",
+          "count": 4
+        },
+        {
+          "card_id": "S2-157",
+          "name": "[死肉を貪る]グール",
+          "cost": 2,
+          "atk": 200,
+          "card_type": "神話生物",
+          "count": 3
+        },
+        {
+          "card_id": "S2-123",
+          "name": "意味ある犠牲",
+          "cost": 2,
+          "atk": null,
+          "card_type": "印",
+          "count": 3
         },
         {
           "card_id": "S2-175",
           "name": "信仰の解放",
-          "count": 4
+          "cost": 2,
+          "atk": null,
+          "card_type": "呪文",
+          "count": 3
         },
         {
           "card_id": "S2-049",
           "name": "ダオロスの模型",
+          "cost": 3,
+          "atk": null,
+          "card_type": "魔法陣",
           "count": 4
         },
         {
           "card_id": "S2-039",
           "name": "ミ=ゴ",
+          "cost": 3,
+          "atk": 300,
+          "card_type": "神話生物",
           "count": 4
         },
         {
           "card_id": "S2-051",
           "name": "暗黒を剝ぎ取るもの",
-          "count": 4
-        },
-        {
-          "card_id": "S2-050",
-          "name": "真実の贈り物",
+          "cost": 3,
+          "atk": 200,
+          "card_type": "神話生物",
           "count": 3
         },
         {
           "card_id": "S2-055",
           "name": "星の精",
+          "cost": 3,
+          "atk": 210,
+          "card_type": "神話生物",
           "count": 3
         },
         {
           "card_id": "S2-041",
           "name": "[不快なる羽音]ミ=ゴ",
-          "count": 4
+          "cost": 4,
+          "atk": 300,
+          "card_type": "神話生物",
+          "count": 3
         },
         {
           "card_id": "S2-044",
           "name": "[共闘]ミ=ゴ",
-          "count": 3
+          "cost": 4,
+          "atk": 400,
+          "card_type": "神話生物",
+          "count": 2
         },
         {
-          "card_id": "S2-040",
-          "name": "サーマーの儀式",
-          "count": 3
+          "card_id": "S2-066",
+          "name": "Queen in Red",
+          "cost": 4,
+          "atk": null,
+          "card_type": "呪文",
+          "count": 2
+        },
+        {
+          "card_id": "S2-050",
+          "name": "真実の贈り物",
+          "cost": 3,
+          "atk": null,
+          "card_type": "呪文",
+          "count": 1
         },
         {
           "card_id": "S2-042",
           "name": "[雪男]ミ=ゴ",
+          "cost": 5,
+          "atk": 500,
+          "card_type": "神話生物",
           "count": 3
         },
         {
           "card_id": "S2-038",
           "name": "ミ=ゴの電気銃",
-          "count": 3
-        },
-        {
-          "card_id": "S2-043",
-          "name": "[狂気の造形]ダオロスの模型",
+          "cost": 5,
+          "atk": null,
+          "card_type": "呪文",
           "count": 2
         },
         {
           "card_id": "S2-059",
           "name": "[逃れられぬ恐怖]ティンダロスの猟犬",
-          "count": 3
-        },
-        {
-          "card_id": "S2-057",
-          "name": "ティンダロスの猟犬",
-          "count": 3
+          "cost": 6,
+          "atk": 500,
+          "card_type": "神話生物",
+          "count": 2
         }
-      ]
+      ],
+      "total_cards": 50,
+      "unique_cards": 17,
+      "cost_curve": {
+        "1": 4,
+        "2": 17,
+        "3": 15,
+        "4": 7,
+        "5": 5,
+        "6": 2
+      },
+      "type_breakdown": {
+        "呪文": 12,
+        "神話生物": 31,
+        "印": 3,
+        "魔法陣": 4
+      }
     },
     {
       "id": "S2-ST-UBO",
-      "name": "ウボ=サスラ：原初の造物主",
-      "set": "第二弾",
-      "archetype": "効果なし高打点ビート＆水晶育成",
-      "description": "ウボ=サスラで手札から原初の生物を生み出し、ゾン・メザマレックと水晶で守護・祝福・恩恵を与えて圧倒するデッキ。",
+      "name": "ウボ=サスラ：原初の造物主（適正構築）",
+      "set": "Set1+Set2+RE1 適正構築",
+      "archetype": "効果なし高打点＆水晶育成ビート",
+      "description": "ATKダウン免疫と水晶の守護・祝福・恩恵を噛み合わせ、ウボ=サスラの雛や創世の刻で盤面を圧倒する適正構築。",
       "god_card": {
         "card_id": "S2-002",
         "name": "G・[万物の造物主]ウボ=サスラ"
       },
       "cards": [
         {
-          "card_id": "S2-017",
-          "name": "ウボ=サスラからの生き物",
+          "card_id": "S2-010",
+          "name": "[創られた奴隷]ショゴス",
+          "cost": 2,
+          "atk": 150,
+          "card_type": "神話生物",
           "count": 4
         },
         {
-          "card_id": "S2-010",
-          "name": "[創られた奴隷]ショゴス",
-          "count": 4
+          "card_id": "S2-120",
+          "name": "[奇跡の生還]いけにえ",
+          "cost": 2,
+          "atk": 250,
+          "card_type": "探索者",
+          "count": 3
+        },
+        {
+          "card_id": "S2-175",
+          "name": "信仰の解放",
+          "cost": 2,
+          "atk": null,
+          "card_type": "呪文",
+          "count": 3
         },
         {
           "card_id": "S2-030",
           "name": "ゾン・メザマレック",
+          "cost": 3,
+          "atk": 350,
+          "card_type": "探索者",
           "count": 4
         },
         {
           "card_id": "S2-032",
           "name": "[追憶の恐怖]ゾン・メザマレックの水晶",
+          "cost": 3,
+          "atk": null,
+          "card_type": "魔法陣",
           "count": 4
         },
         {
           "card_id": "S2-035",
           "name": "[生命誕生の軌跡]ゾン・メザマレックの水晶",
+          "cost": 4,
+          "atk": null,
+          "card_type": "魔法陣",
           "count": 3
-        },
-        {
-          "card_id": "S2-034",
-          "name": "[先祖の意思継ぐ]ポール・トリガーディス",
-          "count": 3
-        },
-        {
-          "card_id": "S2-008",
-          "name": "[反旗翻す]ショゴス",
-          "count": 4
         },
         {
           "card_id": "S2-018",
           "name": "[母体の保護]ウボ=サスラの雛",
+          "cost": 4,
+          "atk": 300,
+          "card_type": "神話生物",
+          "count": 4
+        },
+        {
+          "card_id": "S2-028",
+          "name": "[古の文明都市]南極大陸",
+          "cost": 4,
+          "atk": null,
+          "card_type": "エリア",
+          "count": 2
+        },
+        {
+          "card_id": "S2-066",
+          "name": "Queen in Red",
+          "cost": 4,
+          "atk": null,
+          "card_type": "呪文",
+          "count": 2
+        },
+        {
+          "card_id": "S2-008",
+          "name": "[反旗翻す]ショゴス",
+          "cost": 5,
+          "atk": 300,
+          "card_type": "神話生物",
           "count": 3
+        },
+        {
+          "card_id": "S2-014",
+          "name": "[テケリ・リ]古のもの",
+          "cost": 5,
+          "atk": 350,
+          "card_type": "神話生物",
+          "count": 2
         },
         {
           "card_id": "S2-021",
           "name": "[忌々しき誕生]ウボ=サスラからの生き物",
+          "cost": 5,
+          "atk": 600,
+          "card_type": "神話生物",
           "count": 4
         },
         {
           "card_id": "S2-026",
           "name": "[親喰いの下剋上]ウボ=サスラの雛",
+          "cost": 5,
+          "atk": 500,
+          "card_type": "神話生物",
+          "count": 2
+        },
+        {
+          "card_id": "S2-005",
+          "name": "創世の刻",
+          "cost": 5,
+          "atk": null,
+          "card_type": "呪文",
           "count": 3
         },
         {
           "card_id": "S2-027",
           "name": "ウボ=サスラの雛",
-          "count": 3
-        },
-        {
-          "card_id": "S2-005",
-          "name": "創世の刻",
-          "count": 3
+          "cost": 5,
+          "atk": 300,
+          "card_type": "神話生物",
+          "count": 1
         },
         {
           "card_id": "S2-020",
           "name": "[原初の探究]ゾン・メザマレック",
+          "cost": 7,
+          "atk": 500,
+          "card_type": "探索者",
           "count": 3
         },
         {
           "card_id": "S2-031",
           "name": "[蠢く四肢]ウボ=サスラからの生き物",
-          "count": 3
+          "cost": 8,
+          "atk": 850,
+          "card_type": "神話生物",
+          "count": 2
         },
         {
           "card_id": "S2-029",
           "name": "[生命の帰着]ウボ=サスラからの生き物",
-          "count": 2
+          "cost": 9,
+          "atk": 800,
+          "card_type": "神話生物",
+          "count": 1
         }
-      ]
+      ],
+      "total_cards": 50,
+      "unique_cards": 18,
+      "cost_curve": {
+        "2": 10,
+        "3": 8,
+        "4": 11,
+        "5": 15,
+        "7+": 6
+      },
+      "type_breakdown": {
+        "神話生物": 23,
+        "探索者": 10,
+        "呪文": 8,
+        "魔法陣": 7,
+        "エリア": 2
+      }
     },
     {
       "id": "S2-ST-NYAR",
-      "name": "ニャルラトホテプ：這いよる混沌",
-      "set": "第二弾",
-      "archetype": "開幕封印0・天啓＆全体守護コントロール",
-      "description": "開幕から封印0で『天啓』をフル稼働させ、全体守護の鉄壁と4択の策謀でゲームを支配する変則デッキ。",
+      "name": "ニャルラトホテプ：這いよる混沌（適正構築）",
+      "set": "Set1+Set2+RE1 適正構築",
+      "archetype": "開幕封印0解放＆天啓コントロール",
+      "description": "開幕6封印解除から高確率で解放ユニットを着地させて全体守護を構え、隠匿・蘇生・天啓の「'」勢と無限の姿'で制圧する適正構築。",
       "god_card": {
         "card_id": "S2-003",
         "name": "G・[這いよる混沌]ニャルラトホテプ"
       },
       "cards": [
         {
-          "card_id": "S2-077",
-          "name": "悪心影'",
+          "card_id": "S2-092",
+          "name": "嘆きもだえるもの'",
+          "cost": 1,
+          "atk": 10,
+          "card_type": "神話生物",
+          "count": 2
+        },
+        {
+          "card_id": "S2-157",
+          "name": "[死肉を貪る]グール",
+          "cost": 2,
+          "atk": 200,
+          "card_type": "神話生物",
           "count": 4
         },
         {
           "card_id": "S2-099",
           "name": "暗黒の男'",
-          "count": 4
-        },
-        {
-          "card_id": "S2-175",
-          "name": "信仰の解放",
+          "cost": 2,
+          "atk": 250,
+          "card_type": "神話生物",
           "count": 3
         },
         {
           "card_id": "S2-060",
           "name": "血塗られた舌'",
+          "cost": 3,
+          "atk": 400,
+          "card_type": "神話生物",
           "count": 4
         },
         {
           "card_id": "S2-084",
           "name": "[闇なる織田信長]悪心影'",
+          "cost": 3,
+          "atk": 300,
+          "card_type": "神話生物",
+          "count": 2
+        },
+        {
+          "card_id": "S2-088",
+          "name": "這いよる霧'",
+          "cost": 3,
+          "atk": null,
+          "card_type": "呪文",
+          "count": 2
+        },
+        {
+          "card_id": "S2-018",
+          "name": "[母体の保護]ウボ=サスラの雛",
+          "cost": 4,
+          "atk": 300,
+          "card_type": "神話生物",
+          "count": 4
+        },
+        {
+          "card_id": "S2-159",
+          "name": "バイアティス",
+          "cost": 4,
+          "atk": 300,
+          "card_type": "神話生物",
+          "count": 4
+        },
+        {
+          "card_id": "S2-066",
+          "name": "Queen in Red",
+          "cost": 4,
+          "atk": null,
+          "card_type": "呪文",
           "count": 3
         },
         {
           "card_id": "S2-073",
           "name": "暗黒のファラオ'",
-          "count": 4
-        },
-        {
-          "card_id": "S2-072",
-          "name": "膨らんだ女'",
+          "cost": 4,
+          "atk": 300,
+          "card_type": "神話生物",
           "count": 3
         },
         {
           "card_id": "S2-076",
           "name": "黒いライオン'",
-          "count": 4
-        },
-        {
-          "card_id": "S2-062",
-          "name": "闇をさまようもの'",
-          "count": 4
+          "cost": 4,
+          "atk": 450,
+          "card_type": "神話生物",
+          "count": 3
         },
         {
           "card_id": "S2-063",
           "name": "ナイ神父'",
+          "cost": 5,
+          "atk": 400,
+          "card_type": "神話生物",
+          "count": 3
+        },
+        {
+          "card_id": "S2-070",
+          "name": "[混沌に願いを]星の智慧派",
+          "cost": 6,
+          "atk": 300,
+          "card_type": "神話生物",
+          "count": 3
+        },
+        {
+          "card_id": "S2-071",
+          "name": "[型なき千の姿]無貌の神'",
+          "cost": 7,
+          "atk": 600,
+          "card_type": "神話生物",
           "count": 4
-        },
-        {
-          "card_id": "S2-090",
-          "name": "骨格の恐怖'",
-          "count": 3
-        },
-        {
-          "card_id": "S2-102",
-          "name": "赤の女王'",
-          "count": 3
-        },
-        {
-          "card_id": "S2-093",
-          "name": "幻夢境(ドリームランド)",
-          "count": 2
         },
         {
           "card_id": "S2-095",
           "name": "ルログ'",
+          "cost": 8,
+          "atk": 400,
+          "card_type": "神話生物",
           "count": 3
         },
         {
           "card_id": "S2-067",
           "name": "[無限の姿]ニャルラトホテプ'",
-          "count": 2
+          "cost": 20,
+          "atk": 1300,
+          "card_type": "神話生物",
+          "count": 3
         }
-      ]
+      ],
+      "total_cards": 50,
+      "unique_cards": 16,
+      "cost_curve": {
+        "1": 2,
+        "2": 7,
+        "3": 8,
+        "4": 17,
+        "5": 3,
+        "6": 3,
+        "7+": 10
+      },
+      "type_breakdown": {
+        "神話生物": 45,
+        "呪文": 5
+      }
     }
   ]
 }
