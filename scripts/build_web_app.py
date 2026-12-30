@@ -357,8 +357,9 @@ html_template = r'''<!DOCTYPE html>
       box-shadow: 0 9px 20px rgba(0, 0, 0, 0.85), 0 0 0 2px #c29642, inset 0 0 20px rgba(48, 22, 10, 0.50);
     }
     .card-stunned {
-      border-color: #7d2228;
-      filter: saturate(0.55) contrast(0.95);
+      border-color: #b84a50;
+      box-shadow: 0 9px 20px rgba(0, 0, 0, 0.85), 0 0 0 2px #9e2b33, inset 0 0 22px rgba(99, 22, 27, 0.55);
+      filter: saturate(0.32) brightness(0.86);
     }
     .card-pierce {
       border-color: #8a4620;
@@ -501,10 +502,10 @@ html_template = r'''<!DOCTYPE html>
         </div>
 
         <div class="flex items-center gap-1 sm:gap-1.5 md:hidden shrink-0">
-          <span id="online-status-pill-m" class="inline-flex items-center gap-1 px-1.5 sm:px-2 py-1 rounded bg-[#120b09] border border-[#4c2f25] text-[9px] sm:text-[10px] font-semibold text-[#d6c6af] whitespace-nowrap">
+          <button id="online-status-pill-m" type="button" title="オンライン対戦欄を開く" class="inline-flex items-center gap-1 px-1.5 sm:px-2 py-1 rounded bg-[#120b09] border border-[#4c2f25] hover:border-[#c29642]/50 text-[9px] sm:text-[10px] font-semibold text-[#d6c6af] whitespace-nowrap transition cursor-pointer">
             <span id="online-dot-m" class="w-1.5 h-1.5 rounded-full bg-[#7a6355] shrink-0" aria-hidden="true"></span>
             <span id="online-status-text-m">オフライン</span>
-          </span>
+          </button>
           <button id="btn-sfx-config-m" type="button" title="効果音ラボ等のMP3を登録・差し替え" class="px-1.5 sm:px-2 py-1 rounded bg-[#120b09] border border-[#4c2f25] text-[9px] sm:text-[10px] font-semibold text-[#d6c6af] hover:text-[#c29642] hover:border-[#c29642]/50 transition whitespace-nowrap">SE<span class="hidden sm:inline">設定</span></button>
           <button id="btn-sound-m" type="button" title="効果音オン/オフ" aria-label="効果音のオン・オフを切り替え" class="p-1 sm:p-1.5 rounded bg-[#120b09] border border-[#4c2f25] text-[#d6c6af] shrink-0">
             <i data-lucide="volume-2" class="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true"></i>
@@ -512,18 +513,17 @@ html_template = r'''<!DOCTYPE html>
         </div>
       </div>
 
-      <nav class="grid grid-cols-4 md:flex items-center gap-1 bg-[#120b09] p-1 rounded-lg border border-[#4c2f25]" aria-label="メインナビゲーション">
+      <nav class="grid grid-cols-3 md:flex items-center gap-1 bg-[#120b09] p-1 rounded-lg border border-[#4c2f25]" aria-label="メインナビゲーション">
         <button id="tab-lobby" type="button" class="nav-tab px-2 sm:px-3 py-1.5 rounded-md text-[11px] sm:text-xs font-bold transition bg-[#c29642] text-[#120b07] shadow-sm text-center whitespace-nowrap">ロビー</button>
-        <button id="tab-duel" type="button" class="nav-tab px-2 sm:px-3 py-1.5 rounded-md text-[11px] sm:text-xs font-semibold transition text-[#b5a289] hover:text-[#ece0cb] hover:bg-white/[0.04] text-center whitespace-nowrap">祭壇盤面</button>
         <button id="tab-builder" type="button" class="nav-tab px-2 sm:px-3 py-1.5 rounded-md text-[11px] sm:text-xs font-semibold transition text-[#b5a289] hover:text-[#ece0cb] hover:bg-white/[0.04] text-center whitespace-nowrap">構築(__TOTAL_CARDS__)</button>
         <button id="tab-rules" type="button" class="nav-tab px-2 sm:px-3 py-1.5 rounded-md text-[11px] sm:text-xs font-semibold transition text-[#b5a289] hover:text-[#ece0cb] hover:bg-white/[0.04] text-center whitespace-nowrap">ルール</button>
       </nav>
 
       <div class="hidden md:flex items-center gap-2">
-        <span id="online-status-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#120b09] border border-[#4c2f25] text-[11px] font-semibold text-[#d6c6af]">
+        <button id="online-status-pill" type="button" title="オンライン対戦欄を開く" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#120b09] border border-[#4c2f25] hover:border-[#c29642]/50 text-[11px] font-semibold text-[#d6c6af] transition cursor-pointer">
           <span id="online-dot" class="w-1.5 h-1.5 rounded-full bg-[#7a6355]" aria-hidden="true"></span>
           <span id="online-status-text">オフライン</span>
-        </span>
+        </button>
         <button id="btn-sfx-config" type="button" title="効果音ラボ等のMP3を登録・差し替え" class="px-2 py-1 rounded-md bg-[#120b09] border border-[#4c2f25] text-[11px] font-semibold text-[#d6c6af] hover:text-[#c29642] hover:border-[#c29642]/50 transition">SE設定</button>
         <button id="btn-sound" type="button" title="効果音オン/オフ" aria-label="効果音のオン・オフを切り替え" class="p-1.5 rounded-md bg-[#120b09] border border-[#4c2f25] text-[#d6c6af] hover:text-[#c29642] hover:border-[#c29642]/40 transition">
           <i data-lucide="volume-2" class="w-4 h-4" aria-hidden="true"></i>
@@ -539,93 +539,196 @@ html_template = r'''<!DOCTYPE html>
     <section class="surface-panel rounded-xl p-4 sm:p-5 space-y-3.5">
       <div class="flex flex-wrap items-end justify-between gap-2 border-b border-[#4c2f25] pb-3">
         <div>
-          <h2 class="font-serif-jp text-lg font-bold text-[#ece0cb]">公式スターター6柱（第一弾＋第二弾）</h2>
+          <h2 class="font-serif-jp text-lg font-bold text-[#ece0cb]">使用するデッキを選ぶ</h2>
+          <p class="text-[11px] text-[#b5a289] mt-0.5">CPU練習戦・オンライン対戦で共通して使用します（6柱カードか下のプルダウンで選択）。</p>
         </div>
         <div class="text-[11px] text-[#b5a289]">
           <span class="inline-block px-2.5 py-1 rounded bg-[#120b09] border border-[#4c2f25] leading-relaxed text-[#b5a289]">3すくみ相性: <b class="text-[#7bc4a5]">クトゥルフ</b> › <b class="text-[#cfa5ba]">ツァトゥグア</b> › <b class="text-[#e0b760]">ハスター</b> › <b class="text-[#7bc4a5]">クトゥルフ</b></span>
         </div>
       </div>
       <div id="lobby-god-cards" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
-      <div class="rounded-md border border-[#6b4535] bg-[#1c110e] p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div class="flex items-center flex-wrap gap-2 min-w-0">
-          <span class="px-2 py-0.5 rounded bg-[#9e1d24]/25 border border-[#c74a51]/50 text-[10px] font-bold text-[#f2b3b7] shrink-0">すぐ遊ぶ</span>
-          <span class="text-[11px] font-bold text-[#ece0cb]">CPU練習戦</span>
-          <label for="cpu-opp-deck" class="text-[11px] text-[#d6c6af]">相手デッキ：</label>
-          <select id="cpu-opp-deck" aria-label="CPU使用デッキ" class="bg-[#120b09] border border-[#845f4d] rounded-md px-2.5 py-1.5 text-[11px] text-[#ece0cb] max-w-[230px]"></select>
-          <button id="btn-import-cpu-deck" type="button" class="px-2.5 py-1.5 rounded-md bg-[#120b09] hover:bg-[#221410] border border-[#845f4d] text-[11px] font-semibold text-[#ece0cb] transition whitespace-nowrap">CPU用にインポート</button>
+      <div class="rounded-lg border border-[#5c3b2e] bg-[#120b09]/90 p-3 sm:p-3.5 grid grid-cols-1 md:grid-cols-[1.35fr_1fr_auto] gap-3 items-end text-xs">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-1.5 mb-1">
+            <label for="p2p-deck" class="text-[11px] text-[#d6c6af] font-bold">使用デッキ</label>
+            <div class="flex items-center gap-1.5">
+              <span id="lobby-deck-tag" class="hidden text-[10px] font-bold text-[#c29642] px-1.5 py-0.5 rounded bg-[#c29642]/15 border border-[#c29642]/35">★ カスタム使用中</span>
+              <span id="lobby-deck-count-pill" class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#192e26] text-[#85d1b0] border border-[#4d8570]">50枚 OK</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 min-w-0">
+            <div id="lobby-active-deck-sigil" class="w-9 h-9 rounded-lg bg-[#17100d] border border-[#5c3b2e] flex items-center justify-center shrink-0"></div>
+            <select id="p2p-deck" class="w-full min-w-0 bg-[#17100d] border border-[#845f4d] rounded-lg px-2.5 py-2 text-[#ece0cb] font-medium focus:border-[#c29642]"></select>
+          </div>
         </div>
-        <button id="btn-start-cpu-quick" type="button" class="px-4 py-2 rounded-md bg-[#9e1d24] hover:bg-[#b5252d] border border-[#c74a51]/60 text-xs font-extrabold text-[#f5ece2] transition whitespace-nowrap shadow">CPU練習戦へ</button>
+        <div class="min-w-0">
+          <label for="p2p-name" class="block text-[11px] text-[#d6c6af] font-bold mb-1">プレイヤー名</label>
+          <input id="p2p-name" type="text" value="プレイヤー1" maxlength="16" class="w-full bg-[#17100d] border border-[#845f4d] rounded-lg px-3 py-2 text-[#ece0cb] font-medium focus:border-[#c29642]" />
+        </div>
+        <button id="btn-lobby-to-builder" type="button" class="px-3.5 py-2 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-[#6b4535] text-xs font-bold text-[#ece0cb] transition whitespace-nowrap">デッキ編集へ</button>
       </div>
     </section>
 
-    <section class="surface-panel rounded-xl p-5 space-y-4">
-      <div class="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h2 class="font-serif-jp text-base sm:text-lg font-bold text-[#ece0cb]">オンラインルーム対戦</h2>
-          <p class="text-xs text-[#b5a289] mt-1">ルームIDまたは招待URLを共有して、別々の端末から手札非公開で対戦します。</p>
+    <section id="lobby-match-section" class="surface-panel rounded-xl p-4 sm:p-5 space-y-4">
+      <div id="p2p-invite-banner" class="hidden rounded-lg border border-[#4f8f75] bg-[#14241e]/95 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="px-2 py-0.5 rounded bg-[#234d3e] border border-[#6bb897]/60 text-[10px] font-bold text-[#d6eee4] shrink-0">招待リンク検出</span>
+          <span class="text-[#d6eee4] leading-snug">招待ルーム <b id="p2p-invite-room-code" class="font-mono text-[#e8c476] tracking-wider">----</b> を入力済みです。上のデッキを確認して「ルームに参加する」を押してください。</span>
         </div>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-        <div>
-          <label for="p2p-name" class="block text-[11px] text-[#b5a289] font-semibold mb-1">プレイヤー名</label>
-          <input id="p2p-name" type="text" value="プレイヤー1" maxlength="16" class="w-full bg-[#120b09] border border-[#845f4d] rounded-lg px-3 py-2 text-[#ece0cb] font-medium focus:border-[#c29642]" />
-        </div>
-        <div>
-          <div class="flex items-center justify-between mb-1">
-            <label for="p2p-deck" class="text-[11px] text-[#b5a289] font-semibold">使用デッキ</label>
-            <span id="lobby-deck-tag" class="hidden text-[10px] font-bold text-[#c29642] px-1.5 py-0.5 rounded bg-[#c29642]/15 border border-[#c29642]/35">★ カスタム使用中</span>
+      <div role="tablist" aria-label="対戦モード選択" class="grid grid-cols-2 gap-1.5 bg-[#120b09] p-1 rounded-lg border border-[#4c2f25]">
+        <button id="btn-lobby-mode-cpu" type="button" role="tab" aria-selected="true" aria-controls="lobby-panel-cpu" class="px-3 py-2.5 rounded-md text-left transition bg-[#c29642] text-[#120b07] shadow-sm">
+          <div class="text-xs sm:text-sm font-extrabold leading-tight">CPU練習戦</div>
+          <div id="lobby-cpu-tab-sub" class="text-[10px] opacity-80 mt-0.5 truncate">すぐ1人で練習</div>
+        </button>
+        <button id="btn-lobby-mode-online" type="button" role="tab" aria-selected="false" aria-controls="lobby-panel-online" class="px-3 py-2.5 rounded-md text-left transition text-[#d6c6af] hover:bg-white/[0.04]">
+          <div class="flex items-center gap-1.5 text-xs sm:text-sm font-extrabold leading-tight">
+            <span id="lobby-online-tab-dot" class="w-2 h-2 rounded-full bg-[#7a6355] shrink-0" aria-hidden="true"></span>
+            <span>オンライン対戦</span>
           </div>
-          <select id="p2p-deck" class="w-full bg-[#120b09] border border-[#845f4d] rounded-lg px-2.5 py-2 text-[#ece0cb] font-medium focus:border-[#c29642]"></select>
-        </div>
+          <div id="lobby-online-tab-sub" class="text-[10px] text-[#b5a289] mt-0.5 truncate">ID / URLで友達と対戦</div>
+        </button>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div class="surface-inset rounded-lg p-4 space-y-2.5">
-          <div class="text-[11px] font-bold text-[#d6c6af] flex items-center gap-1.5">
-            <span class="w-4 h-4 rounded bg-[#2b1517] text-[#f0959a] border border-[#8f383e] text-[10px] inline-flex items-center justify-center font-mono">1</span>
-            ルームを作る（ホスト）
+      <!-- Panel A: CPU Practice -->
+      <div id="lobby-panel-cpu" role="tabpanel" aria-labelledby="btn-lobby-mode-cpu" class="rounded-lg border border-[#6b4535] bg-[#1c110e] p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 text-xs">
+        <div class="flex flex-wrap items-center gap-2.5 min-w-0">
+          <div class="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-md bg-[#120b09] border border-[#5c3b2e] min-w-0 max-w-full">
+            <span id="cpu-my-deck-sigil" class="w-5 h-5 flex items-center justify-center shrink-0"></span>
+            <span id="cpu-my-deck-name" class="text-[11px] font-bold text-[#ece0cb] truncate max-w-[180px] sm:max-w-[220px]">公式スターター</span>
           </div>
-          <button id="btn-create-room" type="button" class="w-full py-2.5 rounded-lg bg-[#9e1d24] hover:bg-[#b5252d] border border-[#c74a51]/60 text-xs font-bold text-[#f5ece2] flex items-center justify-center gap-1.5 transition">
-            <i data-lucide="plus" class="w-3.5 h-3.5" aria-hidden="true"></i> ルームを作成して待機
-          </button>
-          <div id="host-room-box" class="hidden space-y-2 pt-1">
-            <div class="flex items-center justify-between bg-[#120b09] border border-[#c29642]/40 rounded-md px-2.5 py-1.5">
-              <span class="text-[10px] text-[#b5a289]">ROOM ID</span>
-              <span id="host-room-id" class="font-mono text-sm font-bold text-[#e8c476] tracking-wider">----</span>
+          <span class="px-2 py-0.5 rounded bg-[#9e1d24]/25 border border-[#c74a51]/50 text-[10px] font-mono font-extrabold text-[#f2b3b7] shrink-0">VS</span>
+          <div class="flex flex-wrap items-center gap-2 min-w-0">
+            <label for="cpu-opp-deck" class="text-[11px] font-semibold text-[#d6c6af] shrink-0">CPU相手：</label>
+            <select id="cpu-opp-deck" aria-label="CPU使用デッキ" class="bg-[#120b09] border border-[#845f4d] rounded-md px-2.5 py-1.5 text-[11px] text-[#ece0cb] max-w-[230px]"></select>
+            <button id="btn-import-cpu-deck" type="button" class="px-2.5 py-1.5 rounded-md bg-[#120b09] hover:bg-[#221410] border border-[#845f4d] text-[11px] font-semibold text-[#ece0cb] transition whitespace-nowrap">CPU用にインポート</button>
+          </div>
+        </div>
+        <button id="btn-start-cpu-quick" type="button" class="px-5 py-2.5 rounded-md bg-[#9e1d24] hover:bg-[#b5252d] border border-[#c74a51]/60 text-xs sm:text-sm font-extrabold text-[#f5ece2] transition whitespace-nowrap shadow shrink-0">CPU練習戦を開始</button>
+      </div>
+
+      <!-- Panel B: Online Multiplayer -->
+      <div id="lobby-panel-online" role="tabpanel" aria-labelledby="btn-lobby-mode-online" class="hidden space-y-4">
+        <div class="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 class="font-serif-jp text-base sm:text-lg font-bold text-[#ece0cb]">オンラインルーム対戦</h2>
+            <p class="text-xs text-[#b5a289] mt-0.5">ルームIDまたは招待URLを共有して、別々の端末から手札非公開で対戦します。</p>
+          </div>
+        </div>
+
+        <!-- 3-Step Progress Indicator -->
+        <ol class="grid grid-cols-3 gap-1.5 sm:gap-2 text-[10px] sm:text-[11px]" aria-label="オンライン対戦の手順">
+          <li id="p2p-step-1" class="rounded-lg border border-[#4f8f75] bg-[#14241e]/80 px-2 sm:px-3 py-2 flex items-center gap-1.5 font-bold text-[#85d1b0]">
+            <span class="w-4 h-4 rounded-full bg-[#234d3e] text-[#d6eee4] text-[10px] font-mono inline-flex items-center justify-center shrink-0">1</span>
+            <span class="truncate">デッキ確認</span>
+          </li>
+          <li id="p2p-step-2" class="rounded-lg border border-[#c29642] bg-[#c29642]/12 px-2 sm:px-3 py-2 flex items-center gap-1.5 font-bold text-[#e8c476]">
+            <span class="w-4 h-4 rounded-full bg-[#c29642] text-[#120b07] text-[10px] font-mono inline-flex items-center justify-center shrink-0">2</span>
+            <span class="truncate">部屋作成 / 参加</span>
+          </li>
+          <li id="p2p-step-3" class="rounded-lg border border-[#4c2f25] bg-[#120b09] px-2 sm:px-3 py-2 flex items-center gap-1.5 font-semibold text-[#b5a289]">
+            <span class="w-4 h-4 rounded-full bg-[#241713] text-[#b5a289] text-[10px] font-mono inline-flex items-center justify-center shrink-0">3</span>
+            <span class="truncate">準備完了・開始</span>
+          </li>
+        </ol>
+
+        <!-- Step 2: Setup Container (hidden once connected) -->
+        <div id="p2p-setup-panel" class="space-y-3.5">
+          <div role="tablist" aria-label="ホストまたはゲストを選択" class="grid grid-cols-2 gap-1.5 bg-[#120b09] p-1 rounded-lg border border-[#4c2f25]">
+            <button id="btn-p2p-role-host" type="button" role="tab" aria-selected="true" aria-controls="p2p-pane-host" class="py-2 px-3 rounded-md text-xs font-bold transition bg-[#9e1d24] text-[#f5ece2] shadow-sm">部屋を作る（ホスト）</button>
+            <button id="btn-p2p-role-guest" type="button" role="tab" aria-selected="false" aria-controls="p2p-pane-guest" class="py-2 px-3 rounded-md text-xs font-semibold transition text-[#b5a289] hover:text-[#ece0cb] hover:bg-white/[0.04]">部屋に参加（ゲスト）</button>
+          </div>
+
+          <div id="p2p-pane-host" role="tabpanel" aria-labelledby="btn-p2p-role-host" class="surface-inset rounded-lg p-4 space-y-3">
+            <p class="text-xs text-[#d6c6af] leading-relaxed">ルームを作成し、発行された <strong class="text-[#e8c476]">ルームID</strong> または <strong class="text-[#85d1b0]">招待URL</strong> を対戦相手に送ってください。</p>
+            <button id="btn-create-room" type="button" class="w-full sm:w-auto sm:min-w-[240px] py-2.5 px-5 rounded-lg bg-[#9e1d24] hover:bg-[#b5252d] border border-[#c74a51]/60 text-xs font-bold text-[#f5ece2] inline-flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="plus" class="w-3.5 h-3.5" aria-hidden="true"></i> ルームを作成して待機
+            </button>
+            <div id="host-room-box" class="hidden space-y-3 pt-1">
+              <div class="flex flex-wrap items-center justify-between gap-2 bg-[#120b09] border border-[#c29642]/50 rounded-lg px-3.5 py-2.5">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="text-[10px] font-bold tracking-wider text-[#b5a289]">ROOM ID</span>
+                  <span id="host-room-id" class="font-mono text-lg sm:text-xl font-extrabold text-[#e8c476] tracking-widest">----</span>
+                </div>
+                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[#c29642]/15 border border-[#c29642]/40 text-[10px] font-bold text-[#e8c476]">
+                  <span class="w-1.5 h-1.5 rounded-full bg-[#c29642] animate-pulse" aria-hidden="true"></span>待機中
+                </span>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button id="btn-copy-room-id" type="button" class="flex-1 min-w-[120px] py-2 px-3 rounded-md bg-white/[0.08] hover:bg-white/[0.14] border border-[#6b4535] text-xs font-semibold text-[#ece0cb] transition">IDをコピー</button>
+                <button id="btn-copy-room-url" type="button" class="flex-1 min-w-[130px] py-2 px-3 rounded-md bg-[#234d3e] hover:bg-[#2d614e] border border-[#4f8f75]/60 text-xs font-semibold text-[#ece0cb] transition">招待URLをコピー</button>
+                <button id="btn-cancel-host-room" type="button" class="py-2 px-3 rounded-md bg-[#2e1013] hover:bg-[#421317] border border-[#9e2b33] text-xs font-semibold text-[#f0959a] transition whitespace-nowrap">ルームを閉じる</button>
+              </div>
+              <p id="host-wait-msg" class="text-[11px] text-[#a3bed4] animate-pulse">相手の参加を待っています…</p>
             </div>
-            <div class="flex gap-1.5">
-              <button id="btn-copy-room-id" type="button" class="flex-1 py-1.5 rounded bg-white/[0.06] hover:bg-white/[0.12] text-[11px] font-semibold text-[#ece0cb] transition">IDコピー</button>
-              <button id="btn-copy-room-url" type="button" class="flex-1 py-1.5 rounded bg-[#234d3e] hover:bg-[#2d614e] text-[11px] font-semibold text-[#ece0cb] transition">招待URL</button>
+          </div>
+
+          <div id="p2p-pane-guest" role="tabpanel" aria-labelledby="btn-p2p-role-guest" class="hidden surface-inset rounded-lg p-4 space-y-3">
+            <p class="text-xs text-[#d6c6af] leading-relaxed">ホストから受け取った <strong class="text-[#e8c476]">ルームID</strong>（例: <code class="font-mono text-[#e8c476]">CTH-4829</code>）を入力して参加してください。</p>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="join-room-input" type="text" aria-label="参加するルームID" placeholder="ルームID (例: CTH-4829)" class="flex-1 min-w-0 bg-[#120b09] border border-[#845f4d] rounded-lg px-3 py-2.5 text-sm font-mono font-bold text-[#ece0cb] uppercase tracking-wider focus:border-[#6bb897]" />
+              <button id="btn-join-room" type="button" class="py-2.5 px-5 rounded-lg bg-[#234d3e] hover:bg-[#2d614e] border border-[#4f8f75]/60 text-xs font-bold text-[#f5ece2] inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap">
+                <i data-lucide="log-in" class="w-3.5 h-3.5" aria-hidden="true"></i> ルームに参加する
+              </button>
+              <button id="btn-cancel-join-room" type="button" class="hidden py-2.5 px-4 rounded-lg bg-[#2e1013] hover:bg-[#421317] border border-[#9e2b33] text-xs font-semibold text-[#f0959a] transition whitespace-nowrap">キャンセル</button>
             </div>
-            <p id="host-wait-msg" class="text-[11px] text-[#a3bed4] animate-pulse">相手の参加を待っています…</p>
+            <p id="join-status-msg" class="text-[11px] text-[#b5a289]">ホストのIDまたは招待URLで接続します。</p>
           </div>
         </div>
 
-        <div class="surface-inset rounded-lg p-4 space-y-2.5">
-          <div class="text-[11px] font-bold text-[#d6c6af] flex items-center gap-1.5">
-            <span class="w-4 h-4 rounded bg-[#192e26] text-[#85d1b0] border border-[#457863] text-[10px] inline-flex items-center justify-center font-mono">2</span>
-            ルームに参加（ゲスト）
+        <!-- Step 3: Connected VS Matchup Card -->
+        <div id="p2p-connected-bar" class="hidden rounded-lg bg-[#14241e]/95 border border-[#4d8570] p-4 space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#4d8570]/40 pb-2.5">
+            <div class="flex flex-wrap items-center gap-2 text-[11px]">
+              <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[#234d3e] text-[#d6eee4] font-bold">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#6bb897] animate-pulse" aria-hidden="true"></span>接続済
+              </span>
+              <span id="p2p-room-badge" class="font-mono font-bold text-[#e8c476] px-2 py-0.5 rounded bg-[#120b09]/80 border border-[#c29642]/40">ROOM: ----</span>
+              <span id="p2p-role-badge" class="text-[10px] font-bold text-[#d6c6af] px-2 py-0.5 rounded bg-[#120b09]/80 border border-[#5c3b2e]">役割未定</span>
+            </div>
+            <button id="btn-p2p-disconnect" type="button" class="px-2.5 py-1 rounded-md bg-[#2e1013] hover:bg-[#421317] border border-[#9e2b33] text-[11px] font-semibold text-[#f0959a] transition whitespace-nowrap">退室・切断</button>
           </div>
-          <input id="join-room-input" type="text" aria-label="参加するルームID" placeholder="ルームID (例: CTH-4829)" class="w-full bg-[#120b09] border border-[#845f4d] rounded-lg px-2.5 py-2 text-xs font-mono text-[#ece0cb] uppercase focus:border-[#6bb897]" />
-          <button id="btn-join-room" type="button" class="w-full py-2.5 rounded-lg bg-[#234d3e] hover:bg-[#2d614e] border border-[#4f8f75]/60 text-xs font-bold text-[#f5ece2] flex items-center justify-center gap-1.5 transition">
-            <i data-lucide="log-in" class="w-3.5 h-3.5" aria-hidden="true"></i> ルームに参加する
-          </button>
-          <p id="join-status-msg" class="text-[11px] text-[#b5a289]">ホストのIDまたは招待URLで接続します。</p>
-        </div>
-      </div>
 
-      <div id="p2p-connected-bar" class="hidden rounded-lg bg-[#14241e]/95 border border-[#4d8570] p-3 flex flex-wrap items-center justify-between gap-2.5">
-        <div class="space-y-1 min-w-0">
-          <div class="text-xs text-[#d6eee4] font-semibold" id="p2p-connected-text">接続完了</div>
-          <div class="flex flex-wrap items-center gap-1.5 text-[10px]">
-            <span id="p2p-ready-self-badge" class="px-2 py-0.5 rounded border border-[#6b4535] bg-white/[0.06] text-[#d6c6af] font-bold">自分：準備中</span>
-            <span id="p2p-ready-opp-badge" class="px-2 py-0.5 rounded border border-[#6b4535] bg-white/[0.06] text-[#d6c6af] font-bold">相手：準備中</span>
+          <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] gap-2.5 items-center">
+            <div class="rounded-lg bg-[#120b09]/85 border border-[#5c3b2e] p-3 space-y-2 min-w-0">
+              <div class="flex items-center justify-between gap-1.5 text-[10px]">
+                <span id="p2p-self-role-tag" class="font-bold text-[#c29642]">あなた（ホスト）</span>
+                <span id="p2p-ready-self-badge" class="px-2 py-0.5 rounded border border-[#6b4535] bg-white/[0.06] text-[#d6c6af] font-bold">準備中</span>
+              </div>
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div id="p2p-self-sigil" class="w-10 h-10 rounded-lg bg-[#17100d] border border-[#5c3b2e] flex items-center justify-center shrink-0"></div>
+                <div class="min-w-0">
+                  <div id="p2p-self-name" class="text-sm font-bold text-[#ece0cb] truncate">プレイヤー1</div>
+                  <div id="p2p-self-deck-name" class="text-[11px] text-[#b5a289] truncate">公式スターター</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="text-center font-mono text-xs font-extrabold text-[#f2b3b7] px-2.5 py-1 rounded bg-[#9e1d24]/25 border border-[#c74a51]/50 justify-self-center">VS</div>
+
+            <div class="rounded-lg bg-[#120b09]/85 border border-[#5c3b2e] p-3 space-y-2 min-w-0">
+              <div class="flex items-center justify-between gap-1.5 text-[10px]">
+                <span id="p2p-opp-role-tag" class="font-bold text-[#a3bed4]">相手（ゲスト）</span>
+                <span id="p2p-ready-opp-badge" class="px-2 py-0.5 rounded border border-[#6b4535] bg-white/[0.06] text-[#d6c6af] font-bold">準備中</span>
+              </div>
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div id="p2p-opp-sigil" class="w-10 h-10 rounded-lg bg-[#17100d] border border-[#5c3b2e] flex items-center justify-center shrink-0"></div>
+                <div class="min-w-0">
+                  <div id="p2p-opp-name" class="text-sm font-bold text-[#ece0cb] truncate">対戦相手</div>
+                  <div id="p2p-opp-deck-name" class="text-[11px] text-[#b5a289] truncate">待機中</div>
+                </div>
+              </div>
+            </div>
           </div>
-        </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <button id="btn-p2p-ready" type="button" class="px-3.5 py-1.5 rounded-md bg-[#234d3e] hover:bg-[#2d614e] text-[#ece0cb] text-xs font-bold transition">準備完了</button>
-          <button id="btn-p2p-start" type="button" disabled class="px-4 py-1.5 rounded-md bg-[#c29642] hover:bg-[#d4a957] disabled:opacity-40 disabled:cursor-not-allowed text-[#120b07] text-xs font-bold transition">対戦を開始</button>
+
+          <div class="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-[#4d8570]/40">
+            <div class="text-xs text-[#d6eee4] font-semibold leading-snug" id="p2p-connected-text">接続完了</div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button id="btn-p2p-ready" type="button" class="px-4 py-2 rounded-md bg-[#234d3e] hover:bg-[#2d614e] text-[#ece0cb] text-xs font-bold transition">準備完了にする</button>
+              <button id="btn-p2p-start" type="button" disabled class="px-4 py-2 rounded-md bg-[#c29642] hover:bg-[#d4a957] disabled:opacity-40 disabled:cursor-not-allowed text-[#120b07] text-xs font-extrabold transition">両者の準備待ち</button>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -653,7 +756,10 @@ html_template = r'''<!DOCTYPE html>
           <div id="opp-god-sigil" class="w-6 h-6 sm:w-7 sm:h-7 rounded bg-[#120b09] border border-[#4c2f25] flex items-center justify-center shrink-0"></div>
           <div class="min-w-0 leading-tight">
             <div class="font-serif-jp text-[11px] sm:text-xs font-bold text-[#ece0cb] truncate max-w-[104px] sm:max-w-[160px]" id="opp-god-name">G・ハスター</div>
-            <div class="text-[10px] text-[#b5a289] truncate max-w-[104px] sm:max-w-[160px]" id="opp-player-label">CPU</div>
+            <div class="flex items-center gap-1 min-w-0">
+              <span id="opp-order-badge" class="hidden shrink-0 px-1 py-0.5 rounded text-[9px] font-bold leading-none">後攻</span>
+              <span class="text-[10px] text-[#b5a289] truncate max-w-[80px] sm:max-w-[130px]" id="opp-player-label">CPU</span>
+            </div>
           </div>
         </button>
         <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
@@ -691,6 +797,7 @@ html_template = r'''<!DOCTYPE html>
     <!-- OPPONENT ALTAR (Open Ritual Playmat - Zero Nested Boxes) -->
     <section class="relative z-10 flex-1 min-h-0 px-3 sm:px-8 py-3 flex items-center justify-start sm:justify-center overflow-x-auto scrollbar-thin">
       <span class="absolute left-3 sm:left-4 top-1.5 text-[10px] tracking-[0.2em] text-[#b5a289] pointer-events-none font-serif-jp">相手の祭壇</span>
+      <div id="board-target-banner" class="hidden absolute top-2 left-1/2 -translate-x-1/2 z-30 px-3.5 py-1.5 rounded-full bg-[#63161b]/95 border border-[#e07278] text-[11px] font-extrabold text-[#fcebe8] shadow-xl max-w-[92vw] truncate pointer-events-none"></div>
       <div id="opp-extras" class="absolute right-3 sm:right-4 top-1.5 flex items-center gap-1.5 text-[10px] z-10"></div>
       <div id="opp-altar" class="flex items-center justify-start sm:justify-center gap-2 sm:gap-3 min-w-min mx-auto"></div>
     </section>
@@ -722,7 +829,10 @@ html_template = r'''<!DOCTYPE html>
           <div id="my-god-sigil" class="w-6 h-6 sm:w-7 sm:h-7 rounded bg-[#120b09] border border-[#4c2f25] flex items-center justify-center shrink-0"></div>
           <div class="min-w-0 leading-tight">
             <div class="font-serif-jp text-[11px] sm:text-xs font-bold text-[#ece0cb] truncate max-w-[116px] sm:max-w-[170px]" id="my-god-name">G・クトゥルフ</div>
-            <div class="text-[10px] text-[#6bb897] truncate max-w-[116px] sm:max-w-[170px]" id="my-player-label">あなた</div>
+            <div class="flex items-center gap-1 min-w-0">
+              <span id="my-order-badge" class="hidden shrink-0 px-1 py-0.5 rounded text-[9px] font-bold leading-none">先攻</span>
+              <span class="text-[10px] text-[#6bb897] truncate max-w-[80px] sm:max-w-[130px]" id="my-player-label">あなた</span>
+            </div>
           </div>
         </button>
         <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
@@ -1353,12 +1463,33 @@ html_template = r'''<!DOCTYPE html>
     </div>
   </div>
 
+  <!-- MODAL: LEAVE DUEL CONFIRM -->
+  <div id="modal-leave-duel" role="dialog" aria-modal="true" aria-labelledby="leave-duel-title" class="hidden fixed inset-0 z-[75] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md brass-panel rounded-xl p-5 space-y-4">
+      <div class="space-y-1.5">
+        <h2 id="leave-duel-title" class="font-serif-jp text-lg font-bold text-[#ece0cb]">対戦を終了してロビーへ戻りますか？</h2>
+        <p id="leave-duel-msg" class="text-xs text-[#d6c6af] leading-relaxed">進行中の対戦は破棄されます。よろしいですか？</p>
+      </div>
+      <div class="flex flex-wrap justify-end gap-2 pt-1">
+        <button id="btn-leave-duel-cancel" type="button" class="px-4 py-2 rounded-lg bg-white/[0.08] hover:bg-white/[0.14] border border-[#5c3b2e] text-xs font-bold text-[#ece0cb] transition">対戦を続ける</button>
+        <button id="btn-leave-duel-confirm" type="button" class="px-4 py-2 rounded-lg bg-[#9e1d24] hover:bg-[#b5252d] border border-[#c74a51]/60 text-xs font-extrabold text-[#f5ece2] transition">対戦を終了する</button>
+      </div>
+    </div>
+  </div>
+
 <script>
 const ALL_CARDS = __CARDS_JSON__;
 const STARTER_DECKS = __STARTERS_JSON__;
 const CARD_MAP = Object.fromEntries(ALL_CARDS.map(c => [c.id, c]));
 
 // ---------------- Pure Vector Geometric Sigils ----------------
+function hiddenDeckSigilSvg(size = 28) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 40 40" fill="none" stroke="#845f4d" stroke-width="1.5" aria-hidden="true">
+    <polygon points="20 3 34 11 34 29 20 37 6 29 6 11" fill="rgba(132,95,77,0.12)" stroke-dasharray="3 2"/>
+    <circle cx="20" cy="20" r="10" stroke-opacity="0.5"/>
+    <text x="20" y="25" text-anchor="middle" fill="#b5a289" font-size="16" font-weight="700" font-family="serif" stroke="none">?</text>
+  </svg>`;
+}
 function godSigilSvg(godId, size = 32) {
   if (godId === 'S1-001') {
     return `<svg width="${size}" height="${size}" viewBox="0 0 40 40" fill="none" stroke="#7bc4a5" stroke-width="1.5">
@@ -1432,7 +1563,8 @@ const KEYWORD_GLOSSARY = {
   '効果なし': '能力を持たない、または効果を失った原初状態。ウボ=サスラ系シナジーの対象になる。',
   '慈悲': '通常コストが払えない時、指定の慈悲コストを支払って呪文扱いで発動できる効果。',
   '贄喰らい': '自分の祭壇の「いけにえ」魔法陣を指定枚数破壊して発動する効果。',
-  '眩暈': '祭壇に出たターンは攻撃できない状態。次の自分ターン開始時に解除される（恩恵・祝福なら即攻撃可）。'
+  '眩暈': '祭壇に出たターンは攻撃できない状態。次の自分ターン開始時に解除される（恩恵・祝福なら即攻撃可）。',
+  '硬直': '石化・拘束による永続的な行動不能状態。攻撃・能力の使用ができず、持続効果も中断される（ターン経過では解除されず、石化解除の魔法等で解除）。'
 };
 
 const STANDALONE_KW_RE = /^(守護|貫通|道連れ|恩恵|祝福|解放|リベンジ|隠匿|加護|ライド|デュオ|トリオ|カルテット|クインテット|セクステット|免疫：[^\s　]+|かたき討ち：[^\s　]+)$/;
@@ -1499,7 +1631,7 @@ function getAbilityStyle(rawKey) {
   if (k === '隠匿') return { icon: 'stealth', cls: 'bg-[#221f33] border-[#6b618c] text-[#dcd9ed]', tip: KEYWORD_GLOSSARY['隠匿'] };
   if (k === '共鳴' || k.startsWith('共鳴：')) return { icon: 'resonance', cls: 'bg-[#331c29] border-[#8a546d] text-[#f0dce6]', tip: KEYWORD_GLOSSARY['共鳴'] };
   if (['ライド','スワップ','加護'].includes(k)) return { icon: 'link', cls: 'bg-[#192e26] border-[#4d8570] text-[#d6eee4]', tip: KEYWORD_GLOSSARY[k] || '' };
-  if (k === '硬直') return { icon: 'stun', cls: 'bg-[#63161b] border-[#b84a50] text-[#fcebe8]', tip: 'このターン攻撃できない硬直状態。' };
+  if (k === '硬直') return { icon: 'stun', cls: 'bg-[#63161b] border-[#c74a51] text-[#fcebe8]', tip: KEYWORD_GLOSSARY['硬直'] };
   if (k === '眩暈') return { icon: 'sick', cls: 'bg-[#291e1a] border-[#6b5042] text-[#ddd0be]', tip: '祭壇に出たターンは攻撃できない状態（恩恵・祝福なら即攻撃可）。' };
   if (k === '行動済') return { icon: 'done', cls: 'bg-[#291e1a] border-[#6b5042] text-[#ddd0be]', tip: 'このターンすでに攻撃済み。' };
   if (k === '効果なし') return { icon: 'done', cls: 'bg-[#291e1a] border-[#6b5042] text-[#ddd0be]', tip: KEYWORD_GLOSSARY['効果なし'] };
@@ -2097,6 +2229,34 @@ function showTurnBanner(turnNum, playerLabel, isMine, godId = '', extraNote = ''
   layer.classList.remove('hidden');
   turnBannerTimer = setTimeout(() => { layer.classList.add('hidden'); }, 1520);
 }
+function clearTurnBanner() {
+  if (turnBannerTimer) { clearTimeout(turnBannerTimer); turnBannerTimer = null; }
+  const layer = document.getElementById('turn-banner-layer');
+  if (layer) layer.classList.add('hidden');
+}
+
+function showFirstOrderBanner(firstPid, perspective = 0) {
+  const layer = document.getElementById('turn-banner-layer');
+  if (!layer || !G) return;
+  if (turnBannerTimer) clearTimeout(turnBannerTimer);
+  SFX.turn();
+  const isFirst = firstPid === perspective;
+  const firstPl = G.players[firstPid];
+  const secondPl = G.players[1 - firstPid];
+  const accentCol = isFirst ? '#e8c476' : '#85d1b0';
+  const borderCol = isFirst ? '#c29642' : '#4f8f75';
+  const ruleHint = isFirst
+    ? (G.rules && G.rules.firstTurnDraw ? '先攻1Tドローあり ／ 先に展開できます' : '1ターン目ドローなし ／ 先に展開できます')
+    : '1ターン目から2枚ドロー ／ 後攻特典「神託マナ +1」あり';
+  layer.innerHTML = `<div class="turn-banner-card px-8 sm:px-12 py-5 rounded-lg border bg-[#120b09]/95 shadow-2xl text-center backdrop-blur-md max-w-[92vw]" style="border-color: ${borderCol}; box-shadow: 0 24px 60px rgba(0,0,0,0.88), inset 0 0 44px ${borderCol}24;">
+    <div class="text-[10px] sm:text-[11px] font-bold tracking-[0.2em] text-[#b5a289] mb-1">先攻・後攻 ランダム抽選</div>
+    <div class="font-serif-jp text-2xl sm:text-4xl font-extrabold tracking-[0.14em]" style="color: ${accentCol};">${isFirst ? 'あなたが 先攻' : 'あなたが 後攻'}</div>
+    <div class="text-[11px] sm:text-xs font-semibold text-[#ece0cb] mt-2">${ruleHint}</div>
+    <div class="mt-2.5 pt-2 border-t border-[#4c2f25] text-[10px] sm:text-[11px] text-[#d6c6af]">先攻：<b class="text-[#e8c476]">${firstPl.label}</b>　｜　後攻：<b class="text-[#85d1b0]">${secondPl.label}</b></div>
+  </div>`;
+  layer.classList.remove('hidden');
+  turnBannerTimer = setTimeout(() => { layer.classList.add('hidden'); }, 1950);
+}
 
 // Sequential Effect Spotlight Queue (readable, never overwrites back-to-back effects)
 const effectBannerQueue = [];
@@ -2303,6 +2463,141 @@ function renderSavedDecks() {
 
 // ---------------- P2P Online Networking (PeerJS) ----------------
 let peer = null, conn = null, netRole = null, remoteMeta = null, currentRoomId = '', localReady = false, remoteReady = false;
+let lobbyMode = 'cpu', p2pRoleTab = 'host';
+
+function setLobbyMode(mode) {
+  lobbyMode = mode === 'online' ? 'online' : 'cpu';
+  const cpuBtn = document.getElementById('btn-lobby-mode-cpu');
+  const onlBtn = document.getElementById('btn-lobby-mode-online');
+  const cpuPanel = document.getElementById('lobby-panel-cpu');
+  const onlPanel = document.getElementById('lobby-panel-online');
+  const isOnl = lobbyMode === 'online';
+  if (cpuBtn) {
+    cpuBtn.setAttribute('aria-selected', isOnl ? 'false' : 'true');
+    cpuBtn.className = isOnl
+      ? 'px-3 py-2.5 rounded-md text-left transition text-[#d6c6af] hover:bg-white/[0.04]'
+      : 'px-3 py-2.5 rounded-md text-left transition bg-[#c29642] text-[#120b07] shadow-sm';
+  }
+  const cpuSub = document.getElementById('lobby-cpu-tab-sub');
+  if (cpuSub) cpuSub.className = isOnl ? 'text-[10px] text-[#b5a289] mt-0.5 truncate' : 'text-[10px] opacity-80 mt-0.5 truncate';
+  if (onlBtn) {
+    onlBtn.setAttribute('aria-selected', isOnl ? 'true' : 'false');
+    onlBtn.className = isOnl
+      ? 'px-3 py-2.5 rounded-md text-left transition bg-[#234d3e] text-[#f5ece2] border border-[#4f8f75]/60 shadow-sm'
+      : 'px-3 py-2.5 rounded-md text-left transition text-[#d6c6af] hover:bg-white/[0.04]';
+  }
+  const onlSub = document.getElementById('lobby-online-tab-sub');
+  if (onlSub) onlSub.className = isOnl ? 'text-[10px] text-[#d6eee4]/85 mt-0.5 truncate' : 'text-[10px] text-[#b5a289] mt-0.5 truncate';
+  cpuPanel?.classList.toggle('hidden', isOnl);
+  onlPanel?.classList.toggle('hidden', !isOnl);
+  if (isOnl) updateP2pOnlineUI();
+}
+
+function setP2pRoleTab(role) {
+  p2pRoleTab = role === 'guest' ? 'guest' : 'host';
+  const hostBtn = document.getElementById('btn-p2p-role-host');
+  const guestBtn = document.getElementById('btn-p2p-role-guest');
+  const hostPane = document.getElementById('p2p-pane-host');
+  const guestPane = document.getElementById('p2p-pane-guest');
+  const isGuest = p2pRoleTab === 'guest';
+  if (hostBtn) {
+    hostBtn.setAttribute('aria-selected', isGuest ? 'false' : 'true');
+    hostBtn.className = isGuest
+      ? 'py-2 px-3 rounded-md text-xs font-semibold transition text-[#b5a289] hover:text-[#ece0cb] hover:bg-white/[0.04]'
+      : 'py-2 px-3 rounded-md text-xs font-bold transition bg-[#9e1d24] text-[#f5ece2] shadow-sm';
+  }
+  if (guestBtn) {
+    guestBtn.setAttribute('aria-selected', isGuest ? 'true' : 'false');
+    guestBtn.className = isGuest
+      ? 'py-2 px-3 rounded-md text-xs font-bold transition bg-[#234d3e] text-[#f5ece2] shadow-sm'
+      : 'py-2 px-3 rounded-md text-xs font-semibold transition text-[#b5a289] hover:text-[#ece0cb] hover:bg-white/[0.04]';
+  }
+  hostPane?.classList.toggle('hidden', isGuest);
+  guestPane?.classList.toggle('hidden', !isGuest);
+}
+
+function updateP2pStepPill(elId, num, label, state) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  if (state === 'done') {
+    el.className = 'rounded-lg border border-[#4f8f75] bg-[#14241e]/85 px-2 sm:px-3 py-2 flex items-center gap-1.5 font-bold text-[#85d1b0]';
+    el.innerHTML = `<span class="w-4 h-4 rounded-full bg-[#234d3e] text-[#d6eee4] text-[10px] font-mono inline-flex items-center justify-center shrink-0">✓</span><span class="truncate">${label}</span>`;
+  } else if (state === 'active') {
+    el.className = 'rounded-lg border border-[#c29642] bg-[#c29642]/15 px-2 sm:px-3 py-2 flex items-center gap-1.5 font-bold text-[#e8c476]';
+    el.innerHTML = `<span class="w-4 h-4 rounded-full bg-[#c29642] text-[#120b07] text-[10px] font-mono inline-flex items-center justify-center shrink-0">${num}</span><span class="truncate">${label}</span>`;
+  } else {
+    el.className = 'rounded-lg border border-[#4c2f25] bg-[#120b09] px-2 sm:px-3 py-2 flex items-center gap-1.5 font-semibold text-[#b5a289]';
+    el.innerHTML = `<span class="w-4 h-4 rounded-full bg-[#241713] text-[#b5a289] text-[10px] font-mono inline-flex items-center justify-center shrink-0">${num}</span><span class="truncate">${label}</span>`;
+  }
+}
+
+function updateP2pOnlineUI() {
+  const isConnected = !!(conn && conn.open && remoteMeta);
+  const isConnecting = !isConnected && !!(peer && currentRoomId);
+  const deckSel = document.getElementById('p2p-deck');
+  const myDeck = resolveDeckSpec(deckSel ? deckSel.value : 'starter:0');
+  const myCnt = myDeck && Array.isArray(myDeck.cards) ? myDeck.cards.reduce((s, [, n]) => s + n, 0) : 0;
+  const deckOk = myCnt === 50;
+
+  updateP2pStepPill('p2p-step-1', '1', 'デッキ確認', deckOk ? 'done' : 'active');
+  updateP2pStepPill('p2p-step-2', '2', '部屋作成 / 参加', isConnected ? 'done' : (deckOk ? 'active' : 'upcoming'));
+  updateP2pStepPill('p2p-step-3', '3', '準備完了・開始', isConnected ? 'active' : 'upcoming');
+
+  const tabDot = document.getElementById('lobby-online-tab-dot');
+  const tabSub = document.getElementById('lobby-online-tab-sub');
+  if (tabDot) {
+    tabDot.className = isConnected ? 'w-2 h-2 rounded-full bg-[#6bb897] animate-pulse shrink-0'
+      : isConnecting ? 'w-2 h-2 rounded-full bg-[#c29642] animate-pulse shrink-0'
+      : 'w-2 h-2 rounded-full bg-[#7a6355] shrink-0';
+  }
+  if (tabSub) {
+    tabSub.textContent = isConnected ? `接続済 · ${remoteMeta?.name || '相手'} (${currentRoomId})`
+      : isConnecting ? (netRole === 'host' ? `待機中 · ${currentRoomId}` : `接続中 · ${currentRoomId}`)
+      : 'ID / URLで友達と対戦';
+  }
+
+  document.getElementById('p2p-setup-panel')?.classList.toggle('hidden', isConnected);
+  document.getElementById('p2p-connected-bar')?.classList.toggle('hidden', !isConnected);
+
+  const hostWaiting = !isConnected && netRole === 'host' && !!currentRoomId;
+  document.getElementById('btn-create-room')?.classList.toggle('hidden', hostWaiting);
+  document.getElementById('host-room-box')?.classList.toggle('hidden', !hostWaiting);
+
+  const guestConnecting = !isConnected && netRole === 'guest' && !!peer;
+  document.getElementById('btn-cancel-join-room')?.classList.toggle('hidden', !guestConnecting);
+  const joinBtn = document.getElementById('btn-join-room');
+  if (joinBtn) joinBtn.disabled = guestConnecting;
+
+  if (isConnected) {
+    const myName = (document.getElementById('p2p-name')?.value || '').trim() || (netRole === 'host' ? 'ホスト' : 'ゲスト');
+    const isHost = netRole === 'host';
+    const roomBadge = document.getElementById('p2p-room-badge');
+    const roleBadge = document.getElementById('p2p-role-badge');
+    if (roomBadge) roomBadge.textContent = `ROOM: ${currentRoomId || '----'}`;
+    if (roleBadge) roleBadge.textContent = isHost ? 'あなたはホスト' : 'あなたはゲスト';
+
+    const selfRoleTag = document.getElementById('p2p-self-role-tag');
+    const oppRoleTag = document.getElementById('p2p-opp-role-tag');
+    if (selfRoleTag) selfRoleTag.textContent = isHost ? 'あなた（ホスト）' : 'あなた（ゲスト）';
+    if (oppRoleTag) oppRoleTag.textContent = isHost ? '相手（ゲスト）' : '相手（ホスト）';
+
+    const selfSig = document.getElementById('p2p-self-sigil');
+    const oppSig = document.getElementById('p2p-opp-sigil');
+    if (selfSig) selfSig.innerHTML = godSigilSvg(myDeck.god_id, 28);
+    if (oppSig) oppSig.innerHTML = hiddenDeckSigilSvg(28);
+
+    const selfNameEl = document.getElementById('p2p-self-name');
+    const selfDeckEl = document.getElementById('p2p-self-deck-name');
+    const oppNameEl = document.getElementById('p2p-opp-name');
+    const oppDeckEl = document.getElementById('p2p-opp-deck-name');
+    if (selfNameEl) selfNameEl.textContent = myName;
+    if (selfDeckEl) selfDeckEl.textContent = myDeck.name || 'カスタムデッキ';
+    if (oppNameEl) oppNameEl.textContent = remoteMeta.name || '対戦相手';
+    if (oppDeckEl) oppDeckEl.textContent = 'デッキ非公開（対戦開始時に公開）';
+  }
+
+  updateP2pReadyUI();
+}
 
 function updateP2pReadyUI() {
   const selfB = document.getElementById('p2p-ready-self-badge');
@@ -2311,34 +2606,42 @@ function updateP2pReadyUI() {
   const btnStart = document.getElementById('btn-p2p-start');
   const txt = document.getElementById('p2p-connected-text');
   if (selfB) {
-    selfB.textContent = localReady ? '自分：準備完了 ✓' : '自分：準備中';
+    selfB.textContent = localReady ? '準備完了 ✓' : '準備中';
     selfB.className = localReady
       ? 'px-2 py-0.5 rounded border border-[#4f8f75] bg-[#192e26] text-[#85d1b0] font-bold'
       : 'px-2 py-0.5 rounded border border-[#6b4535] bg-white/[0.06] text-[#d6c6af] font-bold';
   }
   if (oppB) {
-    const oppName = remoteMeta?.name || '相手';
-    oppB.textContent = remoteReady ? `${oppName}：準備完了 ✓` : `${oppName}：準備中`;
+    oppB.textContent = remoteReady ? '準備完了 ✓' : '準備中';
     oppB.className = remoteReady
       ? 'px-2 py-0.5 rounded border border-[#4f8f75] bg-[#192e26] text-[#85d1b0] font-bold'
       : 'px-2 py-0.5 rounded border border-[#6b4535] bg-white/[0.06] text-[#d6c6af] font-bold';
   }
   if (btnReady) {
-    btnReady.textContent = localReady ? '準備解除' : '準備完了';
+    btnReady.textContent = localReady ? '準備を解除' : '準備完了にする';
     btnReady.className = localReady
-      ? 'px-3.5 py-1.5 rounded-md bg-white/10 hover:bg-white/15 border border-[#4f8f75] text-[#d6eee4] text-xs font-bold transition'
-      : 'px-3.5 py-1.5 rounded-md bg-[#234d3e] hover:bg-[#2d614e] text-[#ece0cb] text-xs font-bold transition';
+      ? 'px-4 py-2 rounded-md bg-white/10 hover:bg-white/15 border border-[#4f8f75] text-[#d6eee4] text-xs font-bold transition'
+      : 'px-4 py-2 rounded-md bg-[#234d3e] hover:bg-[#2d614e] text-[#ece0cb] text-xs font-bold transition';
   }
   const bothReady = !!(remoteMeta && localReady && remoteReady);
+  const isHost = netRole === 'host';
   if (btnStart) {
     btnStart.disabled = !bothReady;
     btnStart.classList.remove('hidden');
-    btnStart.textContent = bothReady ? '対戦を開始' : '両者の準備待ち';
+    btnStart.textContent = bothReady ? (isHost ? '対戦を開始する' : '開始リクエストを送る') : '両者の準備待ち';
   }
   if (txt && remoteMeta) {
-    txt.textContent = bothReady
-      ? `${remoteMeta.name}（${remoteMeta.deck.name}）と接続完了！両者の準備が整いました`
-      : `${remoteMeta.name}（${remoteMeta.deck.name}）と接続完了！両者が「準備完了」を押すと開始できます`;
+    if (bothReady) {
+      txt.textContent = isHost
+        ? '両者の準備が整いました！「対戦を開始する」を押してください'
+        : '両者の準備が整いました！ホストの開始待ち（リクエスト送信可）';
+    } else if (localReady && !remoteReady) {
+      txt.textContent = `${remoteMeta.name} の準備完了を待っています…`;
+    } else if (!localReady && remoteReady) {
+      txt.textContent = `${remoteMeta.name} は準備完了です！「準備完了にする」を押してください`;
+    } else {
+      txt.textContent = '両者が「準備完了にする」を押すと対戦を開始できます';
+    }
   }
 }
 
@@ -2349,9 +2652,9 @@ function toggleP2pReady() {
   if (!localReady && myCnt !== 50) { showToast(`使用デッキはちょうど50枚にしてください（現在${myCnt}枚）`, 'warn'); return; }
   localReady = !localReady;
   const myName = document.getElementById('p2p-name').value.trim() || (netRole === 'host' ? 'ホスト' : 'ゲスト');
-  sendNet({ type: 'READY_STATE', ready: localReady, name: myName, deck: myDeck });
-  updateP2pReadyUI();
-  if (localReady && remoteReady) showToast('両者が準備完了しました！「対戦を開始」で開始できます');
+  sendNet({ type: 'READY_STATE', ready: localReady, name: myName, deck: netRole === 'guest' ? myDeck : null });
+  updateP2pOnlineUI();
+  if (localReady && remoteReady) showToast(netRole === 'host' ? '両者が準備完了！「対戦を開始する」で開始できます' : '両者が準備完了！ホストの開始を待っています');
 }
 
 function setOnlineBadge(state, text) {
@@ -2365,8 +2668,14 @@ function destroyPeer() {
   try { if (conn) conn.close(); } catch (e) {}
   try { if (peer) peer.destroy(); } catch (e) {}
   peer = null; conn = null; netRole = null; remoteMeta = null; currentRoomId = ''; localReady = false; remoteReady = false;
-  document.getElementById('p2p-connected-bar')?.classList.add('hidden');
+  const hostBox = document.getElementById('host-room-box');
+  if (hostBox) hostBox.classList.add('hidden');
+  const hostWait = document.getElementById('host-wait-msg');
+  if (hostWait) hostWait.textContent = '相手の参加を待っています…';
+  const joinMsg = document.getElementById('join-status-msg');
+  if (joinMsg) joinMsg.textContent = 'ホストのIDまたは招待URLで接続します。';
   setOnlineBadge('off', 'オフライン');
+  updateP2pOnlineUI();
 }
 function sendNet(payload) { if (conn && conn.open) { try { conn.send(payload); } catch (e) {} } }
 function syncGameStateToPeer() {
@@ -2379,32 +2688,38 @@ function bindPeerConn(c) {
     localReady = false; remoteReady = false;
     setOnlineBadge('connected', `接続済 (${currentRoomId})`);
     const myName = document.getElementById('p2p-name').value.trim() || (netRole === 'host' ? 'ホスト' : 'ゲスト');
-    sendNet({ type: 'HELLO', name: myName, deck: resolveDeckSpec(document.getElementById('p2p-deck').value), ready: false });
+    sendNet({ type: 'HELLO', name: myName, deck: netRole === 'guest' ? resolveDeckSpec(document.getElementById('p2p-deck').value) : null, ready: false });
+    updateP2pOnlineUI();
     showToast('対戦相手と接続しました！');
   });
   conn.on('data', (msg) => {
     if (!msg || typeof msg !== 'object') return;
     if (msg.type === 'HELLO') {
-      remoteMeta = { name: msg.name, deck: msg.deck };
+      remoteMeta = { name: msg.name, deck: msg.deck || null };
       remoteReady = !!msg.ready;
-      document.getElementById('p2p-connected-bar').classList.remove('hidden');
-      updateP2pReadyUI();
+      updateP2pOnlineUI();
     } else if (msg.type === 'READY_STATE') {
       if (remoteMeta) {
         if (msg.name) remoteMeta.name = msg.name;
         if (msg.deck) remoteMeta.deck = msg.deck;
-      } else if (msg.deck) {
-        remoteMeta = { name: msg.name || '相手', deck: msg.deck };
+      } else {
+        remoteMeta = { name: msg.name || '相手', deck: msg.deck || null };
       }
       remoteReady = !!msg.ready;
-      document.getElementById('p2p-connected-bar').classList.remove('hidden');
-      updateP2pReadyUI();
+      updateP2pOnlineUI();
       if (remoteReady) showToast(`${remoteMeta?.name || '相手'} が準備完了しました！`);
       else showToast(`${remoteMeta?.name || '相手'} が準備を解除しました`, 'warn');
     } else if (msg.type === 'START_REQ') {
       if (netRole === 'host' && localReady && remoteReady) startOnlineMatch();
+    } else if (msg.type === 'MATCH_LEAVE') {
+      localReady = false; remoteReady = false;
+      abortActiveMatchAndReturnToLobby({ lobbyMode: 'online' });
+      updateP2pOnlineUI();
+      showToast(`${msg.sender || remoteMeta?.name || '相手'} が対戦を終了してロビーへ戻りました`, 'warn');
     } else if (msg.type === 'STATE_SYNC') {
       const prevTurn = G ? G.turn : 0;
+      matchSessionId++;
+      hasActiveMatch = true;
       G = msg.state; uidSeq = msg.uidSeq || uidSeq;
       G.perspective = (netRole === 'host') ? 0 : 1;
       if (!Array.isArray(G.remotePendingModals)) G.remotePendingModals = [];
@@ -2415,7 +2730,9 @@ function bindPeerConn(c) {
       }
       selectedAttackerUid = null; selectedHandIdx = null;
       switchTab('duel'); renderAll();
-      if (G.turn !== prevTurn && G.winner === null) {
+      if (prevTurn === 0 && G.turn === 1 && G.winner === null) {
+        showFirstOrderBanner(G.firstPid, G.perspective);
+      } else if (G.turn !== prevTurn && G.winner === null) {
         const ap = G.players[G.active];
         showTurnBanner(G.turn, ap.label, G.active === G.perspective, ap.godId, G.turn === 1 ? '（先攻・ドローなし）' : '');
       }
@@ -2428,29 +2745,38 @@ function bindPeerConn(c) {
       if (netRole === 'host') startOnlineMatch(true);
     }
   });
-  conn.on('close', () => { localReady = false; remoteReady = false; updateP2pReadyUI(); setOnlineBadge('off', '切断'); showToast('相手との接続が切れました', 'danger'); });
+  conn.on('close', () => {
+    localReady = false; remoteReady = false; remoteMeta = null; conn = null;
+    updateP2pOnlineUI();
+    setOnlineBadge('off', '切断');
+    showToast('相手との接続が切れました', 'danger');
+  });
   conn.on('error', () => showToast('通信エラーが発生しました', 'danger'));
 }
 
 function createOnlineRoom() {
   if (typeof Peer === 'undefined') { showToast('P2P接続が利用できない環境です。CPU練習戦をお試しください', 'warn'); return; }
   destroyPeer();
+  setLobbyMode('online');
+  setP2pRoleTab('host');
   netRole = 'host';
   currentRoomId = `CTH-${Math.floor(1000 + Math.random() * 9000)}`;
   setOnlineBadge('waiting', `待機中 (${currentRoomId})`);
-  document.getElementById('host-room-box').classList.remove('hidden');
   document.getElementById('host-room-id').textContent = currentRoomId;
   document.getElementById('host-wait-msg').textContent = 'シグナリングサーバーへ接続中...';
+  updateP2pOnlineUI();
   try {
     peer = new Peer(currentRoomId, { debug: 0 });
     peer.on('open', (id) => {
-      document.getElementById('host-wait-msg').textContent = 'ルーム開設完了！IDまたはURLを共有してください。';
+      document.getElementById('host-wait-msg').textContent = 'ルーム開設完了！IDまたはURLを共有して相手の参加を待ってください。';
       showToast(`ルーム ${id} を作成しました！`);
+      updateP2pOnlineUI();
     });
     peer.on('connection', bindPeerConn);
     peer.on('error', () => {
       document.getElementById('host-wait-msg').textContent = 'この環境ではP2P接続が制限されています。HTMLをPCやスマホのブラウザで直接開いて接続してください。';
       setOnlineBadge('off', 'P2P制限環境');
+      updateP2pOnlineUI();
     });
   } catch (e) { showToast('P2P接続が利用できない環境です。CPU練習戦をお試しください', 'warn'); }
 }
@@ -2460,15 +2786,19 @@ function joinOnlineRoom(roomIdRaw) {
   if (!rid) { showToast('ルームIDを入力してください', 'warn'); return; }
   if (typeof Peer === 'undefined') { showToast('P2P接続が利用できない環境です。CPU練習戦をお試しください', 'warn'); return; }
   destroyPeer();
+  setLobbyMode('online');
+  setP2pRoleTab('guest');
   netRole = 'guest'; currentRoomId = rid;
   setOnlineBadge('waiting', `接続中 (${rid})`);
   document.getElementById('join-status-msg').textContent = `${rid} へ接続しています...`;
+  updateP2pOnlineUI();
   try {
     peer = new Peer(undefined, { debug: 0 });
     peer.on('open', () => bindPeerConn(peer.connect(rid, { reliable: true })));
     peer.on('error', () => {
-      document.getElementById('join-status-msg').textContent = '接続できませんでした。PCブラウザから直接開いてお試しください。';
+      document.getElementById('join-status-msg').textContent = '接続できませんでした。ルームIDと通信環境を確認してください。';
       setOnlineBadge('off', '接続失敗');
+      updateP2pOnlineUI();
     });
   } catch (e) { showToast('接続に失敗しました', 'warn'); }
 }
@@ -2476,7 +2806,7 @@ function joinOnlineRoom(roomIdRaw) {
 function startOnlineMatch(forceRematch = false) {
   if (!remoteMeta) return;
   if (!forceRematch && !(localReady && remoteReady)) {
-    showToast('両者が「準備完了」を押してから開始してください', 'warn');
+    showToast('両者が「準備完了にする」を押してから開始してください', 'warn');
     return;
   }
   if (netRole !== 'host') {
@@ -2485,13 +2815,50 @@ function startOnlineMatch(forceRematch = false) {
     return;
   }
   localReady = false; remoteReady = false;
-  updateP2pReadyUI();
+  updateP2pOnlineUI();
   initGame('online', resolveDeckSpec(document.getElementById('p2p-deck').value), remoteMeta.deck, document.getElementById('p2p-name').value.trim() || 'ホスト', remoteMeta.name, false);
   G.perspective = 0; switchTab('duel'); syncGameStateToPeer(); renderAll();
 }
 
 // ---------------- Game Engine ----------------
-let uidSeq = 1, G = null, lastMatchConfig = null, selectedAttackerUid = null, selectedHandIdx = null, pendingModalQueue = [], cpuBusy = false, cpuTurnCtx = null, activeBoardTarget = null, hoverInspTimer = null, pinnedInspect = false;
+let uidSeq = 1, G = null, hasActiveMatch = false, matchSessionId = 0, lastMatchConfig = null, selectedAttackerUid = null, selectedHandIdx = null, pendingModalQueue = [], cpuBusy = false, cpuTurnCtx = null, activeBoardTarget = null, hoverInspTimer = null, pinnedInspect = false;
+
+function scheduleMatchTimer(fn, delay) {
+  const sid = matchSessionId;
+  return setTimeout(() => {
+    if (sid !== matchSessionId || !G) return;
+    fn();
+  }, delay);
+}
+
+function abortActiveMatchAndReturnToLobby({ notifyPeer = false, senderName = '', lobbyMode: targetLobbyMode = null } = {}) {
+  matchSessionId++;
+  if (notifyPeer && conn && conn.open) {
+    sendNet({ type: 'MATCH_LEAVE', sender: senderName || (document.getElementById('p2p-name')?.value || '').trim() || '相手' });
+    localReady = false; remoteReady = false;
+  }
+  hasActiveMatch = false;
+  G = null;
+  cpuBusy = false;
+  cpuTurnCtx = null;
+  pendingModalQueue = [];
+  activeBoardTarget = null;
+  selectedAttackerUid = null;
+  selectedHandIdx = null;
+  document.getElementById('modal-leave-duel')?.classList.add('hidden');
+  document.getElementById('modal-victory')?.classList.add('hidden');
+  document.getElementById('modal-duel-rules')?.classList.add('hidden');
+  document.getElementById('log-drawer')?.classList.add('hidden');
+  closeGenericModal();
+  hideFloatingInspector(true);
+  clearEffectBanners();
+  clearTurnBanner();
+  if (cutinTimer) { clearTimeout(cutinTimer); cutinTimer = null; }
+  document.getElementById('cutin-layer')?.classList.add('hidden');
+  if (targetLobbyMode) setLobbyMode(targetLobbyMode);
+  updateP2pOnlineUI();
+  switchTab('lobby');
+}
 
 function shuffle(arr) {
   const a = [...arr];
@@ -2547,6 +2914,8 @@ function makeUnit(cid, owner, freeSummon = false) {
 }
 
 function initGame(mode, p1Spec, p2Spec, p1Name = 'プレイヤー1', p2Name = 'プレイヤー2', privacyCurtain = true, silent = false, rulesOverride = null) {
+  matchSessionId++;
+  hasActiveMatch = !silent;
   uidSeq = 1; selectedAttackerUid = null; selectedHandIdx = null; pendingModalQueue = []; cpuBusy = false; cpuTurnCtx = null; activeBoardTarget = null;
   const rules = rulesOverride || getSelectedRules();
   lastMatchConfig = { mode, p1Spec, p2Spec, p1Name, p2Name, privacyCurtain, rules };
@@ -2560,7 +2929,11 @@ function initGame(mode, p1Spec, p2Spec, p1Name = 'プレイヤー1', p2Name = '�
   };
   const firstPl = G.players[firstPid];
   document.getElementById('modal-victory').classList.add('hidden');
-  addLog(`対戦開始！ ${p1Name}（${p1Spec.name}） vs ${p2Name}（${p2Spec.name}）`, 'system');
+  if (mode === 'online') {
+    addLog(`対戦開始！ ${p1Name} vs ${p2Name}`, 'system');
+  } else {
+    addLog(`対戦開始！ ${p1Name}（${p1Spec.name}） vs ${p2Name}`, 'system');
+  }
   addLog(`先攻・後攻抽選：${firstPl.label}が先攻！`, 'accent');
   const rSum = formatRulesSummary(rules);
   if (rSum) addLog(`適用ルール：${rSum}`, 'accent');
@@ -2606,14 +2979,14 @@ function initGame(mode, p1Spec, p2Spec, p1Name = 'プレイヤー1', p2Name = '�
   clearEffectBanners();
   renderAll();
   if (!silent) {
-    showTurnBanner(1, firstPl.label, G.perspective === firstPid, firstPl.godId, rules.firstTurnDraw ? '（先攻）' : '（先攻・ドローなし）');
+    showFirstOrderBanner(firstPid, G.perspective);
     if (rules.mulligan && (mode === 'cpu' || mode === 'online')) {
       pendingModalQueue.push({ type: 'mulligan_prompt', pid: G.perspective });
-      setTimeout(() => processModalQueue(), 650);
+      scheduleMatchTimer(() => processModalQueue(), 1950);
     } else if (pendingModalQueue.length > 0) {
-      setTimeout(() => processModalQueue(), 650);
+      scheduleMatchTimer(() => processModalQueue(), 1950);
     } else if (mode === 'cpu' && firstPid === 1) {
-      setTimeout(runCpuTurn, paceMs(900));
+      scheduleMatchTimer(runCpuTurn, paceMs(2050));
     }
   }
 }
@@ -2682,7 +3055,7 @@ function hasRevenge(u) {
   const c = CARD_MAP[u.cid], p = G.players[u.owner], opp = G.players[1 - u.owner];
   if (!u.silenced && (c.kw || []).includes('リベンジ')) return true;
   if (c.name.includes('いけにえ') && p.magicCircles.includes('S2-115') && effAtk(u) > 400) return true;
-  if (!u.silenced && u.cid === 'S2-179' && opp.altar.filter(x => effAtk(x) !== (CARD_MAP[x.cid].atk || 0)).length >= 4) return true;
+  if (!u.silenced && u.cid === 'S2-179' && opp.altar.filter(hasAtkMod).length >= 4) return true;
   return false;
 }
 function destroyOrExileOppMana(actorP, victimP, dest = 'grave', count = 1) {
@@ -2784,12 +3157,42 @@ function effAtk(u) {
   }
   return atk;
 }
+function hasAtkMod(u) {
+  if (!u || !G) return false;
+  const p = G.players[u.owner], opp = G.players[1 - u.owner], c = CARD_MAP[u.cid];
+  if (!p || !opp || !c) return false;
+  if (effAtk(u) !== (c.atk || 0)) return true;
+  if ((u.atkMod || 0) !== 0 || (u.tempAtkMod || 0) !== 0) return true;
+  const areaCid = G.area ? G.area.cid : null;
+  if (p.magicCircles.includes('S2-023') && c.name.includes('いけにえ')) return true;
+  if (areaCid === 'S1-005' && c.name.includes('深き者ども')) return true;
+  if (areaCid === 'S1-029' && c.name === '[クトゥルフ信仰]深き者ども') return true;
+  if (areaCid === 'S1-065' && u.freeSummon) return true;
+  if (p.magicCircles.includes('S1-031')) return true;
+  if (u.cid === 'S1-047' && p.seals.length === 0) return true;
+  if (areaCid === 'S1-057' && (c.name.includes('ツァール') || c.name.includes('ロイガー'))) return true;
+  if (u.cid === 'S1-011' && p.altar.some(x => x.cid === 'S1-097')) return true;
+  if (u.cid === 'S1-010' && opp.altar.some(x => x.stunned)) return true;
+  if (u.cid === 'S1-008' && p.magicCircles.includes('S1-009') && opp.altar.length === 0) return true;
+  if (opp.magicCircles.includes('S1-009') && opp.altar.some(x => x.cid === 'S1-008') && !u.immuneAtkDown) {
+    const topTarget = [...p.altar].sort((a, b) => (CARD_MAP[b.cid].atk || 0) - (CARD_MAP[a.cid].atk || 0))[0];
+    if (topTarget && topTarget.uid === u.uid) return true;
+  }
+  if (G.area && G.area.owner === opp.pid && areaCid === 'S1-030' && !u.immuneAtkDown && opp.altar.some(x => CARD_MAP[x.cid].name.includes('深き者ども'))) return true;
+  if (isVanillaUnit(u) && p.altar.some(x => x.cid === 'S2-020' && !x.stunned && !x.silenced)) return true;
+  if (areaCid === 'S2-028' && G.area.owner === p.pid) return true;
+  if (!u.silenced && u.cid === 'S2-095' && p.seals.length === 0) return true;
+  if (!u.immuneAtkDown && opp.altar.some(x => (x.cid === 'S2-014' || x.cid === 'S2-172') && !x.stunned && !x.silenced)) return true;
+  if (c.name.includes('いけにえ') && p.altar.some(x => x.cid === 'S2-117' && !x.stunned && !x.silenced)) return true;
+  if (opp.godId === 'S1-001' && !u.immuneAtkDown && !u.immuneGodEffect) return true;
+  return false;
+}
 function isGuardian(u) {
   const c = CARD_MAP[u.cid], p = G.players[u.owner], opp = G.players[1 - u.owner];
   if (p.godId === 'S2-003' && !isStealthed(u)) return true;
   if (u.extraGuardian || (!u.silenced && c.kw.includes('守護'))) return true;
   if (!u.silenced && (u.cid === 'S1-047' || u.cid === 'S1-073') && p.seals.length === 0) return true;
-  if (!u.silenced && u.cid === 'S2-179' && opp.altar.filter(x => effAtk(x) !== (CARD_MAP[x.cid].atk || 0)).length >= 1) return true;
+  if (!u.silenced && u.cid === 'S2-179' && opp.altar.filter(hasAtkMod).length >= 1) return true;
   if (isVanillaUnit(u) && p.magicCircles.includes('S2-035')) return true;
   if (G.area && G.area.cid === 'S2-184' && (c.name.includes("'") || c.name.includes('ニャルラトホテプ'))) return true;
   if (c.name.includes('深き者ども') && p.altar.some(x => x.cid === 'S1-017' && !x.stunned)) return true;
@@ -2844,7 +3247,7 @@ function sealPower(u) {
     else if (kw.includes('デュオ') || u.extraDuo) base = 2;
     else base = 1;
     if (u.cid === 'S2-159' && p.altar.filter(x => CARD_MAP[x.cid].name.includes('深き者ども')).length >= 3) base = Math.max(base, 2);
-    if (u.cid === 'S2-179' && opp.altar.filter(x => effAtk(x) !== (CARD_MAP[x.cid].atk || 0)).length >= 3) base = Math.max(base, 2);
+    if (u.cid === 'S2-179' && opp.altar.filter(hasAtkMod).length >= 3) base = Math.max(base, 2);
   }
   if (base > 0) {
     if (u.ridingUnder) base += 1;
@@ -3005,7 +3408,7 @@ function canPlayCard(p, cid) {
   if (cid === 'S1-038' && virtualGrave(opp) < 15) return { ok: false, reason: '相手の贄が15枚必要' };
   if (cid === 'RE1-008' && virtualGrave(opp) < 10) return { ok: false, reason: '相手の贄が10枚必要' };
   if (cid === 'RE1-003') {
-    const modCnt = p.altar.filter(x => effAtk(x) !== (CARD_MAP[x.cid].atk || 0)).length + opp.altar.filter(x => effAtk(x) !== (CARD_MAP[x.cid].atk || 0)).length;
+    const modCnt = p.altar.filter(hasAtkMod).length + opp.altar.filter(hasAtkMod).length;
     if (modCnt < 4) return { ok: false, reason: 'ATK補正ユニットが4体以上必要' };
   }
   if (cid === 'RE1-007' && virtualGrave(p) < 5) return { ok: false, reason: '自身の贄が5枚以上必要' };
@@ -3295,7 +3698,7 @@ function queueOptionalConfirm(actorP, { title, desc, yesLabel = '発動する', 
 }
 
 function getUnitMadnessOptions(p, u) {
-  if (!G || (G.area && G.area.cid === 'S2-037')) return [];
+  if (!G || !u || u.stunned || (G.area && G.area.cid === 'S2-037')) return [];
   const opts = [];
   const c = CARD_MAP[u.cid];
   if (!u.silenced && c) {
@@ -3371,10 +3774,17 @@ function executeAllMadnessEffects(p, u) {
   checkStateDeaths();
 }
 
-function queueOppUnitPick(actorP, oppP, { title, effect, filterFn, count = 1, sourceName, front = false, sourceUid = null }) {
+function queueOppUnitPick(actorP, oppP, { title, effect, filterFn, count = 1, sourceName, front = false, sourceUid = null, emptyReason = '' }) {
   const cands = oppP.altar.filter(x => !isStealthed(x) && !isUntargetable(x) && filterFn(x));
-  if (!cands.length) return;
   const isAuto = (G.mode === 'cpu' && actorP.pid === 1) || (G.mode === 'online' && actorP.pid !== G.perspective);
+  if (!cands.length) {
+    let reason = emptyReason || '条件を満たす相手ユニットがいないため不発';
+    if (oppP.altar.length === 0) reason = '相手の祭壇にユニットがいないため不発';
+    else if (oppP.altar.some(x => filterFn(x) && (isStealthed(x) || isUntargetable(x)))) reason = '対象候補が「隠匿」または「効果で選択されない」のため選べませんでした';
+    addLog(`【${sourceName || '効果'}】${reason}`, 'info');
+    if (!isAuto) showToast(`${sourceName || '効果'}：${reason}`, 'warn');
+    return;
+  }
   if (isAuto) {
     const picks = [...cands].sort((a, b) => effAtk(b) - effAtk(a)).slice(0, count);
     picks.forEach(pk => executeOppUnitEffect(actorP, oppP, pk, effect, sourceName, sourceUid));
@@ -3405,6 +3815,10 @@ function summonUnit(p, cid, freeSummon = false, opts = {}) {
   };
   if (freeSummon && !canFreeSummonCard(cid, origin)) {
     addLog(`${c.name} は条件により無コスト／贄から召喚できない`, 'info');
+    returnCardToOrigin(); return null;
+  }
+  if (p.cantSummonTurn === G.turn && ['神話生物', '探索者'].includes(c.type)) {
+    addLog(`G・ダオロス全解放の召喚制限により ${c.name} を祭壇に出せなかった`, 'danger');
     returnCardToOrigin(); return null;
   }
   if (freeSummon && p.noFreeSummonTurn >= G.turn) {
@@ -3450,10 +3864,10 @@ function summonUnit(p, cid, freeSummon = false, opts = {}) {
   if (effAtk(u) <= 0) { destroyUnit(p, u); return null; }
 
   if (cid === 'RE1-013') { if (p.deck.length) { p.matReady.push(p.deck.pop()); addLog(`${c.name}：山札から1枚をマナゾーンに置いた`, 'accent'); } }
-  else if (cid === 'S1-006' || cid === 'RE1-001') {
-    queueOppUnitPick(p, opp, { title: 'クトゥルフの落とし子：破壊する相手ユニットを選択', effect: 'destroy', filterFn: x => effAtk(x) !== (CARD_MAP[x.cid].atk || 0), sourceName: 'クトゥルフの落とし子' });
-  } else if (cid === 'S1-007') {
-    queueOppUnitPick(p, opp, { title: 'ガタノソア：硬直させる相手ユニットを選択', effect: 'stun', filterFn: x => !x.stunned && !x.immuneStun && effAtk(x) < effAtk(u), sourceName: 'ガタノソアの効果', sourceUid: u.uid });
+  else if ((cid === 'S1-006' || cid === 'RE1-001') && !u.silenced) {
+    queueOppUnitPick(p, opp, { title: 'クトゥルフの落とし子：破壊する相手ユニットを選択', effect: 'destroy', filterFn: hasAtkMod, sourceName: 'クトゥルフの落とし子', emptyReason: 'ATKに補正のかかっている相手ユニットがいません（免疫：ATKダウン持ち等は対象外）' });
+  } else if (cid === 'S1-007' && !u.silenced) {
+    queueOppUnitPick(p, opp, { title: 'ガタノソア：硬直させる相手ユニットを選択', effect: 'stun', filterFn: x => !x.stunned && !x.immuneStun && effAtk(x) < effAtk(u), sourceName: 'ガタノソアの効果', sourceUid: u.uid, emptyReason: 'ATKがガタノソア未満で未硬直（硬直免疫なし）の相手ユニットがいません' });
   } else if (cid === 'S1-010') {
     let cnt = 0;
     opp.altar.forEach(ou => {
@@ -3563,7 +3977,7 @@ function summonUnit(p, cid, freeSummon = false, opts = {}) {
     if (p.deck.length) p.matReady.push(p.deck.pop()); if (p.deck.length) p.grave.push(p.deck.pop());
   } else if (cid === 'S1-034') { for (let i = 0; i < 3; i++) if (p.deck.length) p.grave.push(p.deck.pop()); }
   else if (cid === 'S1-036' && p.altar.some(x => CARD_MAP[x.cid].name.includes('ツァール')) && p.grave.length >= 5) {
-    for (let i = 0; i < 5; i++) p.exile.push(p.grave.pop()); addLog(`ロイガー共鳴『ツァール』で相手封印を2つ外す！`, 'accent'); breakSeals(opp, 2, null);
+    for (let i = 0; i < 5; i++) p.exile.push(p.grave.pop()); addLog(`ロイガー共鳴『ツァール』で相手封印を2つ外す！`, 'accent'); breakSeals(opp, 2, u);
   } else if (cid === 'S1-037' && p.altar.some(x => CARD_MAP[x.cid].name.includes('ロイガー')) && p.grave.length >= 3) {
     for (let i = 0; i < 3; i++) p.exile.push(p.grave.pop()); u.extraDuo = true; addLog(`ツァール共鳴『ロイガー』でデュオ獲得！`, 'accent');
   } else if (cid === 'S1-051') { for (let i = 0; i < 4; i++) if (p.deck.length) p.exile.push(p.deck.pop()); }
@@ -3590,7 +4004,7 @@ function summonUnit(p, cid, freeSummon = false, opts = {}) {
     }
   } else if (cid === 'S1-074') {
     addLog(`[底知れぬ増幅]無形の落とし子：相手の封印を2つ外す！`, 'accent');
-    breakSeals(opp, 2, null);
+    breakSeals(opp, 2, u);
   }   else if (cid === 'S1-075' && freeSummon && opp.altar.length) {
     queueOppUnitPick(p, opp, { title: 'ツァトゥグァの末裔：破壊する相手ユニットを選択', effect: 'destroy', filterFn: () => true, sourceName: 'ツァトゥグァの末裔' });
   } else if (cid === 'S1-076' && freeSummon) { drawCards(p, 1); addLog(`ヴーアミ族で1枚ドロー！`, 'info'); }
@@ -3598,7 +4012,7 @@ function summonUnit(p, cid, freeSummon = false, opts = {}) {
     for (let i = 0; i < 3; i++) if (p.deck.length) p.exile.push(p.deck.pop());
     const cands = p.grave.filter(g => ['神話生物', '探索者'].includes(CARD_MAP[g].type) && canFreeSummonCard(g, 'grave'));
     if (cands.length && altarSlots(p) < 6 && p.noFreeSummonTurn < G.turn) { const pk = cands.sort((a, b) => (CARD_MAP[b].atk || 0) - (CARD_MAP[a].atk || 0))[0]; p.grave.splice(p.grave.indexOf(pk), 1); summonUnit(p, pk, true, { source: 'grave' }); }
-    if (freeSummon) { breakSeals(p, 1, null); breakSeals(opp, 1, null); }
+    if (freeSummon) { breakSeals(p, 1, null); breakSeals(opp, 1, u); }
   } else if (cid === 'S1-078' && p.deck.length) p.matReady.push(p.deck.pop());
   else if (cid === 'S1-047' && p.deck.length) { p.grave.push(p.deck.pop()); addLog(`黄色の印の兄弟団の効果で山札上1枚を贄に置いた`, 'info'); }
   else if (cid === 'S1-089') {
@@ -3636,12 +4050,12 @@ function summonUnit(p, cid, freeSummon = false, opts = {}) {
     } else if (cid === 'S2-063') {
       queueGravePick(p, { title: "ナイ神父'：贄から手札に回収するカードを1枚選択", count: 1, onConfirm: cids => { cids.forEach(got => { p.hand.push(got); addLog(`ナイ神父'：贄から ${CARD_MAP[got].name} を回収！`, 'accent'); }); } });
       if (opp.hand.length) { opp.grave.push(opp.hand.pop()); addLog(`ナイ神父'：相手の手札を1枚贄に置いた！`, 'accent'); }
-      if (p.seals.length === 0) { addLog(`【天啓】ナイ神父'：相手のゴッドの封印を1枚外す！`, 'accent'); breakSeals(opp, 1, null); }
+      if (p.seals.length === 0) { addLog(`【天啓】ナイ神父'：相手のゴッドの封印を1枚外す！`, 'accent'); breakSeals(opp, 1, u); }
     } else if (cid === 'S2-065') {
       const n = Math.min(4, p.grave.length - (p.grave.length % 2));
       if (n >= 2) { for (let k = 0; k < n; k++) p.exile.push(p.grave.pop()); drawCards(p, n / 2); addLog(`アフトゥ'：贄${n}枚を除外して${n / 2}枚ドロー！`, 'accent'); }
     } else if (cid === 'S2-070') {
-      if (p.seals.length > 0) breakSeals(p, 1, null); else breakSeals(opp, 1, null);
+      if (p.seals.length > 0) breakSeals(p, 1, null); else breakSeals(opp, 1, u);
     } else if (cid === 'S2-073') {
       const dc = p.seals.length === 0 ? 2 : 1;
       drawCards(p, dc); addLog(`暗黒のファラオ'：${dc}枚ドロー${dc === 2 ? '（天啓）' : ''}！`, 'accent');
@@ -3672,10 +4086,13 @@ function summonUnit(p, cid, freeSummon = false, opts = {}) {
     } else if (cid === 'S2-158') {
       u.atkMod += (p.altar.length - 1) * 100;
       if (p.altar.some(x => x !== u && CARD_MAP[x.cid].name.includes('クトゥルフ'))) { u.atkMod += 500; u.extraDuo = true; addLog(`寵愛を受けし者：共鳴『クトゥルフ』→ATK+500＆デュオ獲得！`, 'accent'); }
+    } else if (cid === 'S2-171') {
+      const modCnt = p.altar.filter(hasAtkMod).length;
+      if (modCnt > 0) { drawCards(p, modCnt); addLog(`[狂気への呼び声]クトゥルフ：ATK補正あり${modCnt}体→${modCnt}枚ドロー！`, 'accent'); }
     } else if (cid === 'S2-172') {
       const vg = virtualGrave(p);
       if (vg >= 5) u.extraDuo = true;
-      if (vg >= 10) { [...p.altar, ...opp.altar].filter(x => x !== u && effAtk(x) !== (CARD_MAP[x.cid].atk || 0)).forEach(x => destroyUnit(G.players[x.owner], x)); }
+      if (vg >= 10) { [...p.altar, ...opp.altar].filter(x => x !== u && hasAtkMod(x)).forEach(x => destroyUnit(G.players[x.owner], x)); }
       if (vg >= 15) u.extraEnkei = true;
     } else if (cid === 'S2-102') {
       if (p.deck.length) p.matReady.push(p.deck.pop());
@@ -3687,7 +4104,7 @@ function summonUnit(p, cid, freeSummon = false, opts = {}) {
     } else if (cid === 'S2-119') {
       drawCards(p, 1); u.atkMod += p.altar.length * 100;
     } else if (cid === 'S2-155' && p.hand.length === 0) {
-      addLog(`[墓場からの腐臭]グール：手札0枚のため相手封印を1枚外す！`, 'accent'); breakSeals(opp, 1, null);
+      addLog(`[墓場からの腐臭]グール：手札0枚のため相手封印を1枚外す！`, 'accent'); breakSeals(opp, 1, u);
     } else if (cid === 'S2-157') {
       drawCards(p, 1);
     } else if (cid === 'S2-165' && virtualGrave(p) >= 50) {
@@ -3730,9 +4147,9 @@ function summonUnit(p, cid, freeSummon = false, opts = {}) {
         if (si !== -1) { p.signs.push(p.grave.splice(si, 1)[0]); addLog(`[ノーデンスに仕える]ナイトゴーント：贄から印を1枚裏向きで再セット！`, 'accent'); }
       }
     } else if (cid === 'S2-183') {
-      const modded = p.altar.filter(x => effAtk(x) !== (CARD_MAP[x.cid].atk || 0)).length;
+      const modded = p.altar.filter(hasAtkMod).length;
       if (modded >= 6) { [...opp.altar].forEach(ou => destroyUnit(opp, ou)); addLog(`[解放されし力]クトゥルフ：ATK補正あり6体以上→相手盤面全破壊！`, 'danger'); }
-      else if (modded >= 2) { breakSeals(opp, 1, null); addLog(`[解放されし力]クトゥルフ：ATK補正あり2体以上→相手封印1枚外し！`, 'accent'); }
+      else if (modded >= 2) { breakSeals(opp, 1, u); addLog(`[解放されし力]クトゥルフ：ATK補正あり2体以上→相手封印1枚外し！`, 'accent'); }
     }
     if (c.name.includes('∩')) {
       if (p.altar.some(x => x.cid === 'S2-164' && !x.silenced)) { drawCards(p, 1); addLog(`[配下を従えて]クトゥルフ：∩召喚により1ドロー！`, 'accent'); }
@@ -4023,7 +4440,7 @@ function resolveSpell(p, cid) {
   else if (cid === 'RE1-003') {
     queueOppUnitPick(p, opp, { title: `${c.name}：除外する相手ユニットを選択`, effect: 'exile', filterFn: () => true, count: 2, sourceName: c.name });
   } else if (cid === 'RE1-004') {
-    const oppMod = opp.altar.filter(x => effAtk(x) !== (CARD_MAP[x.cid].atk || 0)).sort((a,b) => effAtk(b) - effAtk(a));
+    const oppMod = opp.altar.filter(hasAtkMod).sort((a,b) => effAtk(b) - effAtk(a));
     oppMod.slice(0, 2).forEach(x => destroyUnit(opp, x));
     addLog(`${c.name}：ATK補正のあるユニットを最大2体破壊！`, 'danger');
   } else if (cid === 'RE1-007') {
@@ -4053,7 +4470,7 @@ function resolveSpell(p, cid) {
   } else if (cid === 'S1-032') {
     queueOppUnitPick(p, opp, { title: `${c.name}：除外する相手ユニットを選択`, effect: 'exile', filterFn: () => true, count: 2, sourceName: c.name });
   }
-  else if (cid === 'S1-054') opp.altar.filter(x => effAtk(x) !== (CARD_MAP[x.cid].atk || 0)).forEach(x => destroyUnit(opp, x));
+  else if (cid === 'S1-054') opp.altar.filter(hasAtkMod).forEach(x => destroyUnit(opp, x));
   else if (cid === 'S1-056') {
     drawCards(p, 1); if (opp.hand.length) opp.grave.push(opp.hand.shift());
     if (virtualGrave(opp) >= 10) destroyOrExileOppMana(p, opp, 'grave', 1);
@@ -4085,7 +4502,7 @@ function resolveSpell(p, cid) {
     }
     addLog(`混血の運命：1コスト探索者${swCnt}体と贄の深き者ども${swCnt}体をスワップ！`, 'accent');
   } else if (cid === 'S1-026') {
-    const modCnt = [...p.altar, ...opp.altar].filter(u => effAtk(u) !== (CARD_MAP[u.cid].atk || 0)).length;
+    const modCnt = [...p.altar, ...opp.altar].filter(hasAtkMod).length;
     addLog(`[絶望の刻]星辰の変化：ATK変動ユニット${modCnt}体分、相手封印を外し自身の贄・手札を除外！`, 'danger');
     if (modCnt > 0) {
       breakSeals(opp, modCnt, null);
@@ -4413,12 +4830,15 @@ function breakSeals(targetP, count, attacker) {
             targetP.usedDaoCounterTurn = G.turn;
             showCutin('G・ダオロス ヴェールの代償', `封印を剥がした ${CARD_MAP[attacker.cid].name}（C${attCost}）が発狂し破壊！`, 'S2-001');
             addLog(`【G・ダオロス】コスト2以下の ${CARD_MAP[attacker.cid].name} を破壊した！（1T1回）`, 'danger');
+            queueEffectBanner({ tag: 'G・ダオロス発動', title: 'ヴェールの代償（破壊）', desc: `${CARD_MAP[attacker.cid].name}（コスト${attCost}）を破壊！`, tone: 'crimson', actor: targetP.label, duration: 1750 });
             destroyUnit(attP, attacker);
           } else if (!attacker.immuneStun) {
             targetP.usedDaoCounterTurn = G.turn;
             attacker.stunned = true;
-            showCutin('G・ダオロス ヴェールの代償', `封印を剥がした ${CARD_MAP[attacker.cid].name}（C${attCost}）を硬直！`, 'S2-001');
-            addLog(`【G・ダオロス】コスト3以上の ${CARD_MAP[attacker.cid].name} を硬直させた！（1T1回）`, 'danger');
+            attacker.stunFreePermanent = true;
+            showCutin('G・ダオロス ヴェールの代償', `封印を剥がした ${CARD_MAP[attacker.cid].name}（C${attCost}）を永続硬直！`, 'S2-001');
+            addLog(`【G・ダオロス】コスト3以上の ${CARD_MAP[attacker.cid].name} を永続硬直させた！（1T1回）`, 'danger');
+            queueEffectBanner({ tag: 'G・ダオロス発動', title: 'ヴェールの代償（永続硬直）', desc: `${CARD_MAP[attacker.cid].name}（コスト${attCost}）を永続硬直！`, tone: 'violet', actor: targetP.label, duration: 1750 });
           }
         }
       }
@@ -4497,6 +4917,7 @@ function breakSeals(targetP, count, attacker) {
         tryTriggerS1084(opp, targetP, null);
         showCutin('G・ダオロス 全解放', '相手盤面をすべて破壊＆このターン召喚ロック！', 'S2-001');
         addLog(`【G・ダオロス全解放】相手祭壇の生命系をすべて破壊！ 相手はこのターン祭壇に出せず、自軍は狂気：封印外し（1T1回）を獲得！`, 'danger');
+        queueEffectBanner({ tag: 'G・ダオロス全解放', title: '盤面全破壊＆召喚ロック', desc: '相手の生命系をすべて破壊し、このターンの召喚を封じた！', tone: 'crimson', actor: targetP.label, duration: 1950 });
         [...opp.altar].filter(v => !v.immuneGodEffect).forEach(v => destroyUnit(opp, v));
         opp.cantSummonTurn = G.turn;
       } else if (targetP.godId === 'S1-003' && targetP.tsathUpgraded) {
@@ -4829,13 +5250,14 @@ function exileDiscountGraveCards(p, cid, paidCost) {
 }
 
 function runCpuTurn() {
+  if (!G || G.winner !== null) { cpuBusy = false; cpuTurnCtx = null; return; }
   cpuBusy = true;
   cpuTurnCtx = { phase: 'mana', playSteps: 0, attackSteps: 0, nyarActChecked: false, madnessChecked: false, attackQueue: [] };
-  setTimeout(stepCpuTurn, paceMs(1150));
+  scheduleMatchTimer(stepCpuTurn, paceMs(1150));
 }
 
 function stepCpuTurn() {
-  if (!G || G.winner !== null || !cpuTurnCtx) { cpuBusy = false; cpuTurnCtx = null; renderAll(); return; }
+  if (!G || G.winner !== null || !cpuTurnCtx) { cpuBusy = false; cpuTurnCtx = null; if (G) renderAll(); return; }
   if (G.forceEndTurn) { G.forceEndTurn = false; cpuBusy = false; cpuTurnCtx = null; finishEndTurnAfterCap(); return; }
   if (pendingModalQueue.length > 0) { renderAll(); processModalQueue(); return; }
   const p = G.players[1], opp = G.players[0];
@@ -4851,7 +5273,7 @@ function stepCpuTurn() {
       addLog(`${p.label}がマナゾーンに1枚配置（マナ ${p.matReady.length}）`, 'info');
       queueEffectBanner({ tag: 'マナ配置', title: `${p.label}がマナを1枚追加`, desc: `使用可能マナ：${p.matReady.length}`, tone: 'mana', actor: p.label, duration: 1100 });
       renderAll();
-      setTimeout(stepCpuTurn, paceMs(900));
+      scheduleMatchTimer(stepCpuTurn, paceMs(900));
       return;
     }
   }
@@ -4868,7 +5290,7 @@ function stepCpuTurn() {
       let di = 0; p.hand.forEach((cid, i) => { if ((CARD_MAP[cid].cost || 0) > (CARD_MAP[p.hand[di]].cost || 0)) di = i; });
       const [disc] = p.hand.splice(di, 1); p.grave.push(disc); p.usedNyarActTurn = G.turn; drawCards(p, 1);
       addLog(`【G・ニャルラトホテプ】${CARD_MAP[disc].name} を贄に置き1ドロー！`, 'accent');
-      renderAll(); setTimeout(stepCpuTurn, paceMs(900)); return;
+      renderAll(); scheduleMatchTimer(stepCpuTurn, paceMs(900)); return;
     }
     const payMode = (p.godId !== 'S1-001' && p.matReady.length >= 6 && p.grave.length < 10) ? 'grave' : 'tap';
     if (cpuTurnCtx.playSteps < 5 && G.winner === null) {
@@ -4960,7 +5382,7 @@ function stepCpuTurn() {
         if (pendingModalQueue.length > 0) { processModalQueue(); return; }
         if (G.winner !== null) { cpuBusy = false; cpuTurnCtx = null; renderAll(); return; }
         const wait = (c.type === '呪文' || c.type === 'エリア') ? 1550 : 1200;
-        setTimeout(stepCpuTurn, paceMs(wait));
+        scheduleMatchTimer(stepCpuTurn, paceMs(wait));
         return;
       }
     }
@@ -4971,17 +5393,17 @@ function stepCpuTurn() {
         p.usedNyarActTurn = G.turn; payCost(p, 2, 'tap');
         for (let k = 0; k < 4; k++) if (p.deck.length) p.exile.push(p.deck.pop());
         executeOppUnitEffect(p, opp, killCands[0], 'destroy', 'G・ニャルラトホテプ');
-        renderAll(); setTimeout(stepCpuTurn, paceMs(1100)); return;
+        renderAll(); scheduleMatchTimer(stepCpuTurn, paceMs(1100)); return;
       } else if (p.altar.length > 0 && opp.altar.length > 0) {
         const ace = [...p.altar].sort((a, b) => effAtk(b) - effAtk(a))[0];
         p.usedNyarActTurn = G.turn; ace.tempAtkMod = (ace.tempAtkMod || 0) + 350; ace.tempAtkUntilTurn = G.turn + 1;
         addLog(`【G・ニャルラトホテプ】${CARD_MAP[ace.cid].name} のATKを+350！`, 'accent');
-        renderAll(); setTimeout(stepCpuTurn, paceMs(900)); return;
+        renderAll(); scheduleMatchTimer(stepCpuTurn, paceMs(900)); return;
       } else if (p.hand.length >= 2) {
         let di = 0; p.hand.forEach((cid, i) => { if ((CARD_MAP[cid].cost || 0) > (CARD_MAP[p.hand[di]].cost || 0)) di = i; });
         const [disc] = p.hand.splice(di, 1); p.grave.push(disc); p.usedNyarActTurn = G.turn; drawCards(p, 1);
         addLog(`【G・ニャルラトホテプ】${CARD_MAP[disc].name} を贄に置き1ドロー！`, 'accent');
-        renderAll(); setTimeout(stepCpuTurn, paceMs(900)); return;
+        renderAll(); scheduleMatchTimer(stepCpuTurn, paceMs(900)); return;
       }
     }
     if (!cpuTurnCtx.madnessChecked && G.winner === null) {
@@ -5003,7 +5425,7 @@ function stepCpuTurn() {
         executeAllMadnessEffects(p, madCand);
         renderAll();
         if (G.winner !== null) { cpuBusy = false; cpuTurnCtx = null; renderAll(); return; }
-        setTimeout(stepCpuTurn, paceMs(1000));
+        scheduleMatchTimer(stepCpuTurn, paceMs(1000));
         return;
       }
     }
@@ -5042,11 +5464,11 @@ function stepCpuTurn() {
       if (G.forceEndTurn) { G.forceEndTurn = false; cpuBusy = false; cpuTurnCtx = null; finishEndTurnAfterCap(); return; }
       if (pendingModalQueue.length > 0) { processModalQueue(); return; }
       if (G.winner !== null) { cpuBusy = false; cpuTurnCtx = null; renderAll(); return; }
-      setTimeout(stepCpuTurn, paceMs(1350));
+      scheduleMatchTimer(stepCpuTurn, paceMs(1350));
       return;
     }
     cpuTurnCtx.phase = 'end';
-    setTimeout(stepCpuTurn, paceMs(650));
+    scheduleMatchTimer(stepCpuTurn, paceMs(650));
     return;
   }
 
@@ -5269,11 +5691,11 @@ function playHandCardSacrificeFree(idx) {
 }
 
 function processModalQueue() {
-  if (G.winner !== null) { pendingModalQueue = []; cpuBusy = false; cpuTurnCtx = null; return; }
+  if (!G || G.winner !== null) { pendingModalQueue = []; cpuBusy = false; cpuTurnCtx = null; return; }
   if (!pendingModalQueue.length) {
     if (G.forceEndTurn) { G.forceEndTurn = false; cpuBusy = false; cpuTurnCtx = null; finishEndTurnAfterCap(); return; }
-    if (cpuTurnCtx) setTimeout(stepCpuTurn, paceMs(650));
-    else if (G.mode === 'cpu' && G.active === 1 && !cpuBusy && G.winner === null) setTimeout(runCpuTurn, paceMs(650));
+    if (cpuTurnCtx) scheduleMatchTimer(stepCpuTurn, paceMs(650));
+    else if (G.mode === 'cpu' && G.active === 1 && !cpuBusy && G.winner === null) scheduleMatchTimer(runCpuTurn, paceMs(650));
     return;
   }
   const task = pendingModalQueue.shift();
@@ -5782,8 +6204,13 @@ function processModalQueue() {
     });
   } else if (task.type === 'mulligan_prompt') {
     const p = G.players[task.pid];
+    const isFirst = G.firstPid === task.pid;
     const selected = new Set();
+    const orderCallout = isFirst
+      ? `<div class="rounded-lg border border-[#c29642] bg-[#3d2b10]/55 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs"><span class="font-extrabold text-[#e8c476]">ランダム抽選：あなたは【先攻】です</span><span class="text-[11px] text-[#f7e6bd]">${G.rules && G.rules.firstTurnDraw ? '先攻1Tドローあり' : '1ターン目ドローなし'}</span></div>`
+      : `<div class="rounded-lg border border-[#4f8f75] bg-[#14241e]/90 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs"><span class="font-extrabold text-[#85d1b0]">ランダム抽選：あなたは【後攻】です</span><span class="text-[11px] text-[#d6eee4]">1T目2ドロー ／ 神託マナ(+1)あり</span></div>`;
     const bodyHtml = `<div class="space-y-2.5">
+      ${orderCallout}
       <div class="flex items-center justify-between gap-2 text-[11px] text-[#d6c6af]">
         <span>初期手札から山札に戻して引き直したいカードを選択してください（0枚のまま確定も可）。</span>
         <span id="mul-sel-count" class="shrink-0 font-mono font-bold text-[#e8c476]">選択中: 0枚</span>
@@ -5949,8 +6376,16 @@ function renderLobbyGodCards() {
     const pick = () => {
       const idx = Number(card.dataset.pickGod);
       selectedLobbyStarterIdx = idx;
-      document.getElementById('p2p-deck').value = `starter:${idx}`;
+      const sel = document.getElementById('p2p-deck');
+      if (sel) sel.value = `starter:${idx}`;
       renderLobbyGodCards();
+      updateLobbyActiveDeckUI();
+      if (conn && conn.open) {
+        localReady = false;
+        const myName = (document.getElementById('p2p-name')?.value || '').trim() || (netRole === 'host' ? 'ホスト' : 'ゲスト');
+        sendNet({ type: 'HELLO', name: myName, deck: netRole === 'guest' ? resolveDeckSpec(sel ? sel.value : `starter:${idx}`) : null, ready: false });
+        updateP2pOnlineUI();
+      }
       showToast(`${STARTER_DECKS[idx].name} を使用デッキにセットしました`);
     };
     card.addEventListener('click', (e) => { if (e.target.closest('button')) return; pick(); });
@@ -6044,7 +6479,7 @@ function getUnitGrantedEffects(u) {
   if (u.extraPierce) list.push({ src: '効果付与', text: '貫通', tone: 'buff' });
   if (u.immuneGodEffect) list.push({ src: '効果付与', text: '免疫：ゴッド効果', tone: 'buff' });
   if (u.indestructibleUntilTurn && G.turn <= u.indestructibleUntilTurn) list.push({ src: '効果付与', text: '破壊耐性（破壊されない）', tone: 'buff' });
-  if (u.stunned) list.push({ src: '状態異常', text: (u.stunLockedByUids && u.stunLockedByUids.length) ? '硬直（攻撃不可・ガタノソアが場を離れると解除）' : '硬直（攻撃不可）', tone: 'debuff' });
+  if (u.stunned) list.push({ src: '状態異常', text: (u.stunLockedByUids && u.stunLockedByUids.length && !u.stunFreePermanent) ? '硬直（攻撃・能力不可・ガタノソアが場を離れると解除）' : '硬直（永続：攻撃・能力不可・ターン経過で解除されない）', tone: 'debuff' });
   if (u.ridingUnder) list.push({ src: 'ライド騎乗', text: `下に ${CARD_MAP[u.ridingUnder]?.name || 'ユニット'}（破壊時の身代わり・封印破壊+1）`, tone: 'info' });
   if (u.freeSummon) list.push({ src: '召喚状態', text: '無コスト召喚', tone: 'info' });
   return list;
@@ -6212,6 +6647,7 @@ function renderUnitCard(u, isMine) {
   const stateCls = isSel ? 'card-selected' : isValidTarget ? 'card-target' : canAtk ? 'card-attackable' : isDim ? 'is-dim' : '';
 
   const kws = [];
+  if (u.stunned) kws.push('硬直');
   if (guardOn) kws.push('守護');
   if (u.silenced) kws.push('効果なし');
   if (hasEnkei(u) && u.summonedThisTurn) kws.push('恩恵');
@@ -6224,9 +6660,8 @@ function renderUnitCard(u, isMine) {
   if (hasKago(u)) kws.push('加護');
   if (u.ridingUnder || isRideHost(u)) kws.push('ライド');
   if (sealPower(u) >= 2) kws.push(`封印${sealPower(u)}`);
-  if (u.stunned) kws.push('硬直');
-  else if (u.summonedThisTurn && !hasEnkei(u) && !hasShukufuku(u)) kws.push('眩暈');
-  else if (u.attacked) kws.push('行動済');
+  if (!u.stunned && u.summonedThisTurn && !hasEnkei(u) && !hasShukufuku(u)) kws.push('眩暈');
+  else if (!u.stunned && u.attacked) kws.push('行動済');
   if (kws.length < 2) {
     for (const tr of extractCardTriggerTags(c)) {
       if (tr !== '登場時' && !kws.includes(tr)) { kws.push(tr); if (kws.length >= 2) break; }
@@ -6248,6 +6683,7 @@ function renderUnitCard(u, isMine) {
     </div>
     <div class="card-content my-auto py-0.5 min-w-0">
       <div class="font-serif-jp text-[11px] font-bold text-[#1b120e] leading-tight line-clamp-2">${c.name}</div>
+      ${u.stunned ? `<div class="mt-0.5 px-1.5 py-0.5 rounded bg-[#63161b] border border-[#c74a51] text-[8.5px] font-extrabold text-[#fcebe8] text-center tracking-wider">硬直中（行動不可）</div>` : ''}
       ${u.ridingUnder ? `<div class="mt-0.5 px-1.5 py-0.5 rounded bg-[#192e26] border border-[#4d8570] text-[8.5px] font-bold text-[#d6eee4] truncate" title="ライド身代わり：${CARD_MAP[u.ridingUnder]?.name || ''}">騎乗: ${CARD_MAP[u.ridingUnder]?.name || ''}</div>` : ''}
       ${kwHtml ? `<div class="flex flex-wrap gap-0.5 mt-1">${kwHtml}</div>` : ''}
     </div>
@@ -6302,6 +6738,16 @@ function renderAll() {
 
   const promptEl = document.getElementById('center-prompt');
   const cancelBtn = document.getElementById('btn-cancel-action');
+  const targetBanner = document.getElementById('board-target-banner');
+  if (targetBanner) {
+    if (activeBoardTarget) {
+      const remNote = activeBoardTarget.remaining > 1 ? `（あと${activeBoardTarget.remaining}体）` : '';
+      targetBanner.textContent = `${activeBoardTarget.title}${remNote} — 赤枠の相手ユニットをクリック`;
+      targetBanner.classList.remove('hidden');
+    } else {
+      targetBanner.classList.add('hidden');
+    }
+  }
   if (G.winner !== null) {
     promptEl.textContent = `決着：${G.players[G.winner].label}の勝利`;
     promptEl.className = 'text-[11px] font-bold text-[#c29642] truncate';
@@ -6341,6 +6787,14 @@ function renderAll() {
     document.getElementById(`${prefix}-god-sigil`).innerHTML = godSigilSvg(pl.godId, 22);
     document.getElementById(`${prefix}-god-name`).textContent = CARD_MAP[pl.godId].name;
     document.getElementById(`${prefix}-player-label`).textContent = pl.label;
+    const orderBadge = document.getElementById(`${prefix}-order-badge`);
+    if (orderBadge) {
+      const plFirst = pl.pid === G.firstPid;
+      orderBadge.textContent = plFirst ? '先攻' : '後攻';
+      orderBadge.className = plFirst
+        ? 'shrink-0 px-1 py-0.5 rounded text-[9px] font-bold leading-none bg-[#3d2b10] border border-[#c29642]/70 text-[#e8c476]'
+        : 'shrink-0 px-1 py-0.5 rounded text-[9px] font-bold leading-none bg-[#192e26] border border-[#4f8f75]/70 text-[#85d1b0]';
+    }
     document.getElementById(`${prefix}-seals-bar`).innerHTML = Array.from({ length: 6 }, (_, i) =>
       `<span class="seal-diamond ${i < pl.seals.length ? 'seal-intact' : 'seal-broken'}" title="封印 ${i + 1}"></span>`
     ).join('');
@@ -6431,6 +6885,7 @@ function renderAll() {
         return;
       }
       if (!myTurn || activeBoardTarget) {
+        if (activeBoardTarget) showToast('効果対象を選択中：赤枠の相手ユニットをクリックしてください', 'warn');
         showFloatingInspector(u.cid, u, clientX, true);
         return;
       }
@@ -6516,7 +6971,11 @@ function renderAll() {
     if (!cid) return;
     bindDetailEvents(el, cid);
     const activateHand = (clientX = 0) => {
-      if (!myTurn || activeBoardTarget) { showFloatingInspector(cid, null, clientX, true); return; }
+      if (!myTurn || activeBoardTarget) {
+        if (activeBoardTarget) showToast('効果対象を選択中：赤枠の相手ユニットをクリックしてください', 'warn');
+        showFloatingInspector(cid, null, clientX, true);
+        return;
+      }
       selectedAttackerUid = null;
       selectedHandIdx = (selectedHandIdx === idx) ? null : idx;
       renderAll();
@@ -6759,10 +7218,39 @@ function changeDeckCard(cid, delta) {
   if (next === 0) map.delete(cid); else map.set(cid, next);
   customDeck.cards = Array.from(map.entries()); saveCustomDeck(); renderBuilder();
 }
-function updateLobbyDeckTag() {
+function updateLobbyActiveDeckUI() {
   const sel = document.getElementById('p2p-deck');
+  const val = sel ? sel.value : 'starter:0';
+  const nextStarterIdx = val.startsWith('starter:') ? Number(val.split(':')[1]) : -1;
+  if (nextStarterIdx !== selectedLobbyStarterIdx) {
+    selectedLobbyStarterIdx = nextStarterIdx;
+    renderLobbyGodCards();
+  }
+  const spec = resolveDeckSpec(val);
+  const cnt = spec && Array.isArray(spec.cards) ? spec.cards.reduce((s, [, n]) => s + n, 0) : 0;
   const tag = document.getElementById('lobby-deck-tag');
-  if (sel && tag) tag.classList.toggle('hidden', sel.value !== 'custom');
+  if (tag) {
+    if (val === 'custom') { tag.textContent = '★ カスタム編集中'; tag.classList.remove('hidden'); }
+    else if (val.startsWith('saved:')) { tag.textContent = '★ 保存済みデッキ'; tag.classList.remove('hidden'); }
+    else { tag.classList.add('hidden'); }
+  }
+  const cntPill = document.getElementById('lobby-deck-count-pill');
+  if (cntPill) {
+    cntPill.textContent = cnt === 50 ? '50枚 OK' : `${cnt} / 50枚`;
+    cntPill.className = cnt === 50
+      ? 'text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#192e26] text-[#85d1b0] border border-[#4d8570]'
+      : 'text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#3d2b10] text-[#e8c476] border border-[#a68036]';
+  }
+  const sigEl = document.getElementById('lobby-active-deck-sigil');
+  if (sigEl && spec) sigEl.innerHTML = godSigilSvg(spec.god_id, 24);
+  const cpuSig = document.getElementById('cpu-my-deck-sigil');
+  const cpuName = document.getElementById('cpu-my-deck-name');
+  if (cpuSig && spec) cpuSig.innerHTML = godSigilSvg(spec.god_id, 18);
+  if (cpuName && spec) cpuName.textContent = spec.name || 'カスタムデッキ';
+  updateP2pOnlineUI();
+}
+function updateLobbyDeckTag() {
+  updateLobbyActiveDeckUI();
 }
 function populateDeckSelects(forceP2pVal = null, forceCpuVal = null) {
   const p2pEl = document.getElementById('p2p-deck');
@@ -6780,10 +7268,11 @@ function populateDeckSelects(forceP2pVal = null, forceCpuVal = null) {
     ...savedOpts,
     `<option value="custom">${customLabel}</option>`
   ].join('');
+  const cpuOpts = `<option value="random">ランダム（6柱から抽選）</option>` + opts;
   if (p2pEl) { p2pEl.innerHTML = opts; p2pEl.value = [...p2pEl.options].some(o => o.value === prevP2p) ? prevP2p : 'starter:0'; }
-  if (cpuEl) { cpuEl.innerHTML = opts; cpuEl.value = [...cpuEl.options].some(o => o.value === prevCpu) ? prevCpu : 'starter:1'; }
-  if (bCpuEl) { bCpuEl.innerHTML = opts; bCpuEl.value = cpuEl ? cpuEl.value : ([...bCpuEl.options].some(o => o.value === prevCpu) ? prevCpu : 'starter:1'); }
-  updateLobbyDeckTag();
+  if (cpuEl) { cpuEl.innerHTML = cpuOpts; cpuEl.value = [...cpuEl.options].some(o => o.value === prevCpu) ? prevCpu : 'starter:1'; }
+  if (bCpuEl) { bCpuEl.innerHTML = cpuOpts; bCpuEl.value = cpuEl ? cpuEl.value : ([...bCpuEl.options].some(o => o.value === prevCpu) ? prevCpu : 'starter:1'); }
+  updateLobbyActiveDeckUI();
 }
 
 function parseDeckImportPayload(raw) {
@@ -6946,26 +7435,45 @@ function openDeckImportModal(target = 'builder') {
   });
 }
 function resolveDeckSpec(val) {
+  if (val === 'random') {
+    return STARTER_DECKS[Math.floor(Math.random() * STARTER_DECKS.length)];
+  }
   if (val && val.startsWith('saved:')) {
     const found = savedDecks.find(d => d.id === val.slice(6));
     if (found) return found;
   }
   return val === 'custom' ? customDeck : STARTER_DECKS[Number((val || 'starter:0').split(':')[1] || 0)];
 }
-function copyText(str) {
-  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(str).then(() => showToast('クリップボードにコピーしました！')).catch(() => fallbackCopy(str));
-  else fallbackCopy(str);
+function flashCopyBtnFeedback(btnEl) {
+  if (!btnEl) return;
+  if (!btnEl.dataset.origText) btnEl.dataset.origText = btnEl.textContent;
+  btnEl.textContent = 'コピー済 ✓';
+  if (btnEl._copyResetTimer) clearTimeout(btnEl._copyResetTimer);
+  btnEl._copyResetTimer = setTimeout(() => {
+    btnEl.textContent = btnEl.dataset.origText;
+  }, 1800);
 }
-function fallbackCopy(str) {
+function copyText(str, btnEl = null) {
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(str).then(() => { flashCopyBtnFeedback(btnEl); showToast('クリップボードにコピーしました！'); }).catch(() => fallbackCopy(str, btnEl));
+  else fallbackCopy(str, btnEl);
+}
+function fallbackCopy(str, btnEl = null) {
   const ta = document.createElement('textarea'); ta.value = str; document.body.appendChild(ta); ta.select();
-  try { document.execCommand('copy'); showToast('コピーしました！'); } catch (e) {} ta.remove();
+  try { document.execCommand('copy'); flashCopyBtnFeedback(btnEl); showToast('コピーしました！'); } catch (e) {} ta.remove();
 }
 function switchTab(name) {
+  if (name === 'duel' && (!hasActiveMatch || !G)) {
+    name = 'lobby';
+  }
   ['lobby', 'duel', 'builder', 'rules'].forEach(t => {
-    document.getElementById(`view-${t}`).classList.toggle('hidden', t !== name);
-    document.getElementById(`tab-${t}`).className = t === name
-      ? 'nav-tab px-2 sm:px-3 py-1.5 rounded-md text-[11px] sm:text-xs font-bold transition bg-[#c29642] text-[#120b07] shadow-sm text-center whitespace-nowrap'
-      : 'nav-tab px-2 sm:px-3 py-1.5 rounded-md text-[11px] sm:text-xs font-semibold transition text-[#b5a289] hover:text-[#ece0cb] hover:bg-white/[0.04] text-center whitespace-nowrap';
+    const viewEl = document.getElementById(`view-${t}`);
+    if (viewEl) viewEl.classList.toggle('hidden', t !== name);
+    const tabEl = document.getElementById(`tab-${t}`);
+    if (tabEl) {
+      tabEl.className = t === name
+        ? 'nav-tab px-2 sm:px-3 py-1.5 rounded-md text-[11px] sm:text-xs font-bold transition bg-[#c29642] text-[#120b07] shadow-sm text-center whitespace-nowrap'
+        : 'nav-tab px-2 sm:px-3 py-1.5 rounded-md text-[11px] sm:text-xs font-semibold transition text-[#b5a289] hover:text-[#ece0cb] hover:bg-white/[0.04] text-center whitespace-nowrap';
+    }
   });
   document.getElementById('main-header')?.classList.toggle('hidden', name === 'duel');
   document.body.classList.toggle('overflow-hidden', name === 'duel');
@@ -6973,11 +7481,12 @@ function switchTab(name) {
     closeGenericModal();
     hideFloatingInspector(true);
     document.getElementById('modal-duel-rules')?.classList.add('hidden');
+    document.getElementById('modal-leave-duel')?.classList.add('hidden');
     document.getElementById('log-drawer')?.classList.add('hidden');
   }
   if (name === 'builder') renderBuilder();
   if (name === 'lobby') populateDeckSelects();
-  if (name === 'duel') renderAll();
+  if (name === 'duel' && G) renderAll();
 }
 
 window.addEventListener('DOMContentLoaded', () => {
@@ -7023,7 +7532,7 @@ window.addEventListener('DOMContentLoaded', () => {
       ['効果なし', 'set2', '能力を持たない、または効果を失った原初状態。ウボ=サスラ系シナジーの対象。'],
       ['贄喰らい', 'set2', '自分の祭壇の「いけにえ」魔法陣を指定枚数破壊して発動する効果。'],
       ['眩暈', 'defense', '祭壇に出たターンは攻撃できない状態。次の自分ターン開始時に解除される（恩恵・祝福なら即攻撃可）。'],
-      ['硬直', 'defense', '石化や拘束などでそのターン攻撃できなくなっている状態。'],
+      ['硬直', 'defense', '石化や拘束などで攻撃・能力使用ができなくなっている状態（ターン経過では解除されない。石化解除の魔法や付与元の退場等で解除）。'],
       ['無コスト召喚', 'offense', '祭壇の《無形の落とし子》等を指定条件で破壊・消費してコスト0で召喚。']
     ];
     let activeCat = 'all';
@@ -7100,7 +7609,7 @@ window.addEventListener('DOMContentLoaded', () => {
         name: 'ダオロス（狂気と福音のヴェール）',
         tag: '第二弾 · カウンター＆狂気・福音',
         color: 'border-[#5a758a]', tagColor: 'text-[#a3bed4]',
-        desc: '封印を外した相手ユニットを1T1回破壊するカウンター型。全解放で相手盤面を一掃＆召喚封じし、狂気・福音で畳みかけます。'
+        desc: '封印を外した相手ユニットを1T1回、コスト2以下なら破壊・3以上なら永続硬直させるカウンター型。全解放で相手盤面を一掃＆召喚封じし、狂気・福音で畳みかけます。'
       },
       {
         id: 'S2-002', deckId: 'S2-ST-UBO',
@@ -7198,17 +7707,43 @@ window.addEventListener('DOMContentLoaded', () => {
 })();
   renderBuilder();
   loadCustomSfxFromDb();
-  initGame('cpu', STARTER_DECKS[0], STARTER_DECKS[1], 'あなた', 'CPU', false, true);
+  setLobbyMode('cpu');
+  setP2pRoleTab('host');
+  updateP2pOnlineUI();
 
   try {
-    const roomParam = new URLSearchParams(window.location.search).get('room');
-    if (roomParam) { document.getElementById('join-room-input').value = roomParam; showToast(`招待ルーム ${roomParam} を検出しました！`); }
+    const roomParam = (new URLSearchParams(window.location.search).get('room') || '').trim().toUpperCase();
+    if (roomParam) {
+      const inp = document.getElementById('join-room-input');
+      if (inp) inp.value = roomParam;
+      const codeEl = document.getElementById('p2p-invite-room-code');
+      if (codeEl) codeEl.textContent = roomParam;
+      document.getElementById('p2p-invite-banner')?.classList.remove('hidden');
+      setLobbyMode('online');
+      setP2pRoleTab('guest');
+      setTimeout(() => {
+        document.getElementById('lobby-match-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 150);
+      showToast(`招待ルーム ${roomParam} を検出しました！`);
+    }
   } catch (e) {}
 
   document.getElementById('tab-lobby').addEventListener('click', () => switchTab('lobby'));
-  document.getElementById('tab-duel').addEventListener('click', () => switchTab('duel'));
   document.getElementById('tab-builder').addEventListener('click', () => switchTab('builder'));
   document.getElementById('tab-rules').addEventListener('click', () => switchTab('rules'));
+  document.getElementById('btn-lobby-to-builder')?.addEventListener('click', () => switchTab('builder'));
+  const openOnlineFromPill = () => {
+    if (!document.getElementById('view-duel')?.classList.contains('hidden')) return;
+    switchTab('lobby');
+    setLobbyMode('online');
+    document.getElementById('lobby-match-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  document.getElementById('online-status-pill')?.addEventListener('click', openOnlineFromPill);
+  document.getElementById('online-status-pill-m')?.addEventListener('click', openOnlineFromPill);
+  document.getElementById('btn-lobby-mode-cpu')?.addEventListener('click', () => setLobbyMode('cpu'));
+  document.getElementById('btn-lobby-mode-online')?.addEventListener('click', () => setLobbyMode('online'));
+  document.getElementById('btn-p2p-role-host')?.addEventListener('click', () => setP2pRoleTab('host'));
+  document.getElementById('btn-p2p-role-guest')?.addEventListener('click', () => setP2pRoleTab('guest'));
 
   const toggleSound = () => {
     soundEnabled = !soundEnabled;
@@ -7239,30 +7774,37 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btn-bmobile-deck')?.addEventListener('click', () => setBuilderMobilePane('deck'));
 
   document.getElementById('btn-create-room').addEventListener('click', createOnlineRoom);
-  document.getElementById('btn-copy-room-id').addEventListener('click', () => copyText(currentRoomId));
-  document.getElementById('btn-copy-room-url').addEventListener('click', () => copyText(`${window.location.href.split('?')[0].split('#')[0]}?room=${encodeURIComponent(currentRoomId)}`));
+  document.getElementById('btn-copy-room-id').addEventListener('click', (e) => copyText(currentRoomId, e.currentTarget));
+  document.getElementById('btn-copy-room-url').addEventListener('click', (e) => copyText(`${window.location.href.split('?')[0].split('#')[0]}?room=${encodeURIComponent(currentRoomId)}`, e.currentTarget));
+  document.getElementById('btn-cancel-host-room')?.addEventListener('click', () => { destroyPeer(); showToast('ルームを閉じました', 'info'); });
   document.getElementById('btn-join-room').addEventListener('click', () => joinOnlineRoom(document.getElementById('join-room-input').value));
+  document.getElementById('join-room-input')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); joinOnlineRoom(e.currentTarget.value); } });
+  document.getElementById('btn-cancel-join-room')?.addEventListener('click', () => { destroyPeer(); showToast('接続をキャンセルしました', 'info'); });
+  document.getElementById('btn-p2p-disconnect')?.addEventListener('click', () => { destroyPeer(); showToast('ルームから退室しました', 'info'); });
   document.getElementById('btn-p2p-ready')?.addEventListener('click', toggleP2pReady);
   document.getElementById('btn-p2p-start').addEventListener('click', () => startOnlineMatch(false));
   const syncLobbyMetaOnChange = () => {
+    updateP2pOnlineUI();
     if (!conn || !conn.open) return;
     localReady = false;
     const myName = document.getElementById('p2p-name').value.trim() || (netRole === 'host' ? 'ホスト' : 'ゲスト');
-    sendNet({ type: 'HELLO', name: myName, deck: resolveDeckSpec(document.getElementById('p2p-deck').value), ready: false });
-    updateP2pReadyUI();
+    sendNet({ type: 'HELLO', name: myName, deck: netRole === 'guest' ? resolveDeckSpec(document.getElementById('p2p-deck').value) : null, ready: false });
+    updateP2pOnlineUI();
   };
   document.getElementById('p2p-deck')?.addEventListener('change', syncLobbyMetaOnChange);
   document.getElementById('p2p-name')?.addEventListener('change', syncLobbyMetaOnChange);
 
   document.getElementById('btn-start-cpu-quick').addEventListener('click', () => {
+    const oppVal = document.getElementById('cpu-opp-deck').value;
     const myDeck = resolveDeckSpec(document.getElementById('p2p-deck').value);
-    const oppDeck = resolveDeckSpec(document.getElementById('cpu-opp-deck').value);
+    const oppDeck = resolveDeckSpec(oppVal);
     const myCnt = myDeck.cards.reduce((s, [, n]) => s + n, 0);
     const oppCnt = oppDeck.cards.reduce((s, [, n]) => s + n, 0);
     if (myCnt !== 50) { showToast(`使用デッキはちょうど50枚にしてください（現在${myCnt}枚）`, 'warn'); return; }
     if (oppCnt !== 50) { showToast(`CPU使用デッキはちょうど50枚にしてください（現在${oppCnt}枚）`, 'warn'); return; }
     const myName = document.getElementById('p2p-name').value.trim() || 'あなた';
-    initGame('cpu', myDeck, oppDeck, myName, `CPU（${oppDeck.name || 'カスタム'}）`, false);
+    const oppLabel = oppVal === 'random' ? 'CPU' : `CPU（${oppDeck.name || 'カスタム'}）`;
+    initGame('cpu', myDeck, oppDeck, myName, oppLabel, false);
     switchTab('duel');
   });
   document.getElementById('btn-import-cpu-deck')?.addEventListener('click', () => openDeckImportModal('cpu'));
@@ -7280,9 +7822,37 @@ window.addEventListener('DOMContentLoaded', () => {
     if (G.mode === 'online') { if (netRole === 'host') startOnlineMatch(true); else { sendNet({ type: 'REMATCH_REQ' }); showToast('再戦リクエストを送りました'); } }
     else if (lastMatchConfig) initGame(lastMatchConfig.mode, lastMatchConfig.p1Spec, lastMatchConfig.p2Spec, lastMatchConfig.p1Name, lastMatchConfig.p2Name, lastMatchConfig.privacyCurtain, false, getSelectedRules());
   });
-  document.getElementById('btn-victory-lobby').addEventListener('click', () => { document.getElementById('modal-victory').classList.add('hidden'); switchTab('lobby'); });
+  document.getElementById('btn-victory-lobby').addEventListener('click', () => {
+    const lm = (G && G.mode === 'online') ? 'online' : 'cpu';
+    abortActiveMatchAndReturnToLobby({ lobbyMode: lm });
+  });
 
-  document.getElementById('btn-duel-lobby').addEventListener('click', () => { hideFloatingInspector(true); switchTab('lobby'); });
+  document.getElementById('btn-duel-lobby').addEventListener('click', () => {
+    hideFloatingInspector(true);
+    if (G && G.winner === null) {
+      const msgEl = document.getElementById('leave-duel-msg');
+      if (msgEl) {
+        msgEl.textContent = G.mode === 'online'
+          ? 'オンライン対戦を終了してロビーへ戻ります。相手の画面にも終了が通知され、接続（ルーム）は維持されます。よろしいですか？'
+          : '進行中のCPU練習戦を終了してロビーへ戻ります。盤面の進行状況は破棄されます。よろしいですか？';
+      }
+      document.getElementById('modal-leave-duel')?.classList.remove('hidden');
+    } else {
+      const lm = (G && G.mode === 'online') ? 'online' : 'cpu';
+      abortActiveMatchAndReturnToLobby({ lobbyMode: lm });
+    }
+  });
+  document.getElementById('btn-leave-duel-cancel')?.addEventListener('click', () => {
+    document.getElementById('modal-leave-duel')?.classList.add('hidden');
+  });
+  document.getElementById('btn-leave-duel-confirm')?.addEventListener('click', () => {
+    const isOnline = !!(G && G.mode === 'online');
+    abortActiveMatchAndReturnToLobby({ notifyPeer: isOnline, lobbyMode: isOnline ? 'online' : 'cpu' });
+    showToast('対戦を終了してロビーへ戻りました', 'info');
+  });
+  document.getElementById('modal-leave-duel')?.addEventListener('click', (e) => {
+    if (e.target.id === 'modal-leave-duel') e.currentTarget.classList.add('hidden');
+  });
   document.getElementById('floating-inspector')?.addEventListener('click', (e) => e.stopPropagation());
   document.getElementById('btn-close-inspector')?.addEventListener('click', (e) => { e.stopPropagation(); hideFloatingInspector(true); });
   document.getElementById('btn-sound-duel').addEventListener('click', toggleSound);
@@ -7684,9 +8254,10 @@ window.addEventListener('DOMContentLoaded', () => {
     saveCustomDeck();
     populateDeckSelects('custom', oppVal);
     const myName = document.getElementById('p2p-name').value.trim() || 'あなた';
-    initGame('cpu', customDeck, oppDeck, myName, `CPU（${oppDeck.name || 'カスタム'}）`, false);
+    const oppLabel = oppVal === 'random' ? 'CPU' : `CPU（${oppDeck.name || 'カスタム'}）`;
+    initGame('cpu', customDeck, oppDeck, myName, oppLabel, false);
     switchTab('duel');
-    showToast(`カスタムデッキ vs ${oppDeck.name || 'CPU'} で練習戦を開始しました！`);
+    showToast(oppVal === 'random' ? 'カスタムデッキ vs CPU（ランダム）で練習戦を開始しました！' : `カスタムデッキ vs ${oppDeck.name || 'CPU'} で練習戦を開始しました！`);
   });
   document.getElementById('btn-builder-play-online').addEventListener('click', () => {
     const total = customDeck.cards.reduce((s, [, n]) => s + n, 0);
@@ -7694,12 +8265,16 @@ window.addEventListener('DOMContentLoaded', () => {
     saveCustomDeck();
     populateDeckSelects('custom');
     switchTab('lobby');
+    setLobbyMode('online');
+    document.getElementById('lobby-match-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     showToast('カスタムデッキを使用デッキにセットしました！そのままルーム作成・参加できます');
   });
 });
 
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
+    const leaveM = document.getElementById('modal-leave-duel');
+    if (leaveM && !leaveM.classList.contains('hidden')) { leaveM.classList.add('hidden'); return; }
     const sfxM = document.getElementById('modal-sfx-settings');
     if (sfxM && !sfxM.classList.contains('hidden')) { sfxM.classList.add('hidden'); return; }
     const drM = document.getElementById('modal-duel-rules');
