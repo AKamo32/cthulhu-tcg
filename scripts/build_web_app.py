@@ -1185,6 +1185,13 @@ html_template = r'''<!DOCTYPE html>
             </ul>
           </div>
         </div>
+        <div class="surface-inset rounded-lg p-3.5 border border-[#4d8570]/50 space-y-1.5 text-xs text-[#d6c6af] leading-relaxed">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="px-1.5 py-0.5 rounded bg-[#1d3b2e] border border-[#4f8f75] text-[#85d1b0] text-[10px] font-bold">効果保持ルール</span>
+            <h4 class="font-bold text-[#ece0cb]">「効果なし」で出す効果と「効果なしとして扱う」カード</h4>
+          </div>
+          <p class="text-[11px] leading-relaxed"><strong class="text-[#85d1b0]">G・ウボ=サスラ</strong>（残り封印 5〜4:コスト7以下 / 3〜2:9以下 / 1〜0:無制限、1ターン1回）や<strong class="text-[#ece0cb]">『創世の刻』</strong>などで「すべての効果を失った状態（効果なし）」として出す際、<strong class="text-[#ece0cb]">もともと「効果なしとして扱う」カードは自身の効果を失わずに場へ出ます</strong>（共鳴条件を満たす『[原初の探究]ゾン・メザマレック』等や、自分の『[万物の源眠る]南極大陸』適用中を含む）。通常の効果持ちカードは従来どおり効果を失います。</p>
+        </div>
       </section>
     </div>
 
@@ -1224,7 +1231,11 @@ html_template = r'''<!DOCTYPE html>
           </details>
           <details class="surface-inset rounded-lg p-3 border border-[#4c2f25]">
             <summary class="cursor-pointer font-bold text-[#ece0cb] select-none">Q. 「効果なし」と「免疫：ゴッド効果」の違いは？</summary>
-            <p class="mt-2 pl-3 border-l-2 border-[#c29642]/60 leading-relaxed"><strong class="text-[#ece0cb]">「効果なし」</strong>は能力を持たないバニラ状態（またはウボ=サスラの能力で効果を失って出た状態）で、原初系シナジーの対象になります。<strong class="text-[#ece0cb]">「免疫：ゴッド効果」</strong>はゴッドの破壊・弱体化効果から守られている保護状態です。</p>
+            <p class="mt-2 pl-3 border-l-2 border-[#c29642]/60 leading-relaxed"><strong class="text-[#ece0cb]">「効果なし」</strong>は能力を持たないバニラ状態（またはウボ=サスラの能力で効果を失って出た状態）で、原初系シナジーの対象になります。なお、もともと「効果なしとして扱う」カード（共鳴・エリア条件を満たす場合を含む）は、ウボ=サスラや『創世の刻』など「効果をなくして出す」効果で出ても自身の効果を失いません。<strong class="text-[#ece0cb]">「免疫：ゴッド効果」</strong>はゴッドの破壊・弱体化効果から守られている保護状態です。</p>
+          </details>
+          <details class="surface-inset rounded-lg p-3 border border-[#4c2f25]">
+            <summary class="cursor-pointer font-bold text-[#ece0cb] select-none">Q. 「効果なしとして扱う」カードをウボ=サスラや『創世の刻』で出したら効果は消える？</summary>
+            <p class="mt-2 pl-3 border-l-2 border-[#4f8f75]/75 leading-relaxed"><strong class="text-[#85d1b0]">消えません（効果保持）</strong>。常時「効果なしとして扱う」を持つ『[蠢く四肢]ウボ=サスラからの生き物』『ゾン・メザマレック』『[働く奴隷]いけにえ』等に加え、共鳴条件を満たして場に出る『[原初の探究]ゾン・メザマレック』や、自分のエリア『[万物の源眠る]南極大陸』適用中のカードも効果を保ったまま出せます（召喚選択画面に<strong class="text-[#85d1b0]">「効果保持」</strong>バッジが表示されます）。※『[働く奴隷]いけにえ』の慈悲(2)のようにカード自身が効果なし指定で出す処理は従来どおり効果なしになります。</p>
           </details>
           <details class="surface-inset rounded-lg p-3 border border-[#4c2f25]">
             <summary class="cursor-pointer font-bold text-[#ece0cb] select-none">Q. 先攻と後攻で何が違うの？</summary>
@@ -1560,7 +1571,7 @@ const KEYWORD_GLOSSARY = {
   '狂気': '自ターンの任意のタイミングで自身を破壊することで発動。複数の狂気効果は重複し、自壊時にすべて同時に発動する。',
   '福音': '祭壇に出たターン中に破壊された時に発動する効果。',
   '天啓': '自身のゴッドの封印がすべて外れている（0枚の）時に有効になる効果。',
-  '効果なし': '能力を持たない、または効果を失った原初状態。ウボ=サスラ系シナジーの対象になる。',
+  '効果なし': '能力を持たない、または効果を失った原初状態。ウボ=サスラ系シナジーの対象になり、「効果なしとして扱う」カード（共鳴・エリア条件含む）は効果なしで出しても自身の効果を失わない。',
   '慈悲': '通常コストが払えない時、指定の慈悲コストを支払って呪文扱いで発動できる効果。',
   '贄喰らい': '自分の祭壇の「いけにえ」魔法陣を指定枚数破壊して発動する効果。',
   '眩暈': '祭壇に出たターンは攻撃できない状態。次の自分ターン開始時に解除される（恩恵・祝福なら即攻撃可）。',
@@ -3126,16 +3137,24 @@ function isForbiddenByGod(cid, godId) {
   if (c.deck_rules && c.deck_rules.allow_same_as_god) return false;
   return cardBaseName(c.name) === cardBaseName(g.name);
 }
-function isVanillaUnit(u) {
-  if (!u) return false;
-  const c = CARD_MAP[u.cid], p = G.players[u.owner];
-  if (u.silenced) return true;
+function isTreatedAsVanillaByCard(p, cid, selfUid = null) {
+  const c = CARD_MAP[cid];
+  if (!c || !p) return false;
   if (!c.text || c.text.trim() === '') return true;
-  if (u.cid === 'S2-020') return p.altar.some(x => x !== u && CARD_MAP[x.cid].name.includes('ウボ=サスラからの生き物'));
-  if (u.cid === 'S2-034') return p.altar.some(x => x !== u && CARD_MAP[x.cid].name.includes('ゾン・メザマレック'));
+  if (cid === 'S2-020' || cid === 'S2-033') {
+    return p.altar.some(x => x.uid !== selfUid && CARD_MAP[x.cid].name.includes('ウボ=サスラからの生き物'));
+  }
+  if (cid === 'S2-034') {
+    return p.altar.some(x => x.uid !== selfUid && CARD_MAP[x.cid].name.includes('ゾン・メザマレック'));
+  }
   if (c.text.includes('効果なしとして扱う')) return true;
   if (G.area && G.area.cid === 'S2-004' && G.area.owner === p.pid) return true;
   return false;
+}
+function isVanillaUnit(u) {
+  if (!u) return false;
+  if (u.silenced) return true;
+  return isTreatedAsVanillaByCard(G.players[u.owner], u.cid, u.uid);
 }
 function hasShukufuku(u) {
   if (!u || u.stunned) return false;
@@ -3371,7 +3390,7 @@ function executeJihiEffect(p, cid, tierCost) {
   } else if (cid === 'S2-138') {
     drawCards(p, 1);
   } else if (cid === 'S2-182') {
-    const su = summonUnit(p, cid, true, { source: 'hand', silenced: true });
+    const su = summonUnit(p, cid, true, { source: 'hand', silenced: true, forceSilence: true });
     if (su) su.atkMod = 100 - (CARD_MAP[cid].atk || 0);
     return;
   } else if (cid === 'S2-183') {
@@ -3894,7 +3913,8 @@ function summonUnit(p, cid, freeSummon = false, opts = {}) {
     returnCardToOrigin(); return null;
   }
   const u = makeUnit(cid, p.pid, freeSummon);
-  if (opts.silenced && !u.immuneOwnGodDebuff) u.silenced = true;
+  const preservedByVanillaRule = !!(opts.silenced && !opts.forceSilence && isTreatedAsVanillaByCard(p, cid, u.uid));
+  if (opts.silenced && !u.immuneOwnGodDebuff && !preservedByVanillaRule) u.silenced = true;
   p.altar.push(u); SFX.summon();
   addLog(`${p.label}が ${c.name} を召喚${freeSummon ? '（無コスト）' : ''}`, 'info');
   queueEffectBanner({
@@ -3907,7 +3927,7 @@ function summonUnit(p, cid, freeSummon = false, opts = {}) {
   });
   if (effAtk(u) <= 0) { destroyUnit(p, u); return null; }
 
-  if (cid === 'RE1-013') { if (p.deck.length) { p.matReady.push(p.deck.pop()); addLog(`${c.name}：山札から1枚をマナゾーンに置いた`, 'accent'); } }
+  if (cid === 'RE1-013' && !u.silenced) { if (p.deck.length) { p.matReady.push(p.deck.pop()); addLog(`${c.name}：山札から1枚をマナゾーンに置いた`, 'accent'); } }
   else if ((cid === 'S1-006' || cid === 'RE1-001') && !u.silenced) {
     queueOppUnitPick(p, opp, { title: 'クトゥルフの落とし子：破壊する相手ユニットを選択', effect: 'destroy', filterFn: hasAtkMod, sourceName: 'クトゥルフの落とし子', emptyReason: 'ATKに補正のかかっている相手ユニットがいません（免疫：ATKダウン持ち等は対象外）' });
   } else if (cid === 'S1-007' && !u.silenced) {
@@ -4080,6 +4100,12 @@ function summonUnit(p, cid, freeSummon = false, opts = {}) {
       u.atkMod += p.grave.length * 100;
     } else if (cid === 'S2-027') {
       queueAllyUnitPick(p, { title: 'ウボ=サスラの雛：道連れを付与する効果なし味方を選択', filterFn: x => x !== u && isVanillaUnit(x), autoSortFn: (a, b) => effAtk(b) - effAtk(a), onConfirm: van => { van.extraDeathlink = true; addLog(`ウボ=サスラの雛：${CARD_MAP[van.cid].name} に道連れを付与！`, 'accent'); } });
+    } else if (cid === 'S2-182') {
+      const vCnt = p.altar.filter(isVanillaUnit).length;
+      if (vCnt > 0) {
+        drawCards(p, vCnt);
+        addLog(`[働く奴隷]いけにえ：効果なし${vCnt}体→${vCnt}枚ドロー！`, 'accent');
+      }
     } else if (cid === 'S2-051') {
       if (p.seals.length > 0) {
         queueOptionalConfirm(p, {
@@ -4618,7 +4644,7 @@ function resolveSpell(p, cid) {
       const gi = p.grave.indexOf(pk);
       if (gi !== -1) { p.grave.splice(gi, 1); summonUnit(p, pk, true, { source: 'grave', silenced: true }); }
     });
-    addLog(`【創世の刻】手札全捨て1ドロー＆贄からコスト6以下を最大2体、効果なしで無コスト召喚！`, 'accent');
+    addLog(`【創世の刻】手札全捨て1ドロー＆贄からコスト6以下を最大2体、効果なしで無コスト召喚！（「効果なし扱い」は効果保持）`, 'accent');
   } else if (cid === 'S2-006') {
     const gi = p.grave.findIndex(g => CARD_MAP[g].name.includes('いけにえ'));
     if (gi !== -1) { const [got] = p.grave.splice(gi, 1); p.hand.push(got); addLog(`人類の創造：贄から ${CARD_MAP[got].name} を手札に回収！`, 'accent'); }
@@ -4889,7 +4915,7 @@ function breakSeals(targetP, count, attacker) {
     }
     if (targetP.godId === 'S2-002' && targetP.usedUbboTurn !== G.turn && targetP.noFreeSummonTurn < G.turn && altarSlots(targetP) < 6) {
       const rem = targetP.seals.length;
-      const maxC = rem >= 4 ? 5 : (rem >= 2 ? 7 : 9);
+      const maxC = rem >= 4 ? 7 : (rem >= 2 ? 9 : 999);
       const cands = targetP.hand.filter(cid => {
         const cd = CARD_MAP[cid];
         return ['神話生物', '探索者'].includes(cd.type) && (typeof cd.cost === 'number' ? cd.cost : 99) <= maxC && canFreeSummonCard(cid, 'hand');
@@ -4897,11 +4923,16 @@ function breakSeals(targetP, count, attacker) {
       if (cands.length) {
         targetP.usedUbboTurn = G.turn;
         if (G.mode === 'cpu' && targetP.pid === 1) {
-          const pk = [...cands].sort((a, b) => (CARD_MAP[b].atk || 0) - (CARD_MAP[a].atk || 0))[0];
+          const pk = [...cands].sort((a, b) => {
+            const sa = (CARD_MAP[a].atk || 0) + (isTreatedAsVanillaByCard(targetP, a) && (CARD_MAP[a].text || '').trim() ? 150 : 0);
+            const sb = (CARD_MAP[b].atk || 0) + (isTreatedAsVanillaByCard(targetP, b) && (CARD_MAP[b].text || '').trim() ? 150 : 0);
+            return sb - sa;
+          })[0];
           const hi = targetP.hand.indexOf(pk);
           if (hi !== -1) {
             targetP.hand.splice(hi, 1);
-            addLog(`【G・ウボ=サスラ】手札から ${CARD_MAP[pk].name} を効果なしで無コスト召喚！（1T1回）`, 'accent');
+            const keepFx = isTreatedAsVanillaByCard(targetP, pk) && !!(CARD_MAP[pk].text || '').trim();
+            addLog(`【G・ウボ=サスラ】手札から ${CARD_MAP[pk].name} を${keepFx ? '効果保持で' : '効果なしで'}無コスト召喚！（1T1回）`, 'accent');
             summonUnit(targetP, pk, true, { source: 'hand', silenced: true });
           }
         } else if (G.mode === 'online' && targetP.pid !== G.perspective) {
@@ -5893,19 +5924,24 @@ function processModalQueue() {
     const p = G.players[task.pid];
     const cands = p.hand.map((cid, idx) => ({ cid, idx, c: CARD_MAP[cid] })).filter(x => ['神話生物', '探索者'].includes(x.c.type) && (typeof x.c.cost === 'number' ? x.c.cost : 99) <= task.maxC && canFreeSummonCard(x.cid, 'hand'));
     if (!cands.length || altarSlots(p) >= 6 || p.noFreeSummonTurn >= G.turn) { syncGameStateToPeer(); processModalQueue(); return; }
-    const body = `<p class="text-xs text-[#d6c6af] mb-2">手札からコスト${task.maxC === 999 ? '無制限' : task.maxC + '以下'}の生命系を1体、<b class="text-[#ece0cb]">効果なし</b>で無コスト召喚できます。 <span class="text-[10px] text-[#b5a289]">（「詳細」・ホバーで全文確認）</span></p>
-      <div class="space-y-1.5 max-h-64 overflow-y-auto">${cands.map(x => modalCardOptionHtml(x.cid, {
-        dataAttrs: `data-ubbo-idx="${x.idx}"`,
-        cls: 'bg-[#14211b] hover:bg-[#1d3028] border-[#4f8f75]',
-        metaRightHtml: `<span class="text-[10px] font-mono text-[#92c99e] font-bold">C${x.c.cost}</span><span class="text-[10px] font-mono text-[#c29642] font-bold">ATK ${x.c.atk}</span>`
-      })).join('')}</div>`;
+    const body = `<p class="text-xs text-[#d6c6af] mb-2">手札からコスト${task.maxC === 999 ? '無制限' : task.maxC + '以下'}の生命系を1体、<b class="text-[#ece0cb]">効果なし</b>で無コスト召喚できます（<span class="text-[#85d1b0]">「効果なしとして扱う」カードは効果保持</span>）。 <span class="text-[10px] text-[#b5a289]">（「詳細」・ホバーで全文確認）</span></p>
+      <div class="space-y-1.5 max-h-64 overflow-y-auto">${cands.map(x => {
+        const keepFx = isTreatedAsVanillaByCard(p, x.cid) && !!(x.c.text && x.c.text.trim());
+        const keepBadge = keepFx ? `<span class="text-[9px] px-1.5 py-0.5 rounded bg-[#1d3b2e] border border-[#4f8f75] text-[#85d1b0] font-bold">効果保持</span>` : '';
+        return modalCardOptionHtml(x.cid, {
+          dataAttrs: `data-ubbo-idx="${x.idx}"`,
+          cls: 'bg-[#14211b] hover:bg-[#1d3028] border-[#4f8f75]',
+          metaRightHtml: `${keepBadge}<span class="text-[10px] font-mono text-[#92c99e] font-bold">C${x.c.cost}</span><span class="text-[10px] font-mono text-[#c29642] font-bold">ATK ${x.c.atk}</span>`
+        });
+      }).join('')}</div>`;
     openGenericModal('【G・ウボ=サスラ】原初の生物を召喚', body, `<button id="btn-ubbo-skip" class="px-3 py-1.5 rounded bg-white/10 text-xs">出さない</button>`, { mandatory: true });
     document.getElementById('btn-ubbo-skip')?.addEventListener('click', () => { closeGenericModal(); syncGameStateToPeer(); renderAll(); processModalQueue(); });
     document.querySelectorAll('[data-ubbo-idx]').forEach(b => b.addEventListener('click', (e) => {
       if (e.target.closest('[data-open-detail-cid]')) return;
       const idx = Number(b.dataset.ubboIdx); closeGenericModal();
       const [cid] = p.hand.splice(idx, 1);
-      addLog(`【G・ウボ=サスラ】手札から ${CARD_MAP[cid].name} を効果なしで無コスト召喚！`, 'accent');
+      const keepFx = isTreatedAsVanillaByCard(p, cid) && !!(CARD_MAP[cid].text || '').trim();
+      addLog(`【G・ウボ=サスラ】手札から ${CARD_MAP[cid].name} を${keepFx ? '効果保持で' : '効果なしで'}無コスト召喚！`, 'accent');
       summonUnit(p, cid, true, { source: 'hand', silenced: true });
       syncGameStateToPeer(); renderAll(); processModalQueue();
     }));
@@ -7670,7 +7706,7 @@ window.addEventListener('DOMContentLoaded', () => {
       ['福音', 'set2', '祭壇に出たターン中に破壊された時に追加効果が発動する（狂気と好相性）。'],
       ['天啓', 'set2', '自分のゴッドの封印がすべて外れている（残り0枚）時に有効になる効果。'],
       ['慈悲', 'set2', '通常コストを払わず、指定の慈悲コストを支払って手札から呪文扱いで発動できる。'],
-      ['効果なし', 'set2', '能力を持たない、または効果を失った原初状態。ウボ=サスラ系シナジーの対象。'],
+      ['効果なし', 'set2', '能力を持たない、または効果を失った原初状態。ウボ=サスラ系シナジーの対象（「効果なしとして扱う」カードは効果なしで出しても自身の効果を失わない）。'],
       ['贄喰らい', 'set2', '自分の祭壇の「いけにえ」魔法陣を指定枚数破壊して発動する効果。'],
       ['眩暈', 'defense', '祭壇に出たターンは攻撃できない状態。次の自分ターン開始時に解除される（恩恵・祝福なら即攻撃可）。'],
       ['硬直', 'defense', '石化や拘束などで攻撃・能力使用ができなくなっている状態（ターン経過では解除されない。石化解除の魔法や付与元の退場等で解除）。'],
@@ -7757,7 +7793,7 @@ window.addEventListener('DOMContentLoaded', () => {
         name: 'ウボ=サスラ（原初の造物主）',
         tag: '第二弾 · 原初バニラ大量展開',
         color: 'border-[#5a8564]', tagColor: 'text-[#92c99e]',
-        desc: '封印が外れるたび手札の生命系を「効果なし」で無コスト召喚！高ATKの原初生物を並べて圧倒的な盤面圧を作ります。'
+        desc: '封印が外れた時（1T1回）、手札からコスト7以下／9以下／無制限の生命系を「効果なし」で無コスト召喚！「効果なしとして扱う」カード（共鳴・エリア含む）は効果を保持したまま出せるため、原初生物を並べて圧倒的な盤面圧を作ります。'
       },
       {
         id: 'S2-003', deckId: 'S2-ST-NYAR',
