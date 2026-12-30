@@ -610,9 +610,9 @@
           </div>
 
           <div id="p2p-pane-guest" role="tabpanel" aria-labelledby="btn-p2p-role-guest" class="hidden surface-inset rounded-lg p-4 space-y-3">
-            <p class="text-xs text-[#d6c6af] leading-relaxed">ホストから受け取った <strong class="text-[#e8c476]">ルームID</strong>（例: <code class="font-mono text-[#e8c476]">CTH-4829</code>）を入力して参加してください。</p>
+            <p class="text-xs text-[#d6c6af] leading-relaxed">ホストから受け取った <strong class="text-[#e8c476]">4桁のルームID</strong>（例: <code class="font-mono text-[#e8c476]">4829</code>）を入力して参加してください。</p>
             <div class="flex flex-col sm:flex-row gap-2">
-              <input id="join-room-input" type="text" aria-label="参加するルームID" placeholder="ルームID (例: CTH-4829)" class="flex-1 min-w-0 bg-[#120b09] border border-[#845f4d] rounded-lg px-3 py-2.5 text-sm font-mono font-bold text-[#ece0cb] uppercase tracking-wider focus:border-[#6bb897]" />
+              <input id="join-room-input" type="text" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="参加するルームID" placeholder="4桁のルームID (例: 4829)" class="flex-1 min-w-0 bg-[#120b09] border border-[#845f4d] rounded-lg px-3 py-2.5 text-sm font-mono font-bold text-[#ece0cb] uppercase tracking-wider focus:border-[#6bb897]" />
               <button id="btn-join-room" type="button" class="py-2.5 px-5 rounded-lg bg-[#234d3e] hover:bg-[#2d614e] border border-[#4f8f75]/60 text-xs font-bold text-[#f5ece2] inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap">
                 <i data-lucide="log-in" class="w-3.5 h-3.5" aria-hidden="true"></i> ルームに参加する
               </button>
@@ -2724,26 +2724,40 @@ function bindPeerConn(c) {
   conn.on('error', () => showToast('通信エラーが発生しました', 'danger'));
 }
 
-function createOnlineRoom() {
+const PEER_ROOM_PREFIX = 'CTH-';
+function normalizeRoomCode(raw) {
+  const half = String(raw || '').replace(/[０-９Ａ-Ｚａ-ｚ－]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
+  const cleaned = half.trim().toUpperCase().replace(/^CTH[-\s]?/, '').replace(/[\s#-]/g, '');
+  return /^\d{4}$/.test(cleaned) ? cleaned : '';
+}
+function toPeerRoomId(code) {
+  return `${PEER_ROOM_PREFIX}${code}`;
+}
+
+function createOnlineRoom(retryCount = 0) {
   if (typeof Peer === 'undefined') { showToast('P2P接続が利用できない環境です。CPU練習戦をお試しください', 'warn'); return; }
   destroyPeer();
   setLobbyMode('online');
   setP2pRoleTab('host');
   netRole = 'host';
-  currentRoomId = `CTH-${Math.floor(1000 + Math.random() * 9000)}`;
+  currentRoomId = String(Math.floor(1000 + Math.random() * 9000));
   setOnlineBadge('waiting', `待機中 (${currentRoomId})`);
   document.getElementById('host-room-id').textContent = currentRoomId;
   document.getElementById('host-wait-msg').textContent = 'シグナリングサーバーへ接続中...';
   updateP2pOnlineUI();
   try {
-    peer = new Peer(currentRoomId, { debug: 0 });
-    peer.on('open', (id) => {
+    peer = new Peer(toPeerRoomId(currentRoomId), { debug: 0 });
+    peer.on('open', () => {
       document.getElementById('host-wait-msg').textContent = 'ルーム開設完了！IDまたはURLを共有して相手の参加を待ってください。';
-      showToast(`ルーム ${id} を作成しました！`);
+      showToast(`ルーム ${currentRoomId} を作成しました！`);
       updateP2pOnlineUI();
     });
     peer.on('connection', bindPeerConn);
-    peer.on('error', () => {
+    peer.on('error', (err) => {
+      if (err && err.type === 'unavailable-id' && retryCount < 3) {
+        createOnlineRoom(retryCount + 1);
+        return;
+      }
       document.getElementById('host-wait-msg').textContent = 'この環境ではP2P接続が制限されています。HTMLをPCやスマホのブラウザで直接開いて接続してください。';
       setOnlineBadge('off', 'P2P制限環境');
       updateP2pOnlineUI();
@@ -2752,9 +2766,11 @@ function createOnlineRoom() {
 }
 
 function joinOnlineRoom(roomIdRaw) {
-  const rid = (roomIdRaw || '').trim().toUpperCase();
-  if (!rid) { showToast('ルームIDを入力してください', 'warn'); return; }
+  const rid = normalizeRoomCode(roomIdRaw);
+  if (!rid) { showToast('4桁の数字でルームIDを入力してください（例: 4829）', 'warn'); return; }
   if (typeof Peer === 'undefined') { showToast('P2P接続が利用できない環境です。CPU練習戦をお試しください', 'warn'); return; }
+  const inp = document.getElementById('join-room-input');
+  if (inp) inp.value = rid;
   destroyPeer();
   setLobbyMode('online');
   setP2pRoleTab('guest');
@@ -2764,7 +2780,7 @@ function joinOnlineRoom(roomIdRaw) {
   updateP2pOnlineUI();
   try {
     peer = new Peer(undefined, { debug: 0 });
-    peer.on('open', () => bindPeerConn(peer.connect(rid, { reliable: true })));
+    peer.on('open', () => bindPeerConn(peer.connect(toPeerRoomId(rid), { reliable: true })));
     peer.on('error', () => {
       document.getElementById('join-status-msg').textContent = '接続できませんでした。ルームIDと通信環境を確認してください。';
       setOnlineBadge('off', '接続失敗');
@@ -7782,7 +7798,7 @@ window.addEventListener('DOMContentLoaded', () => {
   updateP2pOnlineUI();
 
   try {
-    const roomParam = (new URLSearchParams(window.location.search).get('room') || '').trim().toUpperCase();
+    const roomParam = normalizeRoomCode(new URLSearchParams(window.location.search).get('room'));
     if (roomParam) {
       const inp = document.getElementById('join-room-input');
       if (inp) inp.value = roomParam;
