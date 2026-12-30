@@ -2661,10 +2661,27 @@ function bindPeerConn(c) {
       abortActiveMatchAndReturnToLobby({ lobbyMode: 'online' });
       updateP2pOnlineUI();
       showToast(`${msg.sender || remoteMeta?.name || '相手'} が対戦を終了してロビーへ戻りました`, 'warn');
+    } else if (msg.type === 'MULLIGAN_DONE') {
+      if (!G || !G.players || !G.players[msg.pid]) return;
+      G.players[msg.pid].hand = Array.isArray(msg.hand) ? msg.hand : G.players[msg.pid].hand;
+      G.players[msg.pid].deck = Array.isArray(msg.deck) ? msg.deck : G.players[msg.pid].deck;
+      if (!Array.isArray(G.mulliganDone)) G.mulliganDone = [true, true];
+      G.mulliganDone[msg.pid] = true;
+      addLog(`${G.players[msg.pid].label}が初期マリガンを完了${msg.swapped > 0 ? `（${msg.swapped}枚引き直し）` : '（キープ）'}`, 'info');
+      renderAll();
+      if (G.mulliganDone[0] && G.mulliganDone[1]) showToast('両者のマリガンが完了しました！対戦開始！', 'info');
+      else showToast(`${G.players[msg.pid].label}のマリガンが完了しました`, 'info');
     } else if (msg.type === 'STATE_SYNC') {
       const prevTurn = G ? G.turn : 0;
+      const isNewMatch = !G || (msg.state.matchNonce && G.matchNonce !== msg.state.matchNonce) || (!msg.state.matchNonce && prevTurn === 0 && msg.state.turn === 1);
       matchSessionId++;
       hasActiveMatch = true;
+      if (isNewMatch) {
+        document.getElementById('modal-victory')?.classList.add('hidden');
+        closeGenericModal();
+        pendingModalQueue = [];
+        activeBoardTarget = null;
+      }
       G = msg.state; uidSeq = msg.uidSeq || uidSeq;
       G.perspective = (netRole === 'host') ? 0 : 1;
       if (!Array.isArray(G.remotePendingModals)) G.remotePendingModals = [];
@@ -2675,14 +2692,22 @@ function bindPeerConn(c) {
       }
       selectedAttackerUid = null; selectedHandIdx = null;
       switchTab('duel'); renderAll();
-      if (prevTurn === 0 && G.turn === 1 && G.winner === null) {
+      if (isNewMatch && G.winner === null) {
         showFirstOrderBanner(G.firstPid, G.perspective);
-      } else if (G.turn !== prevTurn && G.winner === null) {
-        const ap = G.players[G.active];
-        showTurnBanner(G.turn, ap.label, G.active === G.perspective, ap.godId, G.turn === 1 ? '（先攻・ドローなし）' : '');
+        if (G.rules && G.rules.mulligan && Array.isArray(G.mulliganDone) && !G.mulliganDone[G.perspective]) {
+          pendingModalQueue.unshift({ type: 'mulligan_prompt', pid: G.perspective });
+          scheduleMatchTimer(() => processModalQueue(), 1950);
+        } else if (pendingModalQueue.length > 0) {
+          scheduleMatchTimer(() => processModalQueue(), 1950);
+        }
+      } else {
+        if (G.turn !== prevTurn && G.winner === null) {
+          const ap = G.players[G.active];
+          showTurnBanner(G.turn, ap.label, G.active === G.perspective, ap.godId, G.turn === 1 ? '（先攻・ドローなし）' : '');
+        }
+        if (G.winner !== null) showVictoryModal();
+        processModalQueue();
       }
-      if (G.winner !== null) showVictoryModal();
-      processModalQueue();
     } else if (msg.type === 'CHAT') {
       addLog(`💬 ${msg.sender}: ${msg.text}`, 'accent'); renderAll();
     } else if (msg.type === 'REMATCH_REQ') {
@@ -2868,8 +2893,11 @@ function initGame(mode, p1Spec, p2Spec, p1Name = 'プレイヤー1', p2Name = '�
   const pls = [makePlayer(0, p1Name, p1Spec, rules.initHand), makePlayer(1, p2Name, p2Spec, rules.initHand)];
   pls[0].coinAvail = (firstPid !== 0);
   pls[1].coinAvail = (firstPid !== 1);
+  const matchNonce = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
   G = {
-    mode, privacyCurtain, rules, turn: 1, active: firstPid, firstPid, perspective: 0, matPlaced: false, actedMain: false, forceEndTurn: false, area: null, winner: null, winReason: '', logs: [], remotePendingModals: [],
+    mode, privacyCurtain, rules, matchNonce,
+    mulliganDone: (mode === 'online' && rules.mulligan) ? [false, false] : [true, true],
+    turn: 1, active: firstPid, firstPid, perspective: 0, matPlaced: false, actedMain: false, forceEndTurn: false, area: null, winner: null, winReason: '', logs: [], remotePendingModals: [],
     players: pls
   };
   const firstPl = G.players[firstPid];
@@ -5017,6 +5045,7 @@ function declareWinner(pid, reason) {
 function isMyControl() {
   if (!G || G.winner !== null || cpuBusy) return false;
   if (G.mode === 'online') {
+    if (Array.isArray(G.mulliganDone) && (!G.mulliganDone[0] || !G.mulliganDone[1])) return false;
     if (Array.isArray(G.remotePendingModals) && G.remotePendingModals.length > 0) return false;
     return G.active === G.perspective;
   }
@@ -5653,17 +5682,19 @@ function processModalQueue() {
     const chosen = new Set();
     const renderPick = () => {
       const desc = task.desc || `手札から${need}枚選んでください。`;
-      const body = `<p class="text-xs text-[#d6c6af] mb-2">${desc}${need > 1 ? ` <span class="text-[#c29642] font-bold">(${chosen.size}/${need}枚)</span>` : ''}</p>
+      const body = `<p class="text-xs text-[#d6c6af] mb-2">${desc}${need > 1 ? ` <span class="text-[#c29642] font-bold">(${chosen.size}/${need}枚)</span>` : ''} <span class="text-[10px] text-[#b5a289]">（「詳細」・ホバーで用語確認）</span></p>
         <div class="space-y-1.5 max-h-64 overflow-y-auto">${cands.map(x => {
           const sel = chosen.has(x.idx);
-          return `<button data-chp-idx="${x.idx}" class="w-full text-left px-3 py-2 rounded border text-xs transition ${sel ? 'bg-[#4f191d] border-[#c29642] text-[#ece0cb]' : 'bg-[#120b09] hover:bg-[#241713] border-[#6b4535] text-[#ece0cb]'}">
-            <div class="flex items-center justify-between gap-2"><span class="font-bold">[${x.c.cost ?? '-'}] ${x.c.name}</span><span class="text-[10px] text-[#b5a289] shrink-0">${x.c.type}${x.c.atk !== null ? ` / ATK ${x.c.atk}` : ''}</span></div>
-            <div class="text-[10px] text-[#b5a289] mt-0.5 line-clamp-2">${x.c.text || '効果なし'}</div>
-          </button>`;
+          return modalCardOptionHtml(x.cid, {
+            dataAttrs: `data-chp-idx="${x.idx}"`,
+            cls: sel ? 'bg-[#4f191d] border-[#c29642] text-[#ece0cb]' : 'bg-[#120b09] hover:bg-[#241713] border-[#6b4535] text-[#ece0cb]',
+            metaRightHtml: `<span class="text-[10px] font-mono text-[#e8c476] font-bold">C${x.c.cost ?? '-'}</span>${x.c.atk !== null ? `<span class="text-[10px] font-mono text-[#85d1b0] font-bold">ATK ${x.c.atk}</span>` : ''}`
+          });
         }).join('')}</div>`;
       const footer = need > 1 ? `<button id="btn-chp-ok" ${chosen.size === need ? '' : 'disabled'} class="px-4 py-1.5 rounded bg-[#c29642] hover:bg-[#d4a957] disabled:opacity-35 text-xs font-extrabold text-[#120b07]">${need}枚を決定</button>` : '';
       openGenericModal(task.title, body, footer, { mandatory: true });
-      document.querySelectorAll('[data-chp-idx]').forEach(b => b.addEventListener('click', () => {
+      document.querySelectorAll('[data-chp-idx]').forEach(b => b.addEventListener('click', (e) => {
+        if (e.target.closest('[data-open-detail-cid]')) return;
         const idx = Number(b.dataset.chpIdx);
         if (need === 1) {
           closeGenericModal();
@@ -5691,16 +5722,18 @@ function processModalQueue() {
     const p = G.players[task.pid];
     const cands = p.altar.filter(u => task.filterFn(u));
     if (!cands.length) { inMandatoryEffectModal = false; processModalQueue(); return; }
-    const body = `<p class="text-xs text-[#d6c6af] mb-2">${task.desc || '対象の味方ユニットを1体選んでください。'}</p>
+    const body = `<p class="text-xs text-[#d6c6af] mb-2">${task.desc || '対象の味方ユニットを1体選んでください。'} <span class="text-[10px] text-[#b5a289]">（「詳細」・ホバーで用語確認）</span></p>
       <div class="space-y-1.5 max-h-64 overflow-y-auto">${cands.map(u => {
         const c = CARD_MAP[u.cid];
-        return `<button data-cap-uid="${u.uid}" class="w-full text-left px-3 py-2 rounded bg-[#120b09] hover:bg-[#241713] border border-[#6b4535] text-xs transition">
-          <div class="flex items-center justify-between gap-2"><span class="font-bold text-[#ece0cb]">[${c.cost ?? '-'}] ${c.name}</span><span class="font-mono text-[#c29642] font-bold shrink-0">ATK ${effAtk(u)}</span></div>
-          <div class="text-[10px] text-[#b5a289] mt-0.5 line-clamp-2">${c.text || '効果なし'}</div>
-        </button>`;
+        return modalCardOptionHtml(u.cid, {
+          dataAttrs: `data-cap-uid="${u.uid}"`,
+          cls: 'bg-[#120b09] hover:bg-[#241713] border-[#6b4535]',
+          metaRightHtml: `<span class="text-[10px] font-mono text-[#e8c476] font-bold">C${c.cost ?? '-'}</span><span class="text-[10px] font-mono text-[#c29642] font-bold">ATK ${effAtk(u)}</span>`
+        });
       }).join('')}</div>`;
     openGenericModal(task.title, body, '', { mandatory: true });
-    document.querySelectorAll('[data-cap-uid]').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-cap-uid]').forEach(b => b.addEventListener('click', (e) => {
+      if (e.target.closest('[data-open-detail-cid]')) return;
       const uid = Number(b.dataset.capUid);
       const u = p.altar.find(x => x.uid === uid);
       closeGenericModal();
@@ -5717,19 +5750,21 @@ function processModalQueue() {
     const chosen = new Set();
     const renderPick = () => {
       const desc = task.desc || `贄（墓地）から${need}枚選んでください。`;
-      const body = `<p class="text-xs text-[#d6c6af] mb-2">${desc}${need > 1 ? ` <span class="text-[#c29642] font-bold">(${chosen.size}/${need}枚)</span>` : ''}</p>
+      const body = `<p class="text-xs text-[#d6c6af] mb-2">${desc}${need > 1 ? ` <span class="text-[#c29642] font-bold">(${chosen.size}/${need}枚)</span>` : ''} <span class="text-[10px] text-[#b5a289]">（「詳細」・ホバーで用語確認）</span></p>
         <div class="space-y-1.5 max-h-64 overflow-y-auto">${cands.map(x => {
           const sel = chosen.has(x.idx);
-          return `<button data-cgp-idx="${x.idx}" class="w-full text-left px-3 py-2 rounded border text-xs transition ${sel ? 'bg-[#4f191d] border-[#c29642] text-[#ece0cb]' : 'bg-[#120b09] hover:bg-[#241713] border-[#6b4535] text-[#ece0cb]'}">
-            <div class="flex items-center justify-between gap-2"><span class="font-bold">[${x.c.cost ?? '-'}] ${x.c.name}</span><span class="text-[10px] text-[#b5a289] shrink-0">${x.c.type}${x.c.atk !== null ? ` / ATK ${x.c.atk}` : ''}</span></div>
-            <div class="text-[10px] text-[#b5a289] mt-0.5 line-clamp-2">${x.c.text || '効果なし'}</div>
-          </button>`;
+          return modalCardOptionHtml(x.cid, {
+            dataAttrs: `data-cgp-idx="${x.idx}"`,
+            cls: sel ? 'bg-[#4f191d] border-[#c29642] text-[#ece0cb]' : 'bg-[#120b09] hover:bg-[#241713] border-[#6b4535] text-[#ece0cb]',
+            metaRightHtml: `<span class="text-[10px] font-mono text-[#e8c476] font-bold">C${x.c.cost ?? '-'}</span>${x.c.atk !== null ? `<span class="text-[10px] font-mono text-[#85d1b0] font-bold">ATK ${x.c.atk}</span>` : ''}`
+          });
         }).join('')}</div>`;
       const skipBtn = task.optional ? `<button id="btn-cgp-skip" class="px-3 py-1.5 rounded bg-white/[0.06] hover:bg-white/[0.12] text-xs font-bold text-[#d6c6af]">発動しない</button>` : '';
       const okBtn = need > 1 ? `<button id="btn-cgp-ok" ${chosen.size === need ? '' : 'disabled'} class="px-4 py-1.5 rounded bg-[#c29642] hover:bg-[#d4a957] disabled:opacity-35 text-xs font-extrabold text-[#120b07]">${need}枚を決定</button>` : '';
       openGenericModal(task.title, body, `${skipBtn}${okBtn}`, { mandatory: true });
       document.getElementById('btn-cgp-skip')?.addEventListener('click', () => { closeGenericModal(); renderAll(); processModalQueue(); });
-      document.querySelectorAll('[data-cgp-idx]').forEach(b => b.addEventListener('click', () => {
+      document.querySelectorAll('[data-cgp-idx]').forEach(b => b.addEventListener('click', (e) => {
+        if (e.target.closest('[data-open-detail-cid]')) return;
         const idx = Number(b.dataset.cgpIdx);
         if (need === 1) {
           closeGenericModal();
@@ -5787,11 +5822,16 @@ function processModalQueue() {
     const p = G.players[task.pid];
     const cands = p.hand.map((cid, idx) => ({ cid, idx, c: CARD_MAP[cid] })).filter(x => ['神話生物', '探索者'].includes(x.c.type) && (typeof x.c.cost === 'number' ? x.c.cost : 99) <= task.maxC && canFreeSummonCard(x.cid, 'hand'));
     if (!cands.length || altarSlots(p) >= 6 || p.noFreeSummonTurn >= G.turn) { syncGameStateToPeer(); processModalQueue(); return; }
-    const body = `<p class="text-xs text-[#d6c6af] mb-2">手札からコスト${task.maxC === 999 ? '無制限' : task.maxC + '以下'}の生命系を1体、<b class="text-[#ece0cb]">効果なし</b>で無コスト召喚できます。</p>
-      <div class="space-y-1.5 max-h-60 overflow-y-auto">${cands.map(x => `<button data-ubbo-idx="${x.idx}" class="w-full text-left px-3 py-2 rounded bg-[#14211b] hover:bg-[#1d3028] border border-[#4f8f75] text-xs flex justify-between"><span><b class="text-[#92c99e]">[${x.c.cost}]</b> ${x.c.name}</span><span class="font-mono text-[#c29642]">ATK ${x.c.atk}</span></button>`).join('')}</div>`;
+    const body = `<p class="text-xs text-[#d6c6af] mb-2">手札からコスト${task.maxC === 999 ? '無制限' : task.maxC + '以下'}の生命系を1体、<b class="text-[#ece0cb]">効果なし</b>で無コスト召喚できます。 <span class="text-[10px] text-[#b5a289]">（「詳細」・ホバーで全文確認）</span></p>
+      <div class="space-y-1.5 max-h-64 overflow-y-auto">${cands.map(x => modalCardOptionHtml(x.cid, {
+        dataAttrs: `data-ubbo-idx="${x.idx}"`,
+        cls: 'bg-[#14211b] hover:bg-[#1d3028] border-[#4f8f75]',
+        metaRightHtml: `<span class="text-[10px] font-mono text-[#92c99e] font-bold">C${x.c.cost}</span><span class="text-[10px] font-mono text-[#c29642] font-bold">ATK ${x.c.atk}</span>`
+      })).join('')}</div>`;
     openGenericModal('【G・ウボ=サスラ】原初の生物を召喚', body, `<button id="btn-ubbo-skip" class="px-3 py-1.5 rounded bg-white/10 text-xs">出さない</button>`, { mandatory: true });
     document.getElementById('btn-ubbo-skip')?.addEventListener('click', () => { closeGenericModal(); syncGameStateToPeer(); renderAll(); processModalQueue(); });
-    document.querySelectorAll('[data-ubbo-idx]').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-ubbo-idx]').forEach(b => b.addEventListener('click', (e) => {
+      if (e.target.closest('[data-open-detail-cid]')) return;
       const idx = Number(b.dataset.ubboIdx); closeGenericModal();
       const [cid] = p.hand.splice(idx, 1);
       addLog(`【G・ウボ=サスラ】手札から ${CARD_MAP[cid].name} を効果なしで無コスト召喚！`, 'accent');
@@ -5923,17 +5963,20 @@ function processModalQueue() {
     if (!cands.length) { syncGameStateToPeer(); processModalQueue(); return; }
     openGenericModal(
       `G・ツァトゥグア効果：贄からコスト${task.maxC}以下を無コスト発動`,
-      cands.map(cid => {
+      `<p class="text-[11px] text-[#d6c6af] mb-2">カードをクリックで無コスト発動 ／ <b class="text-[#ece0cb]">「詳細」ボタン・ホバー・右クリック</b>で全文と用語解説を確認できます。</p>
+      <div class="space-y-1.5">${cands.map(cid => {
         const c = CARD_MAP[cid];
-        return `<button data-tsath-cid="${cid}" class="w-full text-left p-2.5 rounded-lg bg-[#120b09] hover:bg-[#2e1620] border border-[#5c3b2e] hover:border-[#b07692] flex items-center justify-between gap-2 transition">
-          <div><div class="font-bold text-[#ece0cb]">${c.name} <span class="text-[10px] text-[#cfa5ba]">[${c.type}]</span></div><div class="text-[10px] text-[#b5a289] line-clamp-1">${c.text || 'バニラ'}</div></div>
-          <div class="text-right shrink-0"><div class="text-[#e8c476] font-bold">Cost ${c.cost ?? '-'}</div><div class="text-[#85d1b0] font-bold">${c.atk !== null ? 'ATK ' + c.atk : ''}</div></div>
-        </button>`;
-      }).join(''),
+        return modalCardOptionHtml(cid, {
+          dataAttrs: `data-tsath-cid="${cid}"`,
+          cls: 'bg-[#120b09] hover:bg-[#2e1620] border-[#5c3b2e] hover:border-[#b07692]',
+          metaRightHtml: `<span class="text-[11px] font-mono text-[#e8c476] font-bold">Cost ${c.cost ?? '-'}</span>${c.atk !== null ? `<span class="text-[11px] font-mono text-[#85d1b0] font-bold">ATK ${c.atk}</span>` : ''}`
+        });
+      }).join('')}</div>`,
       `<button id="btn-skip-tsath" class="px-3 py-1.5 rounded-lg bg-[#241713] hover:bg-[#33211b] text-xs font-bold text-[#d6c6af]">発動しない</button>`,
       { mandatory: true }
     );
-    document.querySelectorAll('[data-tsath-cid]').forEach(btn => btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-tsath-cid]').forEach(btn => btn.addEventListener('click', (e) => {
+      if (e.target.closest('[data-open-detail-cid]')) return;
       closeGenericModal(); executeTsathogguaRevive(p, btn.dataset.tsathCid); syncGameStateToPeer(); renderAll(); processModalQueue();
     }));
     document.getElementById('btn-skip-tsath')?.addEventListener('click', () => { closeGenericModal(); syncGameStateToPeer(); renderAll(); processModalQueue(); });
@@ -5950,10 +5993,11 @@ function processModalQueue() {
       ? `<div class="text-[11px] font-bold text-[#d6c6af] pt-2 border-t border-[#4c2f25]">または手札から1枚選んで贄に置く（${p.hand.length}枚）</div>
          <div class="space-y-1.5">${p.hand.map((cid, idx) => {
           const c = CARD_MAP[cid];
-          return `<button data-s096-hand-idx="${idx}" class="w-full text-left p-2.5 rounded-lg bg-[#120b09] hover:bg-[#29151e] border border-[#5c3b2e] hover:border-[#a66d88] flex items-center justify-between gap-2 transition">
-            <div class="min-w-0"><div class="font-bold text-[#ece0cb] truncate">${c.name} <span class="text-[10px] text-[#b5a289]">[${c.type}]</span></div><div class="text-[10px] text-[#b5a289] line-clamp-1">${c.text || '（能力なし）'}</div></div>
-            <div class="text-right shrink-0 font-mono text-[11px]"><span class="text-[#e8c476] font-bold">Cost ${c.cost ?? '-'}</span>${c.atk !== null ? `<span class="text-[#85d1b0] font-bold ml-2">ATK ${c.atk}</span>` : ''}</div>
-          </button>`;
+          return modalCardOptionHtml(cid, {
+            dataAttrs: `data-s096-hand-idx="${idx}"`,
+            cls: 'bg-[#120b09] hover:bg-[#29151e] border-[#5c3b2e] hover:border-[#a66d88]',
+            metaRightHtml: `<span class="text-[11px] font-mono text-[#e8c476] font-bold">Cost ${c.cost ?? '-'}</span>${c.atk !== null ? `<span class="text-[11px] font-mono text-[#85d1b0] font-bold">ATK ${c.atk}</span>` : ''}`
+          });
         }).join('')}</div>`
       : '<p class="text-[#b5a289] py-2 text-center text-[11px]">手札にカードがありません。</p>';
     openGenericModal('我が神に生贄を：山札（ランダム）または手札から1枚を贄に置く', `<div class="space-y-2.5">${deckBtnHtml}${handListHtml}</div>`);
@@ -5966,7 +6010,8 @@ function processModalQueue() {
       }
       checkStateDeaths(); closeGenericModal(); syncGameStateToPeer(); renderAll(); processModalQueue();
     });
-    document.querySelectorAll('[data-s096-hand-idx]').forEach(btn => btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-s096-hand-idx]').forEach(btn => btn.addEventListener('click', (e) => {
+      if (e.target.closest('[data-open-detail-cid]')) return;
       const hIdx = Number(btn.dataset.s096HandIdx);
       if (hIdx >= 0 && hIdx < p.hand.length) {
         const [movedCid] = p.hand.splice(hIdx, 1);
@@ -5986,13 +6031,15 @@ function processModalQueue() {
     const handListHtml = `<p class="text-[11px] text-[#d6c6af] leading-relaxed">ゲームから除外する手札を1枚選んでください。除外した後、山札から2枚引きます。</p>
       <div class="space-y-1.5">${p.hand.map((cid, idx) => {
         const c = CARD_MAP[cid];
-        return `<button data-s085-hand-idx="${idx}" class="w-full text-left p-2.5 rounded-lg bg-[#120b09] hover:bg-[#29151e] border border-[#5c3b2e] hover:border-[#c29642]/70 flex items-center justify-between gap-2 transition">
-          <div class="min-w-0"><div class="font-bold text-[#ece0cb] truncate">${c.name} <span class="text-[10px] text-[#b5a289]">[${c.type}]</span></div><div class="text-[10px] text-[#b5a289] line-clamp-1">${c.text || '（能力なし）'}</div></div>
-          <div class="text-right shrink-0 font-mono text-[11px]"><span class="text-[#e8c476] font-bold">Cost ${c.cost ?? '-'}</span>${c.atk !== null ? `<span class="text-[#85d1b0] font-bold ml-2">ATK ${c.atk}</span>` : ''}</div>
-        </button>`;
+        return modalCardOptionHtml(cid, {
+          dataAttrs: `data-s085-hand-idx="${idx}"`,
+          cls: 'bg-[#120b09] hover:bg-[#29151e] border-[#5c3b2e] hover:border-[#c29642]/70',
+          metaRightHtml: `<span class="text-[11px] font-mono text-[#e8c476] font-bold">Cost ${c.cost ?? '-'}</span>${c.atk !== null ? `<span class="text-[11px] font-mono text-[#85d1b0] font-bold">ATK ${c.atk}</span>` : ''}`
+        });
       }).join('')}</div>`;
     openGenericModal('信仰のファンファーレ：除外する手札を1枚選択', `<div class="space-y-2.5">${handListHtml}</div>`);
-    document.querySelectorAll('[data-s085-hand-idx]').forEach(btn => btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-s085-hand-idx]').forEach(btn => btn.addEventListener('click', (e) => {
+      if (e.target.closest('[data-open-detail-cid]')) return;
       const hIdx = Number(btn.dataset.s085HandIdx);
       if (hIdx >= 0 && hIdx < p.hand.length) {
         const [exiledCid] = p.hand.splice(hIdx, 1);
@@ -6056,11 +6103,16 @@ function processModalQueue() {
       '[星間宇宙飛行]ビヤーキー：贄から1枚を手札に加える（任意）',
       `<div class="space-y-1.5">${uniq.map(cid => {
         const c = CARD_MAP[cid];
-        return `<button data-s061-cid="${cid}" class="w-full text-left p-2 rounded-lg bg-[#120b09] hover:bg-[#2e200e] border border-[#5c3b2e] hover:border-[#c29642] flex items-center justify-between gap-2 transition"><span class="font-bold text-[#ece0cb] text-xs truncate">${c.name}</span><span class="text-[11px] font-mono text-[#e8c476]">Cost ${c.cost ?? '-'}</span></button>`;
+        return modalCardOptionHtml(cid, {
+          dataAttrs: `data-s061-cid="${cid}"`,
+          cls: 'bg-[#120b09] hover:bg-[#2e200e] border-[#5c3b2e] hover:border-[#c29642]',
+          metaRightHtml: `<span class="text-[11px] font-mono text-[#e8c476] font-bold">Cost ${c.cost ?? '-'}</span>${c.atk !== null ? `<span class="text-[11px] font-mono text-[#85d1b0] font-bold">ATK ${c.atk}</span>` : ''}`
+        });
       }).join('')}</div>`,
       `<button id="btn-s061-skip" class="px-3 py-1.5 rounded-lg bg-white/[0.06] text-xs font-bold text-[#d6c6af]">回収しない</button>`
     );
-    document.querySelectorAll('[data-s061-cid]').forEach(btn => btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-s061-cid]').forEach(btn => btn.addEventListener('click', (e) => {
+      if (e.target.closest('[data-open-detail-cid]')) return;
       const gi = p.grave.indexOf(btn.dataset.s061Cid);
       if (gi !== -1) { const [got] = p.grave.splice(gi, 1); p.hand.push(got); addLog(`[星間宇宙飛行]ビヤーキー：贄から ${CARD_MAP[got].name} を手札に加えた`, 'accent'); }
       closeGenericModal(); syncGameStateToPeer(); renderAll(); processModalQueue();
@@ -6094,10 +6146,15 @@ function processModalQueue() {
             return `<button data-s069-uid="${u.uid}" class="w-full text-left px-2.5 py-1.5 rounded border text-xs flex justify-between ${on ? 'bg-[#2e1620] border-[#b07692] text-[#ece0cb]' : 'bg-[#120b09] border-[#5c3b2e] text-[#b5a289]'}"><span>${uc.name} (Cost ${uc.cost ?? 0})</span><span>${on ? '破壊する' : '残す'}</span></button>`;
           }).join('')}</div>
           <div class="text-[11px] font-bold text-[#85d1b0] pt-1 border-t border-[#5c3b2e]">無コスト召喚できる落とし子（コスト${totCost}以下）</div>
-          <div class="space-y-1">${summonPool.length ? summonPool.map(cid => {
+          <div class="space-y-1.5">${summonPool.length ? summonPool.map(cid => {
             const c = CARD_MAP[cid];
             const srcTag = p.hand.includes(cid) ? '手札' : '贄';
-            return `<button data-s069-sum="${cid}" class="w-full text-left px-2.5 py-2 rounded bg-[#14241e] hover:bg-[#1e382e] border border-[#4f8f75] text-xs flex justify-between text-[#ece0cb]"><span>${c.name} <span class="text-[10px] text-[#85d1b0]">[${srcTag}]</span></span><span class="font-mono">C${c.cost ?? 0} / A${c.atk ?? 0}</span></button>`;
+            return modalCardOptionHtml(cid, {
+              dataAttrs: `data-s069-sum="${cid}"`,
+              cls: 'bg-[#14241e] hover:bg-[#1e382e] border-[#4f8f75] text-[#ece0cb]',
+              prefixHtml: `<span class="text-[10px] text-[#85d1b0] font-bold shrink-0">[${srcTag}]</span>`,
+              metaRightHtml: `<span class="font-mono text-[10px] text-[#e8c476] font-bold">C${c.cost ?? 0}</span><span class="font-mono text-[10px] text-[#85d1b0] font-bold">ATK ${c.atk ?? 0}</span>`
+            });
           }).join('') : '<div class="text-[11px] text-[#b5a289]">条件を満たす落とし子が手札・贄にありません</div>'}</div>
         </div>`,
         `<button id="btn-s069-skip" class="px-3 py-1.5 rounded-lg bg-white/[0.06] text-xs font-bold text-[#d6c6af]">発動しない</button>`
@@ -6107,7 +6164,8 @@ function processModalQueue() {
         pickedUids = pickedUids.includes(uid) ? pickedUids.filter(x => x !== uid) : [...pickedUids, uid];
         renderS069();
       }));
-      document.querySelectorAll('[data-s069-sum]').forEach(b => b.addEventListener('click', () => {
+      document.querySelectorAll('[data-s069-sum]').forEach(b => b.addEventListener('click', (e) => {
+        if (e.target.closest('[data-open-detail-cid]')) return;
         const cid = b.dataset.s069Sum;
         closeGenericModal();
         altarFs.filter(u => pickedUids.includes(u.uid)).forEach(fu => destroyUnit(p, fu));
@@ -6125,17 +6183,19 @@ function processModalQueue() {
     if (!p.hand.length) { processModalQueue(); return; }
     const rows = p.hand.map((cid, idx) => {
       const c = CARD_MAP[cid];
-      return `<button data-s072-mana-idx="${idx}" class="w-full text-left p-2.5 rounded-lg bg-[#120b09] hover:bg-[#14241e] border border-[#5c3b2e] hover:border-[#6bb897]/60 flex items-center justify-between gap-2 transition">
-        <div class="min-w-0"><div class="font-bold text-[#ece0cb] text-xs truncate">${c.name} <span class="text-[10px] text-[#b5a289]">[${c.type}]</span></div><div class="text-[10px] text-[#b5a289] line-clamp-1">${c.text || '（能力なし）'}</div></div>
-        <div class="text-right shrink-0 font-mono text-[11px]"><span class="text-[#e8c476] font-bold">Cost ${c.cost ?? '-'}</span>${c.atk !== null ? `<span class="text-[#85d1b0] font-bold ml-2">ATK ${c.atk}</span>` : ''}</div>
-      </button>`;
+      return modalCardOptionHtml(cid, {
+        dataAttrs: `data-s072-mana-idx="${idx}"`,
+        cls: 'bg-[#120b09] hover:bg-[#14241e] border-[#5c3b2e] hover:border-[#6bb897]/60',
+        metaRightHtml: `<span class="text-[11px] font-mono text-[#e8c476] font-bold">Cost ${c.cost ?? '-'}</span>${c.atk !== null ? `<span class="text-[11px] font-mono text-[#85d1b0] font-bold">ATK ${c.atk}</span>` : ''}`
+      });
     }).join('');
     openGenericModal(
       '[不定形なる塊]無形の落とし子：手札から1枚をマナゾーンに置く（任意）',
       `<div class="space-y-1.5">${rows}</div>`,
       `<button id="btn-s072-skip" class="px-3.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-xs font-bold text-[#d6c6af]">置かない</button>`
     );
-    document.querySelectorAll('[data-s072-mana-idx]').forEach(btn => btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-s072-mana-idx]').forEach(btn => btn.addEventListener('click', (e) => {
+      if (e.target.closest('[data-open-detail-cid]')) return;
       const hIdx = Number(btn.dataset.s072ManaIdx);
       if (hIdx >= 0 && hIdx < p.hand.length) {
         const [mc] = p.hand.splice(hIdx, 1);
@@ -6229,7 +6289,23 @@ function processModalQueue() {
       cardEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleCard(); } });
       cardEl.addEventListener('mouseenter', () => { if (cardEl.dataset.mulCid) inspectCard(cardEl.dataset.mulCid); });
     });
-    document.getElementById('btn-mul-keep')?.addEventListener('click', () => { closeGenericModal(); processModalQueue(); });
+    const finishLocalMulligan = (swappedCount) => {
+      if (G.mode === 'online') {
+        if (!Array.isArray(G.mulliganDone)) G.mulliganDone = [true, true];
+        G.mulliganDone[p.pid] = true;
+        sendNet({ type: 'MULLIGAN_DONE', pid: p.pid, hand: [...p.hand], deck: [...p.deck], swapped: swappedCount });
+        if (!G.mulliganDone[1 - p.pid]) showToast('相手のマリガン完了を待っています…', 'info');
+        else showToast('両者のマリガンが完了しました！対戦開始！', 'info');
+        renderAll();
+      } else if (swappedCount > 0) {
+        renderAll();
+      }
+    };
+    document.getElementById('btn-mul-keep')?.addEventListener('click', () => {
+      closeGenericModal();
+      finishLocalMulligan(0);
+      processModalQueue();
+    });
     document.getElementById('btn-mul-confirm')?.addEventListener('click', () => {
       closeGenericModal();
       const idxs = [...selected].sort((a, b) => b - a);
@@ -6238,8 +6314,8 @@ function processModalQueue() {
         p.deck = shuffle(p.deck);
         drawCards(p, idxs.length);
         addLog(`${p.label}が初期マリガンで${idxs.length}枚引き直した`, 'info');
-        syncGameStateToPeer(); renderAll();
       }
+      finishLocalMulligan(idxs.length);
       processModalQueue();
     });
   } else if (task.type === 'hand_cap_discard') {
@@ -6252,14 +6328,17 @@ function processModalQueue() {
       <div class="text-[11px] text-[#d6c6af]">ターン終了時の手札上限は <b class="text-[#c29642]">${cap}枚</b> です。贄（墓地）へ送るカードを <b id="hcap-rem" class="text-[#cfa0b8]">${need}枚</b> 選んでください。</div>
       <div class="space-y-1.5">${p.hand.map((cid, idx) => {
         const c = CARD_MAP[cid];
-        return `<button data-hcap-idx="${idx}" class="w-full text-left p-2 rounded-lg bg-[#120b09] hover:bg-[#29151e] border border-[#5c3b2e] flex items-center justify-between gap-2 transition">
-          <div class="min-w-0"><span class="hcap-chk inline-block w-4 text-center mr-1 text-[#b5a289]">☐</span><span class="font-bold text-[#ece0cb]">${c.name}</span> <span class="text-[10px] text-[#b5a289]">[${c.type}]</span></div>
-          <span class="font-mono text-[11px] text-[#e8c476] shrink-0">Cost ${c.cost ?? '-'}</span>
-        </button>`;
+        return modalCardOptionHtml(cid, {
+          dataAttrs: `data-hcap-idx="${idx}"`,
+          cls: 'bg-[#120b09] hover:bg-[#29151e] border-[#5c3b2e]',
+          prefixHtml: `<span class="hcap-chk inline-block w-4 text-center text-[#b5a289] shrink-0">☐</span>`,
+          metaRightHtml: `<span class="font-mono text-[11px] text-[#e8c476] font-bold">Cost ${c.cost ?? '-'}</span>${c.atk !== null ? `<span class="font-mono text-[11px] text-[#85d1b0] font-bold">ATK ${c.atk}</span>` : ''}`
+        });
       }).join('')}</div>
     </div>`;
     openGenericModal(`手札上限調整（${need}枚を贄へ）`, bodyHtml, `<button id="btn-hcap-confirm" disabled class="px-4 py-1.5 rounded bg-[#4f2035] hover:bg-[#662a44] disabled:opacity-35 text-xs font-extrabold text-[#ece0cb]">選択したカードを贄へ送ってターン終了</button>`);
-    document.querySelectorAll('[data-hcap-idx]').forEach(btn => btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-hcap-idx]').forEach(btn => btn.addEventListener('click', (e) => {
+      if (e.target.closest('[data-open-detail-cid]')) return;
       const idx = Number(btn.dataset.hcapIdx);
       if (selected.has(idx)) { selected.delete(idx); btn.classList.remove('border-[#c48da8]', 'bg-[#29151e]'); btn.querySelector('.hcap-chk').textContent = '☐'; }
       else if (selected.size < need) { selected.add(idx); btn.classList.add('border-[#c48da8]', 'bg-[#29151e]'); btn.querySelector('.hcap-chk').textContent = '☑'; }
@@ -6702,6 +6781,10 @@ function renderAll() {
     promptEl.textContent = `${activeBoardTarget.title}${remNote} — 赤枠の相手ユニットをクリック`;
     promptEl.className = 'text-[11px] font-extrabold text-[#f0959a] truncate';
     cancelBtn.classList.add('hidden');
+  } else if (G.mode === 'online' && Array.isArray(G.mulliganDone) && (!G.mulliganDone[0] || !G.mulliganDone[1])) {
+    promptEl.textContent = !G.mulliganDone[G.perspective] ? '初期マリガンを選択してください…' : '相手の初期マリガン完了を待っています…';
+    promptEl.className = 'text-[11px] font-bold text-[#e8c476] truncate';
+    cancelBtn.classList.add('hidden');
   } else if (!myTurn) {
     promptEl.textContent = `${G.players[G.active].label}のターン待機中…`;
     promptEl.className = 'text-[11px] font-semibold text-[#b5a289] truncate';
@@ -6982,12 +7065,35 @@ let inMandatoryEffectModal = false;
 let genericModalMandatory = false;
 let genericModalPaused = false;
 
+function modalCardOptionHtml(cid, { dataAttrs = '', cls = 'bg-[#120b09] hover:bg-[#241713] border-[#6b4535]', prefixHtml = '', metaRightHtml = '' } = {}) {
+  const c = CARD_MAP[cid];
+  if (!c) return '';
+  const kws = (c.kw || []).map(k => abilityBadgeHtml(k, { size: 'sm' })).join('');
+  const fullText = String(c.text || '').trim().replace(/ \/ /g, '\n') || '（能力なし）';
+  return `<div role="button" tabindex="0" data-card-detail-cid="${cid}" ${dataAttrs} class="w-full text-left p-2.5 rounded-lg border transition cursor-pointer ${cls}">
+    <div class="flex items-start justify-between gap-2">
+      <div class="min-w-0 flex items-center flex-wrap gap-1.5">
+        ${prefixHtml}
+        <span class="font-bold text-[#ece0cb] text-xs leading-snug">${c.name}</span>
+        <span class="text-[10px] text-[#b5a289] shrink-0">[${c.type}]</span>
+        ${kws}
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        ${metaRightHtml}
+        <button type="button" data-open-detail-cid="${cid}" class="px-2 py-0.5 rounded bg-white/[0.08] hover:bg-[#c29642] hover:text-[#120b07] border border-[#6b4535] text-[10px] font-bold text-[#ece0cb] transition shrink-0">詳細</button>
+      </div>
+    </div>
+    <div class="mt-1.5 text-[11px] text-[#d6c6af] leading-relaxed whitespace-pre-line">${fullText}</div>
+  </div>`;
+}
+
 function openGenericModal(title, bodyHtml, footerHtml = '', opts = {}) {
   const isMandatory = opts.mandatory !== undefined ? !!opts.mandatory : inMandatoryEffectModal;
   genericModalMandatory = isMandatory;
   genericModalPaused = false;
   document.getElementById('modal-generic-title').textContent = title;
-  document.getElementById('modal-generic-body').innerHTML = bodyHtml;
+  const bodyEl = document.getElementById('modal-generic-body');
+  bodyEl.innerHTML = bodyHtml;
   document.getElementById('modal-generic-footer').innerHTML = footerHtml;
   document.getElementById('modal-generic').classList.remove('hidden');
   document.getElementById('modal-resume-bar')?.classList.add('hidden');
@@ -6996,6 +7102,24 @@ function openGenericModal(title, bodyHtml, footerHtml = '', opts = {}) {
   if (peekBtn) peekBtn.classList.toggle('hidden', !inDuel);
   const closeBtn = document.getElementById('btn-close-generic');
   if (closeBtn) closeBtn.title = isMandatory ? '一時非表示にして盤面を確認' : '閉じる';
+  bodyEl.querySelectorAll('[data-card-detail-cid]').forEach(el => {
+    const cid = el.dataset.cardDetailCid;
+    bindDetailEvents(el, cid, null);
+    if (el.getAttribute('role') === 'button') {
+      el.addEventListener('keydown', (e) => {
+        if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest('[data-open-detail-cid]')) {
+          e.preventDefault();
+          el.click();
+        }
+      });
+    }
+  });
+  bodyEl.querySelectorAll('[data-open-detail-cid]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      showFloatingInspector(btn.dataset.openDetailCid, null, e.clientX || 0, true);
+    });
+  });
 }
 function pauseGenericModal(fromCloseBtn = false) {
   const m = document.getElementById('modal-generic');
@@ -7018,6 +7142,7 @@ function closeGenericModal() {
   inMandatoryEffectModal = false;
   genericModalMandatory = false;
   genericModalPaused = false;
+  hideFloatingInspector(true);
   document.getElementById('modal-generic').classList.add('hidden');
   document.getElementById('modal-resume-bar')?.classList.add('hidden');
 }
@@ -7965,16 +8090,17 @@ window.addEventListener('DOMContentLoaded', () => {
     document.getElementById('nyar-opt-2')?.addEventListener('click', () => {
       const listHtml = `<p class="text-xs text-[#d6c6af] mb-2">贄（墓地）に置く手札を1枚選んでください（その後1枚ドロー）。</p><div class="space-y-1.5">${me.hand.map((cid, idx) => {
         const c = CARD_MAP[cid];
-        return `<button data-nyar2-idx="${idx}" data-nyar2-cid="${cid}" class="w-full text-left p-2.5 rounded-lg bg-[#120b09] hover:bg-[#29151e] border border-[#5c3b2e] hover:border-[#c48da8] flex items-center justify-between gap-2 text-xs transition">
-          <span class="font-bold text-[#ece0cb] truncate">${c.name} <span class="text-[10px] font-normal text-[#b5a289]">[${c.type}]</span></span>
-          <span class="font-mono text-[11px] text-[#e8c476] shrink-0">Cost ${c.cost ?? '-'}${c.atk !== null ? ' / ATK ' + c.atk : ''}</span>
-        </button>`;
+        return modalCardOptionHtml(cid, {
+          dataAttrs: `data-nyar2-idx="${idx}" data-nyar2-cid="${cid}"`,
+          cls: 'bg-[#120b09] hover:bg-[#29151e] border-[#5c3b2e] hover:border-[#c48da8]',
+          metaRightHtml: `<span class="font-mono text-[11px] text-[#e8c476] font-bold">Cost ${c.cost ?? '-'}</span>${c.atk !== null ? `<span class="font-mono text-[11px] text-[#85d1b0] font-bold">ATK ${c.atk}</span>` : ''}`
+        });
       }).join('')}</div>`;
       openGenericModal('【混沌の策謀 ②】贄に置く手札を1枚選択', listHtml, `<button id="btn-nyar2-cancel" class="px-3 py-1.5 rounded bg-white/10 text-xs">キャンセル</button>`);
       document.getElementById('btn-nyar2-cancel')?.addEventListener('click', closeGenericModal);
       document.querySelectorAll('[data-nyar2-idx]').forEach(btn => {
-        btn.addEventListener('mouseenter', () => inspectCard(btn.dataset.nyar2Cid));
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', (e) => {
+          if (e.target.closest('[data-open-detail-cid]')) return;
           const idx = Number(btn.dataset.nyar2Idx);
           closeGenericModal();
           me.usedNyarActTurn = G.turn;
@@ -7992,17 +8118,19 @@ window.addEventListener('DOMContentLoaded', () => {
         <div class="text-xs text-[#d6c6af]">除外する手札を <b id="nyar3-rem" class="text-[#f0959a]">2枚</b> 選んでください（山札上1枚をマナゾーンへ）。</div>
         <div class="space-y-1.5">${me.hand.map((cid, idx) => {
           const c = CARD_MAP[cid];
-          return `<button data-nyar3-idx="${idx}" data-nyar3-cid="${cid}" class="w-full text-left p-2.5 rounded-lg bg-[#120b09] hover:bg-[#381316] border border-[#5c3b2e] flex items-center justify-between gap-2 text-xs transition">
-            <span class="min-w-0 truncate"><span class="nyar3-chk inline-block w-4 text-center mr-1 text-[#b5a289]">☐</span><span class="font-bold text-[#ece0cb]">${c.name}</span> <span class="text-[10px] text-[#b5a289]">[${c.type}]</span></span>
-            <span class="font-mono text-[11px] text-[#e8c476] shrink-0">Cost ${c.cost ?? '-'}${c.atk !== null ? ' / ATK ' + c.atk : ''}</span>
-          </button>`;
+          return modalCardOptionHtml(cid, {
+            dataAttrs: `data-nyar3-idx="${idx}" data-nyar3-cid="${cid}"`,
+            cls: 'bg-[#120b09] hover:bg-[#381316] border-[#5c3b2e]',
+            prefixHtml: `<span class="nyar3-chk inline-block w-4 text-center text-[#b5a289] shrink-0">☐</span>`,
+            metaRightHtml: `<span class="font-mono text-[11px] text-[#e8c476] font-bold">Cost ${c.cost ?? '-'}</span>${c.atk !== null ? `<span class="font-mono text-[11px] text-[#85d1b0] font-bold">ATK ${c.atk}</span>` : ''}`
+          });
         }).join('')}</div>
       </div>`;
       openGenericModal('【混沌の策謀 ③】除外する手札を2枚選択', listHtml, `<button id="btn-nyar3-cancel" class="px-3 py-1.5 rounded bg-white/10 text-xs">キャンセル</button><button id="btn-nyar3-confirm" disabled class="px-4 py-1.5 rounded bg-[#9e1d24] hover:bg-[#b5252d] disabled:opacity-35 text-xs font-extrabold text-[#ece0cb]">選択した2枚を除外してマナ+1</button>`);
       document.getElementById('btn-nyar3-cancel')?.addEventListener('click', closeGenericModal);
       document.querySelectorAll('[data-nyar3-idx]').forEach(btn => {
-        btn.addEventListener('mouseenter', () => inspectCard(btn.dataset.nyar3Cid));
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', (e) => {
+          if (e.target.closest('[data-open-detail-cid]')) return;
           const idx = Number(btn.dataset.nyar3Idx);
           if (picked.has(idx)) {
             picked.delete(idx);
@@ -8033,18 +8161,19 @@ window.addEventListener('DOMContentLoaded', () => {
     });
     document.getElementById('nyar-opt-4')?.addEventListener('click', () => {
       const listHtml = `<p class="text-xs text-[#d6c6af] mb-2">相手ターン終了時までATKを+350する味方ユニットを1体選んでください。</p><div class="space-y-1.5">${me.altar.map(u => {
-        const c = CARD_MAP[u.cid], cur = effAtk(u);
-        return `<button data-nyar4-uid="${u.uid}" data-nyar4-cid="${u.cid}" class="w-full text-left p-2.5 rounded-lg bg-[#120b09] hover:bg-[#14241e]/80 border border-[#5c3b2e] hover:border-[#4f8f75] flex items-center justify-between gap-2 text-xs transition">
-          <span class="font-bold text-[#ece0cb] truncate">${c.name} <span class="text-[10px] font-normal text-[#b5a289]">[${c.type}]</span></span>
-          <span class="font-mono text-[11px] text-[#85d1b0] shrink-0">ATK ${cur} → ${cur + 350}</span>
-        </button>`;
+        const cur = effAtk(u);
+        return modalCardOptionHtml(u.cid, {
+          dataAttrs: `data-nyar4-uid="${u.uid}" data-nyar4-cid="${u.cid}"`,
+          cls: 'bg-[#120b09] hover:bg-[#14241e]/80 border-[#5c3b2e] hover:border-[#4f8f75]',
+          metaRightHtml: `<span class="font-mono text-[11px] text-[#85d1b0] font-bold">ATK ${cur} → ${cur + 350}</span>`
+        });
       }).join('')}</div>`;
       openGenericModal('【混沌の策謀 ④】ATK+350する味方ユニットを選択', listHtml, `<button id="btn-nyar4-cancel" class="px-3 py-1.5 rounded bg-white/10 text-xs">キャンセル</button>`);
       document.getElementById('btn-nyar4-cancel')?.addEventListener('click', closeGenericModal);
       document.querySelectorAll('[data-nyar4-uid]').forEach(btn => {
         const u = me.altar.find(x => x.uid === Number(btn.dataset.nyar4Uid));
-        btn.addEventListener('mouseenter', () => { if (u) inspectCard(u.cid, u); });
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', (e) => {
+          if (e.target.closest('[data-open-detail-cid]')) return;
           closeGenericModal();
           if (!u) return;
           me.usedNyarActTurn = G.turn;
@@ -8066,11 +8195,16 @@ window.addEventListener('DOMContentLoaded', () => {
       '[テレパシー媒体]イソグサ像：コストを支払って贄から召喚（1ターンに1度）',
       `<div class="space-y-1.5">${cands.map(cid => {
         const c = CARD_MAP[cid], cst = effectiveCost(me, cid);
-        return `<button data-s009-cid="${cid}" class="w-full text-left p-2.5 rounded-lg bg-[#120b09] hover:bg-[#14241e] border border-[#4c2f25] hover:border-[#6bb897] flex justify-between text-xs text-[#ece0cb]"><span>${c.name}</span><span class="font-mono text-[#85d1b0]">Cost ${cst} / ATK ${c.atk ?? 0}</span></button>`;
+        return modalCardOptionHtml(cid, {
+          dataAttrs: `data-s009-cid="${cid}"`,
+          cls: 'bg-[#120b09] hover:bg-[#14241e] border-[#4c2f25] hover:border-[#6bb897] text-[#ece0cb]',
+          metaRightHtml: `<span class="font-mono text-[11px] text-[#e8c476] font-bold">Cost ${cst}</span><span class="font-mono text-[11px] text-[#85d1b0] font-bold">ATK ${c.atk ?? 0}</span>`
+        });
       }).join('')}</div>`,
       `<button id="btn-s009-cancel" class="px-3 py-1.5 rounded-lg bg-white/[0.06] text-xs font-bold text-[#d6c6af]">キャンセル</button>`
     );
-    document.querySelectorAll('[data-s009-cid]').forEach(btn => btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-s009-cid]').forEach(btn => btn.addEventListener('click', (e) => {
+      if (e.target.closest('[data-open-detail-cid]')) return;
       const cid = btn.dataset.s009Cid, cst = effectiveCost(me, cid);
       const gi = me.grave.indexOf(cid);
       if (gi !== -1) {
@@ -8224,6 +8358,8 @@ document.addEventListener('keydown', (e) => {
     if (sfxM && !sfxM.classList.contains('hidden')) { sfxM.classList.add('hidden'); return; }
     const drM = document.getElementById('modal-duel-rules');
     if (drM && !drM.classList.contains('hidden')) { drM.classList.add('hidden'); return; }
+    const fi = document.getElementById('floating-inspector');
+    if (fi && !fi.classList.contains('hidden')) { hideFloatingInspector(true); return; }
     const genM = document.getElementById('modal-generic');
     if (genM && !genM.classList.contains('hidden')) {
       if (!genericModalMandatory) closeGenericModal();
@@ -8231,8 +8367,6 @@ document.addEventListener('keydown', (e) => {
     }
     const logD = document.getElementById('log-drawer');
     if (logD && !logD.classList.contains('hidden')) { logD.classList.add('hidden'); return; }
-    const fi = document.getElementById('floating-inspector');
-    if (fi && !fi.classList.contains('hidden')) { hideFloatingInspector(true); return; }
     if (!document.getElementById('view-duel').classList.contains('hidden') && G && isMyControl()) {
       selectedHandIdx = null; selectedAttackerUid = null; renderAll();
     }
