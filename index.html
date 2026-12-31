@@ -153,6 +153,31 @@
       overflow: hidden;
       cursor: pointer;
     }
+    .builder-card.is-in-deck {
+      border-color: #c29642;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.56), inset 0 0 0 1px rgba(194, 150, 66, 0.35);
+      background: linear-gradient(180deg, #241914 0%, #1c1310 100%);
+    }
+    .builder-filter-pill {
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.2;
+      background: #120b09;
+      border: 1px solid #5c3b2e;
+      color: #d6c6af;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .builder-filter-pill:hover {
+      border-color: #845f4d;
+      color: #ece0cb;
+    }
+    .builder-filter-pill.is-active {
+      background: rgba(194, 150, 66, 0.2);
+      border-color: #c29642;
+      color: #f7e6bd;
+    }
     .tcg-card.is-spell {
       background: var(--surface-card-spell);
       color: #f2e5d2;
@@ -854,74 +879,129 @@
   <main id="view-builder" class="hidden max-w-7xl mx-auto px-2.5 sm:px-4 py-3 sm:py-4">
     <div class="grid grid-cols-2 gap-1.5 mb-3 lg:hidden bg-[#120b09] p-1 rounded-lg border border-[#4c2f25]">
       <button id="btn-bmobile-catalog" type="button" class="py-1.5 rounded-md text-xs font-bold bg-[#c29642] text-[#120b07]">カード一覧 (294)</button>
-      <button id="btn-bmobile-deck" type="button" class="py-1.5 rounded-md text-xs font-semibold text-[#b5a289]">編成中デッキ</button>
+      <button id="btn-bmobile-deck" type="button" class="py-1.5 rounded-md text-xs font-semibold text-[#b5a289]">編成中デッキ (50/50)</button>
     </div>
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-      <section id="builder-catalog-pane" class="lg:col-span-8 space-y-3">
-        <div class="surface-panel rounded-xl p-3 flex flex-wrap items-center gap-2">
-          <input id="db-search" type="text" aria-label="カード検索" placeholder="カード名・効果・キーワードで検索…" class="flex-1 min-w-[180px] bg-[#120b09] border border-[#845f4d] rounded-lg px-3 py-1.5 text-xs text-[#ece0cb] focus:border-[#c29642]" />
-          <select id="db-type" aria-label="カード種別フィルタ" class="bg-[#120b09] border border-[#845f4d] rounded-lg px-2.5 py-1.5 text-xs text-[#ece0cb]">
-            <option value="ALL">全種別 (294枚)</option>
-            <option value="ゴッド">ゴッド</option>
-            <option value="神話生物">神話生物</option>
-            <option value="探索者">探索者</option>
-            <option value="呪文">呪文</option>
-            <option value="エリア">エリア</option>
-            <option value="魔法陣">魔法陣</option>
-            <option value="儀式">儀式</option>
-            <option value="印">印</option>
-          </select>
-          <select id="db-set" aria-label="収録弾フィルタ" class="bg-[#120b09] border border-[#845f4d] rounded-lg px-2.5 py-1.5 text-xs text-[#ece0cb]">
-            <option value="ALL">全弾</option>
-            <option value="S1">第一弾</option>
-            <option value="S2">第二弾</option>
-            <option value="RE1">Re第一弾 (RE1)</option>
-          </select>
-          <select id="db-cost" aria-label="コストフィルタ" class="bg-[#120b09] border border-[#845f4d] rounded-lg px-2.5 py-1.5 text-xs text-[#ece0cb]">
-            <option value="ALL">全コスト</option>
-            <option value="0-2">0〜2</option>
-            <option value="3-4">3〜4</option>
-            <option value="5-6">5〜6</option>
-            <option value="7+">7以上</option>
-          </select>
-          <span id="db-count" class="text-xs font-mono text-[#e8c476] font-bold">294件</span>
+      <section id="builder-catalog-pane" class="lg:col-span-8 space-y-3 min-w-0">
+        <div class="surface-panel rounded-xl p-3 space-y-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="relative flex-1 min-w-[160px]">
+              <input id="db-search" type="text" aria-label="カード検索" placeholder="カード名・効果・キーワードで検索…" class="w-full bg-[#120b09] border border-[#845f4d] rounded-lg pl-3 pr-7 py-1.5 text-xs text-[#ece0cb] focus:border-[#c29642]" />
+              <button id="btn-db-search-clear" type="button" aria-label="検索をクリア" class="hidden absolute right-1.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded text-xs text-[#b5a289] hover:text-[#ece0cb] hover:bg-white/[0.08] flex items-center justify-center">×</button>
+            </div>
+            <select id="db-type" aria-label="カード種別フィルタ" class="bg-[#120b09] border border-[#845f4d] rounded-lg px-2 py-1.5 text-xs text-[#ece0cb]">
+              <option value="ALL">全種別 (294枚)</option>
+              <option value="ゴッド">ゴッド</option>
+              <option value="神話生物">神話生物</option>
+              <option value="探索者">探索者</option>
+              <option value="呪文">呪文</option>
+              <option value="エリア">エリア</option>
+              <option value="魔法陣">魔法陣</option>
+              <option value="儀式">儀式</option>
+              <option value="印">印</option>
+            </select>
+            <select id="db-set" aria-label="収録弾フィルタ" class="bg-[#120b09] border border-[#845f4d] rounded-lg px-2 py-1.5 text-xs text-[#ece0cb]">
+              <option value="ALL">全弾</option>
+              <option value="S1">第一弾</option>
+              <option value="S2">第二弾</option>
+              <option value="RE1">Re第一弾 (RE1)</option>
+            </select>
+            <select id="db-cost" aria-label="コストフィルタ" class="bg-[#120b09] border border-[#845f4d] rounded-lg px-2 py-1.5 text-xs text-[#ece0cb]">
+              <option value="ALL">全コスト</option>
+              <option value="0-2">0〜2</option>
+              <option value="3-4">3〜4</option>
+              <option value="5-6">5〜6</option>
+              <option value="7+">7以上</option>
+            </select>
+            <select id="db-sort" aria-label="並び替え" class="bg-[#120b09] border border-[#845f4d] rounded-lg px-2 py-1.5 text-xs text-[#ece0cb]">
+              <option value="cost_asc">コスト昇順</option>
+              <option value="cost_desc">コスト降順</option>
+              <option value="atk_desc">ATK降順</option>
+              <option value="count_desc">投入枚数順</option>
+              <option value="id_asc">カードID順</option>
+            </select>
+            <span id="db-count" class="text-xs font-mono text-[#e8c476] font-bold tabular-nums">294件</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#4c2f25]/70">
+            <select id="db-kw" aria-label="キーワードフィルタ" class="bg-[#120b09] border border-[#5c3b2e] rounded-md px-2 py-1 text-[11px] text-[#ece0cb]">
+              <option value="ALL">全キーワード</option>
+              <option value="守護">守護</option>
+              <option value="恩恵">恩恵</option>
+              <option value="祝福">祝福</option>
+              <option value="解放">解放</option>
+              <option value="隠匿">隠匿</option>
+              <option value="道連れ">道連れ</option>
+              <option value="貫通">貫通</option>
+              <option value="デュオ">デュオ</option>
+              <option value="トリオ">トリオ</option>
+              <option value="カルテット">カルテット</option>
+              <option value="狂気">狂気</option>
+              <option value="福音">福音</option>
+              <option value="天啓">天啓</option>
+              <option value="慈悲">慈悲</option>
+              <option value="ライド">ライド</option>
+              <option value="憑依">憑依</option>
+              <option value="乖離">乖離</option>
+              <option value="共鳴">共鳴</option>
+              <option value="免疫">免疫</option>
+              <option value="効果なし">効果なし</option>
+            </select>
+            <button id="btn-filter-usable" type="button" aria-pressed="true" class="builder-filter-pill is-active">使用可能のみ</button>
+            <button id="btn-filter-indeck" type="button" aria-pressed="false" class="builder-filter-pill">投入中のみ</button>
+            <button id="btn-db-reset-filters" type="button" class="hidden builder-filter-pill text-[#f0959a] border-[#9e2b33]/70">条件リセット</button>
+            <span class="hidden xl:inline ml-auto text-[10px] text-[#b5a289]">クリックで詳細 / Shift+クリックで+1 / 右クリックで-1</span>
+          </div>
         </div>
-        <div id="db-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5 max-h-[72vh] overflow-y-auto overscroll-contain pr-1 scrollbar-thin"></div>
+        <div id="db-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5 max-h-[70vh] overflow-y-auto overscroll-contain pr-1 scrollbar-thin"></div>
       </section>
 
-      <aside id="builder-deck-pane" class="hidden lg:flex lg:col-span-4 surface-panel rounded-xl p-3.5 flex-col gap-3">
-        <div class="flex items-center justify-between">
-          <h2 class="font-serif-jp text-sm font-bold text-[#ece0cb]">カスタムデッキ編成</h2>
-          <span id="deck-valid-badge" class="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-[#192e26] text-[#85d1b0] border border-[#4d8570]/60">50 / 50 OK</span>
+      <aside id="builder-deck-pane" class="hidden lg:flex lg:col-span-4 surface-panel rounded-xl p-3.5 flex-col gap-2.5 min-w-0">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <h2 class="font-serif-jp text-sm font-bold text-[#ece0cb] truncate">カスタムデッキ編成</h2>
+            <span id="builder-save-status" class="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#1c1310] text-[#b5a289] border border-[#5c3b2e]">未保存</span>
+          </div>
+          <span id="deck-valid-badge" class="shrink-0 px-2 py-0.5 rounded text-[11px] font-mono font-bold tabular-nums bg-[#192e26] text-[#85d1b0] border border-[#4d8570]/60">50 / 50 OK</span>
         </div>
-        <div class="flex gap-1.5 items-center">
-          <input id="builder-deck-name" type="text" aria-label="デッキ名" maxlength="28" placeholder="デッキ名を入力…" value="カスタムデッキ" class="flex-1 min-w-0 bg-[#120b09] border border-[#845f4d] rounded-lg px-2.5 py-1.5 text-xs text-[#ece0cb] focus:border-[#c29642]" />
-          <button id="btn-save-deck" type="button" class="shrink-0 px-3 py-1.5 rounded-lg bg-[#c29642] hover:bg-[#d4a957] text-[11px] font-extrabold text-[#120b07] transition">保存</button>
+        <div class="space-y-1.5">
+          <input id="builder-deck-name" type="text" aria-label="デッキ名" maxlength="28" placeholder="デッキ名を入力…" value="カスタムデッキ" class="w-full bg-[#120b09] border border-[#845f4d] rounded-lg px-2.5 py-1.5 text-xs text-[#ece0cb] focus:border-[#c29642]" />
+          <div class="flex gap-1.5 items-center">
+            <button id="btn-save-deck" type="button" class="flex-1 px-2.5 py-1.5 rounded-lg bg-[#c29642] hover:bg-[#d4a957] text-[11px] font-extrabold text-[#120b07] transition whitespace-nowrap">保存</button>
+            <button id="btn-save-as-deck" type="button" class="px-2.5 py-1.5 rounded-lg bg-[#1c1310] hover:bg-[#291b16] border border-[#6b4535] text-[11px] font-bold text-[#ece0cb] transition whitespace-nowrap">別名保存</button>
+            <button id="btn-new-deck" type="button" title="新しい空デッキを作成" class="px-2.5 py-1.5 rounded-lg bg-[#1c1310] hover:bg-[#291b16] border border-[#5c3b2e] text-[11px] font-semibold text-[#d6c6af] transition whitespace-nowrap">新規</button>
+          </div>
         </div>
         <div id="saved-decks-panel" class="surface-inset rounded-lg p-2 space-y-1.5">
-          <div class="flex items-center justify-between text-[10px] text-[#b5a289]">
-            <span class="font-bold tracking-wide">保存済みデッキ</span>
-            <span id="saved-decks-count" class="font-mono">0件</span>
+          <div class="flex items-center justify-between gap-1.5">
+            <div class="flex items-center gap-1" role="tablist" aria-label="デッキ切替">
+              <button id="btn-sd-tab-saved" type="button" role="tab" aria-selected="true" class="px-2 py-0.5 rounded text-[10px] font-bold bg-[#c29642]/20 border border-[#c29642]/70 text-[#f7e6bd] transition">保存済み <span id="saved-decks-count" class="font-mono tabular-nums">0件</span></button>
+              <button id="btn-sd-tab-starters" type="button" role="tab" aria-selected="false" class="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#120b09] border border-[#4c2f25] text-[#b5a289] hover:text-[#ece0cb] transition">公式6柱</button>
+            </div>
+            <button id="btn-backup-all-decks" type="button" title="保存済みデッキをまとめてJSONバックアップ" class="px-1.5 py-0.5 rounded bg-white/[0.04] hover:bg-white/[0.1] border border-[#5c3b2e] text-[10px] font-semibold text-[#d6c6af] transition whitespace-nowrap">全保存書出</button>
           </div>
-          <div id="saved-decks-list" class="space-y-1 max-h-28 overflow-y-auto overscroll-contain pr-0.5 scrollbar-thin"></div>
+          <div id="saved-decks-saved-pane">
+            <div id="saved-decks-list" class="space-y-1 max-h-36 overflow-y-auto overscroll-contain pr-0.5 scrollbar-thin"></div>
+          </div>
+          <div id="saved-decks-starters-pane" class="hidden space-y-1.5">
+            <div class="flex flex-wrap gap-1">
+              <button type="button" data-load-starter="0" class="btn-load-starter px-2 py-1 rounded bg-[#120b09] hover:bg-[#221410] border border-[#5c3b2e] hover:border-[#c29642] text-[11px] text-[#7bc4a5] font-semibold transition">クトゥルフ</button>
+              <button type="button" data-load-starter="1" class="btn-load-starter px-2 py-1 rounded bg-[#120b09] hover:bg-[#221410] border border-[#5c3b2e] hover:border-[#c29642] text-[11px] text-[#e0b760] font-semibold transition">ハスター</button>
+              <button type="button" data-load-starter="2" class="btn-load-starter px-2 py-1 rounded bg-[#120b09] hover:bg-[#221410] border border-[#5c3b2e] hover:border-[#c29642] text-[11px] text-[#cfa5ba] font-semibold transition">ツァトゥグア</button>
+              <button type="button" data-load-starter="3" class="btn-load-starter px-2 py-1 rounded bg-[#120b09] hover:bg-[#221410] border border-[#5c3b2e] hover:border-[#c29642] text-[11px] text-[#a3bed4] font-semibold transition">ダオロス</button>
+              <button type="button" data-load-starter="4" class="btn-load-starter px-2 py-1 rounded bg-[#120b09] hover:bg-[#221410] border border-[#5c3b2e] hover:border-[#c29642] text-[11px] text-[#92c99e] font-semibold transition">ウボ=サスラ</button>
+              <button type="button" data-load-starter="5" class="btn-load-starter px-2 py-1 rounded bg-[#120b09] hover:bg-[#221410] border border-[#5c3b2e] hover:border-[#c29642] text-[11px] text-[#f0959a] font-semibold transition">ニャルラトホテプ</button>
+            </div>
+            <p class="text-[10px] text-[#b5a289]">※テンプレ読込は新規下書きとして開きます（保存済みを上書きしません）</p>
+          </div>
         </div>
-        <div class="flex flex-wrap gap-1.5">
-          <button type="button" data-load-starter="0" class="btn-load-starter px-2 py-1 rounded bg-[#120b09] hover:bg-[#221410] border border-[#5c3b2e] hover:border-[#c29642] text-[11px] text-[#7bc4a5] font-semibold transition">クトゥルフ</button>
-          <button type="button" data-load-starter="1" class="btn-load-starter px-2 py-1 rounded bg-[#120b09] hover:bg-[#221410] border border-[#5c3b2e] hover:border-[#c29642] text-[11px] text-[#e0b760] font-semibold transition">ハスター</button>
-          <button type="button" data-load-starter="2" class="btn-load-starter px-2 py-1 rounded bg-[#120b09] hover:bg-[#221410] border border-[#5c3b2e] hover:border-[#c29642] text-[11px] text-[#cfa5ba] font-semibold transition">ツァトゥグア</button>
-          <button type="button" data-load-starter="3" class="btn-load-starter px-2 py-1 rounded bg-[#120b09] hover:bg-[#221410] border border-[#5c3b2e] hover:border-[#c29642] text-[11px] text-[#a3bed4] font-semibold transition">ダオロス</button>
-          <button type="button" data-load-starter="4" class="btn-load-starter px-2 py-1 rounded bg-[#120b09] hover:bg-[#221410] border border-[#5c3b2e] hover:border-[#c29642] text-[11px] text-[#92c99e] font-semibold transition">ウボ=サスラ</button>
-          <button type="button" data-load-starter="5" class="btn-load-starter px-2 py-1 rounded bg-[#120b09] hover:bg-[#221410] border border-[#5c3b2e] hover:border-[#c29642] text-[11px] text-[#f0959a] font-semibold transition">ニャルラトホテプ</button>
-          <button id="btn-clear-deck" type="button" class="px-2.5 py-1 rounded bg-[#1c1310] hover:bg-[#291b16] border border-[#5c3b2e] text-[11px] text-[#d6c6af] transition">クリア</button>
-        </div>
-        <div class="surface-inset rounded-lg p-2.5 flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2.5 min-w-0">
+        <div class="surface-inset rounded-lg p-2 flex items-center justify-between gap-2">
+          <button id="btn-builder-inspect-god" type="button" class="flex items-center gap-2 min-w-0 flex-1 text-left hover:opacity-90 transition" title="ゴッドの詳細を表示">
             <div id="builder-god-sigil" class="w-8 h-8 rounded bg-[#120b09] border border-[#5c3b2e] flex items-center justify-center shrink-0"></div>
             <div class="truncate">
-              <div class="text-[10px] text-[#d4a957] font-bold">使用ゴッド</div>
+              <div class="text-[10px] text-[#d4a957] font-bold">使用ゴッド（詳細）</div>
               <div id="builder-god-name" class="text-xs font-bold text-[#ece0cb] truncate">G・[悪夢の呼び声]クトゥルフ</div>
             </div>
-          </div>
+          </button>
           <select id="builder-god-select" aria-label="デッキのゴッドを選択" class="bg-[#120b09] border border-[#845f4d] rounded px-2 py-1 text-xs text-[#e8c476] font-semibold shrink-0">
             <option value="S1-001">クトゥルフ</option>
             <option value="S1-002">ハスター</option>
@@ -931,7 +1011,15 @@
             <option value="S2-003">ニャルラトホテプ</option>
           </select>
         </div>
-        <div id="builder-list" class="flex-1 max-h-[38vh] overflow-y-auto overscroll-contain space-y-1 pr-1 scrollbar-thin text-xs"></div>
+        <div id="builder-stats" class="surface-inset rounded-lg p-2 space-y-1.5"></div>
+        <div class="flex items-center justify-between gap-2 pt-0.5">
+          <span class="text-[10px] font-bold text-[#b5a289]">編成リスト</span>
+          <div class="flex items-center gap-1">
+            <button id="btn-builder-list-sort" type="button" class="px-2 py-0.5 rounded bg-[#120b09] hover:bg-[#221410] border border-[#5c3b2e] text-[10px] font-semibold text-[#d6c6af] transition">コスト順</button>
+            <button id="btn-clear-deck" type="button" class="px-2 py-0.5 rounded bg-[#1c1310] hover:bg-[#291b16] border border-[#5c3b2e] text-[10px] font-semibold text-[#f0959a] transition">クリア</button>
+          </div>
+        </div>
+        <div id="builder-list" class="flex-1 max-h-[36vh] overflow-y-auto overscroll-contain space-y-1 pr-1 scrollbar-thin text-xs"></div>
         <div class="space-y-2 pt-2 border-t border-[#4c2f25]">
           <div id="builder-deck-hint" class="text-[11px] text-[#85d1b0] font-semibold text-center">50枚OK！下のボタンからすぐ対戦できます</div>
           <div class="flex items-center gap-1.5">
@@ -943,7 +1031,7 @@
           <div class="grid grid-cols-3 gap-1.5 pt-0.5">
             <button id="btn-export-deck" type="button" class="py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-[11px] font-semibold text-[#ece0cb] border border-[#5c3b2e] transition">コードコピー</button>
             <button id="btn-download-deck" type="button" class="py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-[11px] font-semibold text-[#ece0cb] border border-[#5c3b2e] transition">JSON保存</button>
-            <button id="btn-import-deck" type="button" class="py-1.5 rounded-lg bg-white/[0.08] hover:bg-white/[0.14] text-[11px] font-bold text-[#e8c476] border border-[#c29642]/35 transition" title="デッキコード・JSON・テキストをインポート">コード読込</button>
+            <button id="btn-import-deck" type="button" class="py-1.5 rounded-lg bg-white/[0.08] hover:bg-white/[0.14] text-[11px] font-bold text-[#e8c476] border border-[#c29642]/35 transition" title="デッキコード・JSON・バックアップ・テキストをインポート">コード読込</button>
           </div>
         </div>
       </aside>
@@ -2310,6 +2398,14 @@ function typeVisual(t) {
 }
 
 // ---------------- Custom Deck Storage ----------------
+function escHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+let builderHasUnsavedEdits = false;
+let builderFilterUsableOnly = true;
+let builderFilterInDeckOnly = false;
+let builderListSort = 'cost';
+let builderSavedPanelTab = 'saved';
 let customDeck = {
   id: 'CUSTOM-1',
   name: 'カスタムデッキ',
@@ -2345,60 +2441,271 @@ try {
 function persistSavedDecks() {
   try { localStorage.setItem('cthulhu_tcg_saved_decks_v13', JSON.stringify(savedDecks)); } catch (e) {}
 }
+function normalizeDeckCards(cards) {
+  if (!Array.isArray(cards)) return [];
+  return cards.filter(e => Array.isArray(e) && e[0] && Number(e[1]) > 0)
+    .map(([cid, cnt]) => [String(cid), Number(cnt)])
+    .sort((a, b) => a[0].localeCompare(b[0]));
+}
+function deckFingerprint(d) {
+  return JSON.stringify({
+    name: String(d?.name || '').trim(),
+    god_id: String(d?.god_id || ''),
+    cards: normalizeDeckCards(d?.cards || [])
+  });
+}
+function getLinkedSavedDeck() {
+  return savedDecks.find(d => d.id === customDeck.id) || null;
+}
+function isBuilderDirty() {
+  const linked = getLinkedSavedDeck();
+  if (linked) return deckFingerprint(customDeck) !== deckFingerprint(linked);
+  return !!builderHasUnsavedEdits;
+}
+function makeDeckSlotId() {
+  return 'DK-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+}
+function makeUniqueDeckName(baseName) {
+  const raw = String(baseName || '新規デッキ').trim() || '新規デッキ';
+  const stripped = raw.replace(/\s+\(\d+\)$/, '').trim() || raw;
+  const used = new Set(savedDecks.map(d => d.name));
+  if (!used.has(raw)) return raw.slice(0, 28);
+  let n = 2;
+  while (used.has(`${stripped} (${n})`.slice(0, 28))) n += 1;
+  return `${stripped} (${n})`.slice(0, 28);
+}
+function encodeDeckCode(deckObj) {
+  return btoa(unescape(encodeURIComponent(JSON.stringify(deckObj))));
+}
+function confirmUnsavedBuilderSwitch(onProceed) {
+  if (!isBuilderDirty()) { onProceed(); return; }
+  const curName = escHtml(customDeck.name || 'カスタムデッキ');
+  openGenericModal(
+    '未保存の変更があります',
+    `<p class="text-xs text-[#d6c6af] leading-relaxed">編集中の <strong class="text-[#ece0cb]">${curName}</strong> に未保存の変更があります。切り替える前に保存しますか？</p>`,
+    `<button id="btn-unsaved-cancel" type="button" class="px-3 py-1.5 rounded bg-white/[0.06] hover:bg-white/[0.12] border border-[#5c3b2e] text-xs font-semibold text-[#ece0cb]">キャンセル</button><button id="btn-unsaved-discard" type="button" class="px-3 py-1.5 rounded bg-[#421317] hover:bg-[#63161b] border border-[#9e2b33] text-xs font-bold text-[#f0959a]">保存せず切替</button><button id="btn-unsaved-save" type="button" class="px-3.5 py-1.5 rounded bg-[#c29642] hover:bg-[#d4a957] text-xs font-extrabold text-[#120b07]">保存して切替</button>`,
+    { mandatory: false }
+  );
+  document.getElementById('btn-unsaved-cancel')?.addEventListener('click', closeGenericModal);
+  document.getElementById('btn-unsaved-discard')?.addEventListener('click', () => {
+    closeGenericModal();
+    builderHasUnsavedEdits = false;
+    onProceed();
+  });
+  document.getElementById('btn-unsaved-save')?.addEventListener('click', () => {
+    saveCurrentDeckToSlot();
+    closeGenericModal();
+    onProceed();
+  });
+}
 function saveCurrentDeckToSlot() {
   const nameInput = document.getElementById('builder-deck-name');
-  const deckName = (nameInput ? nameInput.value.trim() : '') || customDeck.name || '無題のデッキ';
+  const deckName = ((nameInput ? nameInput.value.trim() : '') || (customDeck.name || '').trim() || '無題のデッキ').slice(0, 28);
   customDeck.name = deckName;
   const total = customDeck.cards.reduce((s, [, n]) => s + n, 0);
-  const existingIdx = savedDecks.findIndex(d => d.name === deckName);
+  const idIdx = savedDecks.findIndex(d => d.id === customDeck.id);
+  const nameIdx = savedDecks.findIndex(d => d.name === deckName);
+  const targetIdx = idIdx !== -1 ? idIdx : nameIdx;
   const snapshot = {
-    id: existingIdx !== -1 ? savedDecks[existingIdx].id : ('DK-' + Date.now().toString(36)),
+    id: targetIdx !== -1 ? savedDecks[targetIdx].id : makeDeckSlotId(),
     name: deckName,
     god_id: customDeck.god_id,
     cards: customDeck.cards.map(x => [...x]),
     updatedAt: Date.now()
   };
-  if (existingIdx !== -1) {
-    savedDecks[existingIdx] = snapshot;
+  if (targetIdx !== -1) {
+    savedDecks[targetIdx] = snapshot;
     showToast(`「${deckName}」を上書き保存しました（${total}枚）`);
   } else {
     savedDecks.unshift(snapshot);
-    showToast(`「${deckName}」を保存しました（${total}枚）`);
+    showToast(`「${deckName}」を新規保存しました（${total}枚）`);
   }
   customDeck.id = snapshot.id;
+  builderHasUnsavedEdits = false;
   persistSavedDecks();
   saveCustomDeck();
   populateDeckSelects();
-  renderSavedDecks();
+  renderBuilderDeckPane();
 }
-function loadSavedDeckById(deckId) {
+function saveCurrentDeckAsNew(explicitName = null) {
+  if (typeof explicitName === 'string') {
+    const base = explicitName.trim() || customDeck.name || 'カスタムデッキ';
+    const deckName = makeUniqueDeckName(base);
+    const total = customDeck.cards.reduce((s, [, n]) => s + n, 0);
+    const snapshot = {
+      id: makeDeckSlotId(),
+      name: deckName,
+      god_id: customDeck.god_id,
+      cards: customDeck.cards.map(x => [...x]),
+      updatedAt: Date.now()
+    };
+    savedDecks.unshift(snapshot);
+    customDeck.id = snapshot.id;
+    customDeck.name = deckName;
+    builderHasUnsavedEdits = false;
+    persistSavedDecks();
+    saveCustomDeck();
+    populateDeckSelects();
+    renderBuilderDeckPane();
+    showToast(`「${deckName}」を別名で保存しました（${total}枚）`);
+    return snapshot;
+  }
+  const suggested = makeUniqueDeckName((document.getElementById('builder-deck-name')?.value || customDeck.name || 'カスタムデッキ').trim());
+  openGenericModal(
+    '別名で新規保存',
+    `<div class="space-y-2 text-xs">
+      <p class="text-[#d6c6af]">現在の編成を新しい保存スロットとして保存します。</p>
+      <input id="save-as-deck-input" type="text" maxlength="28" value="${escHtml(suggested)}" aria-label="新しいデッキ名" class="w-full bg-[#120b09] border border-[#845f4d] rounded-lg px-3 py-2 text-xs text-[#ece0cb] focus:border-[#c29642]" />
+    </div>`,
+    `<button id="btn-save-as-cancel" type="button" class="px-3 py-1.5 rounded bg-white/[0.06] hover:bg-white/[0.12] border border-[#5c3b2e] text-xs font-semibold text-[#ece0cb]">キャンセル</button><button id="btn-save-as-confirm" type="button" class="px-3.5 py-1.5 rounded bg-[#c29642] hover:bg-[#d4a957] text-xs font-extrabold text-[#120b07]">別名で保存</button>`,
+    { mandatory: false }
+  );
+  const inp = document.getElementById('save-as-deck-input');
+  if (inp) { inp.focus(); inp.select(); }
+  const commit = () => {
+    const val = (document.getElementById('save-as-deck-input')?.value || '').trim();
+    if (!val) { showToast('デッキ名を入力してください', 'warn'); return; }
+    closeGenericModal();
+    saveCurrentDeckAsNew(val);
+  };
+  document.getElementById('btn-save-as-cancel')?.addEventListener('click', closeGenericModal);
+  document.getElementById('btn-save-as-confirm')?.addEventListener('click', commit);
+  inp?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); commit(); } });
+}
+function duplicateSavedDeckById(deckId) {
+  const idx = savedDecks.findIndex(d => d.id === deckId);
+  if (idx === -1) return null;
+  const found = savedDecks[idx];
+  const copy = {
+    id: makeDeckSlotId(),
+    name: makeUniqueDeckName(`${found.name} コピー`),
+    god_id: found.god_id,
+    cards: found.cards.map(x => [...x]),
+    updatedAt: Date.now()
+  };
+  savedDecks.splice(idx + 1, 0, copy);
+  persistSavedDecks();
+  populateDeckSelects();
+  renderSavedDecks();
+  showToast(`「${copy.name}」を複製しました`);
+  return copy;
+}
+function startNewEmptyDeck() {
+  confirmUnsavedBuilderSwitch(() => {
+    customDeck = {
+      id: null,
+      name: makeUniqueDeckName('新規デッキ'),
+      god_id: customDeck.god_id || 'S1-001',
+      cards: []
+    };
+    builderHasUnsavedEdits = false;
+    saveCustomDeck();
+    populateDeckSelects();
+    renderBuilder();
+    const dnEl = document.getElementById('builder-deck-name');
+    if (dnEl) { dnEl.value = customDeck.name; dnEl.focus(); dnEl.select(); }
+    showToast('新しい空デッキを作成しました', 'info');
+  });
+}
+function loadSavedDeckById(deckId, { skipConfirm = false } = {}) {
   const found = savedDecks.find(d => d.id === deckId);
   if (!found) return;
-  customDeck = { id: found.id, name: found.name, god_id: found.god_id, cards: found.cards.map(x => [...x]) };
-  saveCustomDeck();
-  const nameInput = document.getElementById('builder-deck-name');
-  if (nameInput) nameInput.value = found.name;
-  renderBuilder();
-  showToast(`「${found.name}」を読み込みました`);
+  const doLoad = () => {
+    customDeck = { id: found.id, name: found.name, god_id: found.god_id, cards: found.cards.map(x => [...x]) };
+    builderHasUnsavedEdits = false;
+    saveCustomDeck();
+    const nameInput = document.getElementById('builder-deck-name');
+    if (nameInput) nameInput.value = found.name;
+    renderBuilder();
+    showToast(`「${found.name}」を読み込みました`);
+  };
+  if (skipConfirm || found.id === customDeck.id && !isBuilderDirty()) doLoad();
+  else confirmUnsavedBuilderSwitch(doLoad);
 }
 function deleteSavedDeckById(deckId) {
   const found = savedDecks.find(d => d.id === deckId);
   if (!found) return;
+  const safeName = escHtml(found.name);
   openGenericModal(
     `保存済みデッキ「${found.name}」を削除しますか？`,
-    `<p class="text-xs text-[#d6c6af] leading-relaxed">この操作は取り消せません。保存済みスロットから <strong class="text-[#ece0cb]">${found.name}</strong>（${found.cards.reduce((s, [, n]) => s + n, 0)}枚）を完全に削除します。</p>`,
+    `<p class="text-xs text-[#d6c6af] leading-relaxed">この操作は取り消せません。保存済みスロットから <strong class="text-[#ece0cb]">${safeName}</strong>（${found.cards.reduce((s, [, n]) => s + n, 0)}枚）を完全に削除します。</p>`,
     `<button id="btn-confirm-del-cancel" type="button" class="px-3 py-1.5 rounded bg-white/[0.06] hover:bg-white/[0.12] border border-[#5c3b2e] text-xs font-semibold text-[#ece0cb]">キャンセル</button><button id="btn-confirm-del-ok" type="button" class="px-3.5 py-1.5 rounded bg-[#9e1d24] hover:bg-[#b5252d] text-xs font-bold text-[#ece0cb]">デッキを削除</button>`,
     { mandatory: false }
   );
   document.getElementById('btn-confirm-del-cancel')?.addEventListener('click', closeGenericModal);
   document.getElementById('btn-confirm-del-ok')?.addEventListener('click', () => {
     savedDecks = savedDecks.filter(d => d.id !== deckId);
+    if (customDeck.id === deckId) {
+      customDeck.id = null;
+      builderHasUnsavedEdits = true;
+      saveCustomDeck();
+    }
     persistSavedDecks();
     populateDeckSelects();
-    renderSavedDecks();
+    renderBuilderDeckPane();
     closeGenericModal();
     showToast(`「${found.name}」を削除しました`, 'info');
   });
+}
+function setBuilderSavedTab(tab) {
+  builderSavedPanelTab = tab === 'starters' ? 'starters' : 'saved';
+  const savedPane = document.getElementById('saved-decks-saved-pane');
+  const startPane = document.getElementById('saved-decks-starters-pane');
+  const savedBtn = document.getElementById('btn-sd-tab-saved');
+  const startBtn = document.getElementById('btn-sd-tab-starters');
+  const isStarters = builderSavedPanelTab === 'starters';
+  savedPane?.classList.toggle('hidden', isStarters);
+  startPane?.classList.toggle('hidden', !isStarters);
+  if (savedBtn) {
+    savedBtn.setAttribute('aria-selected', isStarters ? 'false' : 'true');
+    savedBtn.className = isStarters
+      ? 'px-2 py-0.5 rounded text-[10px] font-semibold bg-[#120b09] border border-[#4c2f25] text-[#b5a289] hover:text-[#ece0cb] transition'
+      : 'px-2 py-0.5 rounded text-[10px] font-bold bg-[#c29642]/20 border border-[#c29642]/70 text-[#f7e6bd] transition';
+  }
+  if (startBtn) {
+    startBtn.setAttribute('aria-selected', isStarters ? 'true' : 'false');
+    startBtn.className = isStarters
+      ? 'px-2 py-0.5 rounded text-[10px] font-bold bg-[#c29642]/20 border border-[#c29642]/70 text-[#f7e6bd] transition'
+      : 'px-2 py-0.5 rounded text-[10px] font-semibold bg-[#120b09] border border-[#4c2f25] text-[#b5a289] hover:text-[#ece0cb] transition';
+  }
+}
+function exportAllSavedDecksJson() {
+  if (!savedDecks.length) { showToast('書き出せる保存済みデッキがありません', 'warn'); return; }
+  const payload = {
+    type: 'cthulhu_tcg_saved_decks_backup',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    decks: savedDecks
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'cthulhu_tcg_decks_backup.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast(`保存済みデッキ${savedDecks.length}件をバックアップしました`);
+}
+function parseDeckBackupPayload(raw) {
+  const text = (raw || '').trim();
+  if (!text.startsWith('{')) return null;
+  let obj = null;
+  try { obj = JSON.parse(text); } catch (e) { return null; }
+  if (!obj || obj.type !== 'cthulhu_tcg_saved_decks_backup' || !Array.isArray(obj.decks)) return null;
+  const parsedDecks = [];
+  for (const entry of obj.decks) {
+    if (!entry || typeof entry !== 'object') continue;
+    try {
+      const p = parseDeckImportPayload(JSON.stringify(entry));
+      parsedDecks.push({
+        id: (typeof entry.id === 'string' && entry.id.trim()) ? entry.id.trim() : makeDeckSlotId(),
+        name: p.name,
+        god_id: p.god_id,
+        cards: p.cards,
+        updatedAt: Number(entry.updatedAt) || Date.now()
+      });
+    } catch (e) {}
+  }
+  return parsedDecks;
 }
 function renderSavedDecks() {
   const listEl = document.getElementById('saved-decks-list');
@@ -2406,22 +2713,38 @@ function renderSavedDecks() {
   if (cntEl) cntEl.textContent = `${savedDecks.length}件`;
   if (!listEl) return;
   if (!savedDecks.length) {
-    listEl.innerHTML = '<div class="text-[10px] text-[#b5a289] text-center py-1.5">デッキ名を入力して「保存」するとここに追加されます</div>';
+    listEl.innerHTML = '<div class="text-[10px] text-[#b5a289] text-center py-2">デッキ名を入力して「保存」するとここに追加されます</div>';
     return;
   }
   listEl.innerHTML = savedDecks.map(d => {
     const tot = d.cards.reduce((s, [, n]) => s + n, 0);
+    const isActive = d.id === customDeck.id;
     const okCls = tot === 50 ? 'text-[#85d1b0]' : 'text-[#e8c476]';
-    return `<div class="flex items-center gap-1.5 px-2 py-1 rounded bg-[#120b09] border border-[#4c2f25] text-[11px]">
-      <span class="shrink-0 flex items-center">${godSigilSvg(d.god_id, 14)}</span>
-      <span class="min-w-0 flex-1 truncate text-[#ece0cb] font-semibold">${d.name}</span>
-      <span class="shrink-0 font-mono text-[10px] ${okCls}">${tot}枚</span>
-      <button type="button" data-sd-load="${d.id}" class="shrink-0 px-1.5 py-0.5 rounded bg-[#192e26] hover:bg-[#234d3e] border border-[#4f8f75]/70 text-[10px] font-bold text-[#d6eee4] transition">読込</button>
-      <button type="button" data-sd-del="${d.id}" class="shrink-0 px-1.5 py-0.5 rounded bg-[#421317] hover:bg-[#63161b] border border-[#9e2b33] text-[10px] font-bold text-[#f0959a] transition">削除</button>
+    const rowCls = isActive
+      ? 'bg-[#241914] border-[#c29642]'
+      : 'bg-[#120b09] border-[#4c2f25] hover:border-[#845f4d]';
+    const safeId = escHtml(d.id);
+    const safeName = escHtml(d.name);
+    return `<div class="flex items-center gap-1 px-2 py-1 rounded border text-[11px] transition ${rowCls}">
+      <button type="button" data-sd-load="${safeId}" class="min-w-0 flex-1 flex items-center gap-1.5 text-left" title="クリックして読み込み">
+        <span class="shrink-0 flex items-center">${godSigilSvg(d.god_id, 14)}</span>
+        <span class="min-w-0 flex-1 truncate text-[#ece0cb] font-semibold">${safeName}</span>
+        ${isActive ? '<span class="shrink-0 px-1 py-0.5 rounded bg-[#c29642]/20 text-[#f7e6bd] text-[9px] font-bold">編集中</span>' : ''}
+        <span class="shrink-0 font-mono text-[10px] tabular-nums ${okCls}">${tot === 50 ? '50枚' : `${tot}/50 途中`}</span>
+      </button>
+      <button type="button" data-sd-dup="${safeId}" aria-label="${safeName}を複製" class="shrink-0 px-1.5 py-0.5 rounded bg-[#1c1310] hover:bg-[#2a1d18] border border-[#5c3b2e] text-[10px] font-semibold text-[#d6c6af] transition">複製</button>
+      <button type="button" data-sd-copy="${safeId}" aria-label="${safeName}のコードをコピー" class="shrink-0 px-1.5 py-0.5 rounded bg-[#1c1310] hover:bg-[#2a1d18] border border-[#5c3b2e] text-[10px] font-semibold text-[#e8c476] transition">コード</button>
+      <button type="button" data-sd-del="${safeId}" aria-label="${safeName}を削除" class="shrink-0 px-1.5 py-0.5 rounded bg-[#421317] hover:bg-[#63161b] border border-[#9e2b33] text-[10px] font-bold text-[#f0959a] transition">削除</button>
     </div>`;
   }).join('');
   listEl.querySelectorAll('[data-sd-load]').forEach(b => b.addEventListener('click', () => loadSavedDeckById(b.dataset.sdLoad)));
-  listEl.querySelectorAll('[data-sd-del]').forEach(b => b.addEventListener('click', () => deleteSavedDeckById(b.dataset.sdDel)));
+  listEl.querySelectorAll('[data-sd-dup]').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); duplicateSavedDeckById(b.dataset.sdDup); }));
+  listEl.querySelectorAll('[data-sd-copy]').forEach(b => b.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const found = savedDecks.find(d => d.id === b.dataset.sdCopy);
+    if (found) copyText(encodeDeckCode({ name: found.name, god_id: found.god_id, cards: found.cards }), b);
+  }));
+  listEl.querySelectorAll('[data-sd-del]').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); deleteSavedDeckById(b.dataset.sdDel); }));
 }
 
 // ---------------- P2P Online Networking (PeerJS) ----------------
@@ -8762,23 +9085,103 @@ function cardMaxCopies(cid) {
   const c = CARD_MAP[cid];
   return (c && c.deck_rules && c.deck_rules.max_copies) ? c.deck_rules.max_copies : 4;
 }
-function renderBuilder() {
-  const q = document.getElementById('db-search').value.trim().toLowerCase(), tp = document.getElementById('db-type').value, cf = document.getElementById('db-cost').value, sf = document.getElementById('db-set')?.value || 'ALL';
+const BUILDER_TYPE_ORDER = { '神話生物': 0, '探索者': 1, '呪文': 2, '魔法陣': 3, 'エリア': 4, '儀式': 5, '印': 6, 'ゴッド': 7 };
+const BUILDER_TYPE_DOT = { '神話生物': '#7bc4a5', '探索者': '#e0b760', '呪文': '#e36d73', '魔法陣': '#c48da8', 'エリア': '#a3bed4', '儀式': '#d4a957', '印': '#f0959a' };
+function getFilteredBuilderCards() {
+  const q = (document.getElementById('db-search')?.value || '').trim().toLowerCase();
+  const tp = document.getElementById('db-type')?.value || 'ALL';
+  const cf = document.getElementById('db-cost')?.value || 'ALL';
+  const sf = document.getElementById('db-set')?.value || 'ALL';
+  const kf = document.getElementById('db-kw')?.value || 'ALL';
+  const sortMode = document.getElementById('db-sort')?.value || 'cost_asc';
+  const counts = Object.fromEntries(customDeck.cards);
   const filtered = ALL_CARDS.filter(c => {
     if (sf !== 'ALL' && (c.set || 'S1') !== sf) return false;
     if (tp !== 'ALL' && c.type !== tp) return false;
+    if (builderFilterUsableOnly && tp !== 'ゴッド' && (c.is_god || isForbiddenByGod(c.id, customDeck.god_id))) return false;
+    if (builderFilterInDeckOnly && (counts[c.id] || 0) <= 0) return false;
     const nc = typeof c.cost === 'number' ? c.cost : null;
     if (cf === '0-2' && (nc === null || nc > 2)) return false;
     if (cf === '3-4' && (nc === null || nc < 3 || nc > 4)) return false;
     if (cf === '5-6' && (nc === null || nc < 5 || nc > 6)) return false;
     if (cf === '7+' && (nc === null || nc < 7)) return false;
-    if (q && !(c.name.toLowerCase().includes(q) || c.text.toLowerCase().includes(q) || c.kw.join(' ').toLowerCase().includes(q))) return false;
+    if (kf !== 'ALL') {
+      const kwArr = c.kw || [];
+      if (!kwArr.includes(kf) && !(c.text || '').includes(kf)) return false;
+    }
+    if (q && !(c.name.toLowerCase().includes(q) || (c.text || '').toLowerCase().includes(q) || (c.kw || []).join(' ').toLowerCase().includes(q))) return false;
     return true;
   });
-  document.getElementById('db-count').textContent = `${filtered.length}件`;
+  if (sortMode === 'cost_asc') {
+    filtered.sort((a, b) => (a.cost ?? 99) - (b.cost ?? 99) || ((BUILDER_TYPE_ORDER[a.type] ?? 9) - (BUILDER_TYPE_ORDER[b.type] ?? 9)) || a.id.localeCompare(b.id));
+  } else if (sortMode === 'cost_desc') {
+    filtered.sort((a, b) => (b.cost ?? -1) - (a.cost ?? -1) || a.id.localeCompare(b.id));
+  } else if (sortMode === 'atk_desc') {
+    filtered.sort((a, b) => (b.atk ?? -1) - (a.atk ?? -1) || (a.cost ?? 99) - (b.cost ?? 99) || a.id.localeCompare(b.id));
+  } else if (sortMode === 'count_desc') {
+    filtered.sort((a, b) => (counts[b.id] || 0) - (counts[a.id] || 0) || (a.cost ?? 99) - (b.cost ?? 99) || a.id.localeCompare(b.id));
+  }
+  return filtered;
+}
+function resetBuilderFilters() {
+  const sEl = document.getElementById('db-search'); if (sEl) sEl.value = '';
+  const tEl = document.getElementById('db-type'); if (tEl) tEl.value = 'ALL';
+  const sfEl = document.getElementById('db-set'); if (sfEl) sfEl.value = 'ALL';
+  const cfEl = document.getElementById('db-cost'); if (cfEl) cfEl.value = 'ALL';
+  const kfEl = document.getElementById('db-kw'); if (kfEl) kfEl.value = 'ALL';
+  const soEl = document.getElementById('db-sort'); if (soEl) soEl.value = 'cost_asc';
+  builderFilterUsableOnly = true;
+  builderFilterInDeckOnly = false;
+  syncBuilderFilterPillUI();
+  renderBuilderCatalog();
+}
+function syncBuilderFilterPillUI() {
+  const usableBtn = document.getElementById('btn-filter-usable');
+  if (usableBtn) {
+    usableBtn.setAttribute('aria-pressed', builderFilterUsableOnly ? 'true' : 'false');
+    usableBtn.classList.toggle('is-active', builderFilterUsableOnly);
+  }
+  const inDeckBtn = document.getElementById('btn-filter-indeck');
+  if (inDeckBtn) {
+    inDeckBtn.setAttribute('aria-pressed', builderFilterInDeckOnly ? 'true' : 'false');
+    inDeckBtn.classList.toggle('is-active', builderFilterInDeckOnly);
+  }
+  const q = (document.getElementById('db-search')?.value || '').trim();
+  const clearBtn = document.getElementById('btn-db-search-clear');
+  if (clearBtn) clearBtn.classList.toggle('hidden', q.length === 0);
+  const hasFilter = q.length > 0
+    || (document.getElementById('db-type')?.value || 'ALL') !== 'ALL'
+    || (document.getElementById('db-set')?.value || 'ALL') !== 'ALL'
+    || (document.getElementById('db-cost')?.value || 'ALL') !== 'ALL'
+    || (document.getElementById('db-kw')?.value || 'ALL') !== 'ALL'
+    || !builderFilterUsableOnly
+    || builderFilterInDeckOnly;
+  const resetBtn = document.getElementById('btn-db-reset-filters');
+  if (resetBtn) resetBtn.classList.toggle('hidden', !hasFilter);
+}
+function renderBuilderCatalog() {
+  const gridEl = document.getElementById('db-grid');
+  if (!gridEl) return;
+  const prevScroll = gridEl.scrollTop;
+  syncBuilderFilterPillUI();
+  const filtered = getFilteredBuilderCards();
+  const cntEl = document.getElementById('db-count');
+  if (cntEl) cntEl.textContent = `${filtered.length}件`;
   const counts = Object.fromEntries(customDeck.cards);
-  document.getElementById('db-grid').innerHTML = filtered.map(c => {
+  if (!filtered.length) {
+    gridEl.innerHTML = `<div class="col-span-full surface-inset rounded-xl p-8 text-center space-y-2">
+      <div class="text-xs font-bold text-[#ece0cb]">条件に一致するカードがありません</div>
+      <p class="text-[11px] text-[#b5a289]">検索語やフィルタ条件を緩めてお試しください。</p>
+      <button id="btn-empty-reset-filters" type="button" class="px-3 py-1.5 rounded-lg bg-[#c29642]/20 hover:bg-[#c29642]/30 border border-[#c29642]/60 text-[11px] font-bold text-[#f7e6bd] transition">フィルタをリセット</button>
+    </div>`;
+    document.getElementById('btn-empty-reset-filters')?.addEventListener('click', resetBuilderFilters);
+    return;
+  }
+  gridEl.innerHTML = filtered.map(c => {
     const cnt = counts[c.id] || 0, vis = typeVisual(c.type);
+    const maxC = cardMaxCopies(c.id);
+    const maxLabel = maxC >= 50 ? '∞' : String(maxC);
+    const quickLabel = (cnt >= maxC && maxC < 50) ? '0枚' : (maxC >= 50 ? '+4' : `${maxC}枚`);
     const parsed = parseCardAbilities(c.text, c.kw || []);
     const kwRow = parsed.standaloneKws.length
       ? `<div class="flex flex-wrap gap-1">${parsed.standaloneKws.map(k => abilityBadgeHtml(k, { size: 'sm' })).join('')}</div>`
@@ -8788,13 +9191,14 @@ function renderBuilder() {
       : `<div class="flex-1 flex items-center text-[10px] text-[#b5a289] px-1">${parsed.standaloneKws.length ? 'キーワード能力のみ' : '（能力なし）'}</div>`;
     const wm = primaryCardWatermark(c, null);
     const bAria = `${c.name} ${c.type} コスト${c.cost ?? 'G'}${c.atk !== null ? ' ATK' + c.atk : ''}`.replace(/"/g, '&quot;');
-    return `<div data-builder-cid="${c.id}" role="button" tabindex="0" aria-label="${bAria}の詳細を表示" class="builder-card">
+    const safeName = escHtml(c.name);
+    return `<div data-builder-cid="${c.id}" role="button" tabindex="0" aria-label="${bAria}の詳細を表示" class="builder-card${cnt > 0 ? ' is-in-deck' : ''}">
       <div class="card-wm card-wm-builder" style="color:${wm.color};">${wm.svg}</div>
       <div class="card-content p-2.5 flex-1 flex flex-col gap-2">
         <div class="flex items-start gap-2">
           <span class="cost-crest shrink-0">${c.cost ?? 'G'}</span>
           <div class="min-w-0 flex-1">
-            <div class="font-bold text-xs text-[#ece0cb] leading-snug line-clamp-2">${c.name}</div>
+            <div class="font-bold text-xs text-[#ece0cb] leading-snug line-clamp-2">${safeName}</div>
             <div class="flex items-center gap-1.5 mt-1 flex-wrap">
               <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold border ${vis.badge}">${typeIconSvg(c.type, 10)}<span>${c.type}</span></span>
               ${c.atk !== null ? `<span class="inline-flex items-center gap-0.5 text-[10px] font-mono text-[#d6c6af]">${swordIconSvg(10)}<b class="text-[#ece0cb] font-bold">${c.atk}</b></span>` : ''}
@@ -8804,21 +9208,31 @@ function renderBuilder() {
         </div>
         ${kwRow}
         ${bodyHtml}
-        <div class="flex items-center justify-between pt-1.5 border-t border-[#4c2f25]">
+        <div class="flex items-center justify-between gap-1 pt-1.5 border-t border-[#4c2f25]">
           ${c.is_god ? `<button type="button" data-set-god="${c.id}" class="w-full py-1 rounded bg-[#c29642]/15 hover:bg-[#c29642]/25 border border-[#c29642]/40 text-[11px] font-bold text-[#e8c476] transition">ゴッドに設定</button>`
-          : (isForbiddenByGod(c.id, customDeck.god_id) ? `<span class="text-[10px] font-bold text-[#f0959a]">ゴッド同名不可</span><span class="text-[10px] text-[#b5a289]">${cnt}/0</span>`
-            : `<span class="text-[11px] text-[#b5a289] tabular-nums">投入 <b class="text-[#ece0cb]">${cnt}/${cardMaxCopies(c.id) >= 50 ? '∞' : cardMaxCopies(c.id)}</b></span><div class="flex gap-1"><button type="button" data-dec="${c.id}" aria-label="${c.name.replace(/"/g, '&quot;')}を1枚減らす" class="w-6 h-6 rounded bg-white/[0.06] hover:bg-white/[0.12] border border-[#5c3b2e] text-xs font-bold text-[#ece0cb] transition">-</button><button type="button" data-inc="${c.id}" aria-label="${c.name.replace(/"/g, '&quot;')}を1枚追加" class="w-6 h-6 rounded bg-[#192e26] hover:bg-[#234d3e] border border-[#4f8f75] text-xs font-bold text-[#d6eee4] transition">+</button></div>`)}
+          : (isForbiddenByGod(c.id, customDeck.god_id) ? `<span class="text-[10px] font-bold text-[#f0959a]">ゴッド同名不可</span><span class="text-[10px] text-[#b5a289] tabular-nums">${cnt}/0</span>`
+            : `<span class="text-[11px] text-[#b5a289] tabular-nums">投入 <b data-card-cnt="${c.id}" class="text-[#ece0cb]">${cnt}</b>/${maxLabel}</span><div class="flex gap-1"><button type="button" data-dec="${c.id}" ${cnt <= 0 ? 'disabled' : ''} aria-label="${safeName}を1枚減らす" class="w-6 h-6 rounded bg-white/[0.06] hover:bg-white/[0.12] disabled:opacity-30 border border-[#5c3b2e] text-xs font-bold text-[#ece0cb] transition">-</button><button type="button" data-inc="${c.id}" ${cnt >= maxC ? 'disabled' : ''} aria-label="${safeName}を1枚追加" class="w-6 h-6 rounded bg-[#192e26] hover:bg-[#234d3e] disabled:opacity-30 border border-[#4f8f75] text-xs font-bold text-[#d6eee4] transition">+</button><button type="button" data-max="${c.id}" aria-label="${safeName}の枚数を一括調整" class="h-6 px-1.5 rounded bg-[#1c1310] hover:bg-[#2c1f1a] border border-[#6b4535] text-[10px] font-bold text-[#e8c476] transition tabular-nums">${quickLabel}</button></div>`)}
         </div>
       </div>
     </div>`;
   }).join('');
 
-  document.querySelectorAll('[data-builder-cid]').forEach(cardEl => {
+  gridEl.querySelectorAll('[data-builder-cid]').forEach(cardEl => {
     const cid = cardEl.dataset.builderCid;
     bindDetailEvents(cardEl, cid);
     cardEl.addEventListener('click', (e) => {
       if (e.target.closest('button')) return;
+      if (e.shiftKey) { changeDeckCard(cid, 1); return; }
       showFloatingInspector(cid, null, e.clientX, true);
+    });
+    cardEl.addEventListener('contextmenu', (e) => {
+      const c = CARD_MAP[cid];
+      if (!c || c.is_god || isForbiddenByGod(cid, customDeck.god_id)) return;
+      const curCnt = (customDeck.cards.find(([id]) => id === cid) || [null, 0])[1];
+      if (curCnt > 0) {
+        e.preventDefault();
+        changeDeckCard(cid, -1);
+      }
     });
     cardEl.addEventListener('keydown', (e) => {
       if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest('button')) {
@@ -8827,19 +9241,108 @@ function renderBuilder() {
       }
     });
   });
-  document.querySelectorAll('[data-inc]').forEach(b => b.addEventListener('click', () => changeDeckCard(b.dataset.inc, 1)));
-  document.querySelectorAll('[data-dec]').forEach(b => b.addEventListener('click', () => changeDeckCard(b.dataset.dec, -1)));
-  document.querySelectorAll('[data-set-god]').forEach(b => b.addEventListener('click', () => { setBuilderGod(b.dataset.setGod); }));
-
+  gridEl.querySelectorAll('[data-inc]').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); changeDeckCard(b.dataset.inc, 1); }));
+  gridEl.querySelectorAll('[data-dec]').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); changeDeckCard(b.dataset.dec, -1); }));
+  gridEl.querySelectorAll('[data-max]').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); toggleMaxDeckCard(b.dataset.max); }));
+  gridEl.querySelectorAll('[data-set-god]').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); setBuilderGod(b.dataset.setGod); }));
+  gridEl.scrollTop = prevScroll;
+}
+function syncBuilderCatalogCard(cid) {
+  const cardEl = document.querySelector(`.builder-card[data-builder-cid="${cid}"]`);
+  if (!cardEl) return;
+  const entry = customDeck.cards.find(([id]) => id === cid);
+  const cnt = entry ? entry[1] : 0;
+  const maxC = cardMaxCopies(cid);
+  cardEl.classList.toggle('is-in-deck', cnt > 0);
+  const cntEl = cardEl.querySelector(`[data-card-cnt="${cid}"]`);
+  if (cntEl) cntEl.textContent = String(cnt);
+  const decBtn = cardEl.querySelector(`[data-dec="${cid}"]`);
+  if (decBtn) decBtn.disabled = cnt <= 0;
+  const incBtn = cardEl.querySelector(`[data-inc="${cid}"]`);
+  if (incBtn) incBtn.disabled = cnt >= maxC;
+  const maxBtn = cardEl.querySelector(`[data-max="${cid}"]`);
+  if (maxBtn) maxBtn.textContent = (cnt >= maxC && maxC < 50) ? '0枚' : (maxC >= 50 ? '+4' : `${maxC}枚`);
+}
+function renderBuilderDeckPane() {
   const dnEl = document.getElementById('builder-deck-name');
   if (dnEl && document.activeElement !== dnEl) dnEl.value = customDeck.name || 'カスタムデッキ';
+  const linked = getLinkedSavedDeck();
+  const dirty = isBuilderDirty();
+  const saveStatusEl = document.getElementById('builder-save-status');
+  if (saveStatusEl) {
+    if (!linked) {
+      saveStatusEl.textContent = '未保存';
+      saveStatusEl.className = 'shrink-0 px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#1c1310] text-[#b5a289] border border-[#5c3b2e]';
+    } else if (dirty) {
+      saveStatusEl.textContent = '未保存の変更';
+      saveStatusEl.className = 'shrink-0 px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#3d2b10] text-[#e8c476] border border-[#a68036]';
+    } else {
+      saveStatusEl.textContent = '保存済';
+      saveStatusEl.className = 'shrink-0 px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#192e26] text-[#85d1b0] border border-[#4d8570]/60';
+    }
+  }
+  const saveBtn = document.getElementById('btn-save-deck');
+  if (saveBtn) saveBtn.textContent = linked ? '上書き保存' : '保存';
+
+  setBuilderSavedTab(builderSavedPanelTab);
   renderSavedDecks();
-  document.getElementById('builder-god-select').value = customDeck.god_id;
-  document.getElementById('builder-god-name').textContent = CARD_MAP[customDeck.god_id].name;
-  document.getElementById('builder-god-sigil').innerHTML = godSigilSvg(customDeck.god_id, 24);
-  const total = customDeck.cards.reduce((s, [, n]) => s + n, 0), badge = document.getElementById('deck-valid-badge');
-  badge.textContent = `${total} / 50 ${total === 50 ? 'OK' : ''}`;
-  badge.className = total === 50 ? 'px-2 py-0.5 rounded text-[11px] font-bold bg-[#192e26] text-[#85d1b0] border border-[#4d8570]' : 'px-2 py-0.5 rounded text-[11px] font-bold bg-[#3d2b10] text-[#e8c476] border border-[#a68036]';
+
+  const godSel = document.getElementById('builder-god-select');
+  if (godSel) godSel.value = customDeck.god_id;
+  const godNameEl = document.getElementById('builder-god-name');
+  if (godNameEl && CARD_MAP[customDeck.god_id]) godNameEl.textContent = CARD_MAP[customDeck.god_id].name;
+  const godSigEl = document.getElementById('builder-god-sigil');
+  if (godSigEl) godSigEl.innerHTML = godSigilSvg(customDeck.god_id, 24);
+
+  const total = customDeck.cards.reduce((s, [, n]) => s + n, 0);
+  const badge = document.getElementById('deck-valid-badge');
+  if (badge) {
+    badge.textContent = `${total} / 50 ${total === 50 ? 'OK' : ''}`;
+    badge.className = total === 50
+      ? 'shrink-0 px-2 py-0.5 rounded text-[11px] font-mono font-bold tabular-nums bg-[#192e26] text-[#85d1b0] border border-[#4d8570]'
+      : (total > 50
+        ? 'shrink-0 px-2 py-0.5 rounded text-[11px] font-mono font-bold tabular-nums bg-[#421317] text-[#f0959a] border border-[#9e2b33]'
+        : 'shrink-0 px-2 py-0.5 rounded text-[11px] font-mono font-bold tabular-nums bg-[#3d2b10] text-[#e8c476] border border-[#a68036]');
+  }
+  const mobDeckBtn = document.getElementById('btn-bmobile-deck');
+  if (mobDeckBtn) mobDeckBtn.textContent = `編成中デッキ (${total}/50)${dirty ? ' ●' : ''}`;
+
+  // Compact cost curve + type breakdown
+  const statsEl = document.getElementById('builder-stats');
+  if (statsEl) {
+    const buckets = [0, 0, 0, 0, 0, 0];
+    const bucketLabels = ['0-1', '2', '3', '4', '5', '6+'];
+    let tMyth = 0, tExp = 0, tSpell = 0, tOther = 0;
+    for (const [cid, cnt] of customDeck.cards) {
+      const c = CARD_MAP[cid];
+      if (!c) continue;
+      const cost = typeof c.cost === 'number' ? c.cost : 0;
+      const bi = cost <= 1 ? 0 : cost >= 6 ? 5 : cost - 1;
+      buckets[bi] += cnt;
+      if (c.type === '神話生物') tMyth += cnt;
+      else if (c.type === '探索者') tExp += cnt;
+      else if (c.type === '呪文') tSpell += cnt;
+      else tOther += cnt;
+    }
+    const maxB = Math.max(1, ...buckets);
+    statsEl.innerHTML = `<div class="grid grid-cols-6 gap-1 items-end h-10 pt-1">
+      ${buckets.map((n, i) => {
+        const hPct = n > 0 ? Math.max(16, Math.round((n / maxB) * 100)) : 4;
+        return `<div class="flex flex-col items-center gap-0.5 h-full justify-end">
+          <span class="text-[9px] font-mono leading-none tabular-nums ${n > 0 ? 'text-[#ece0cb] font-bold' : 'text-[#756455]'}">${n}</span>
+          <div class="w-full rounded-sm ${n > 0 ? 'bg-[#c29642]/80' : 'bg-[#2c1f1a]'}" style="height:${hPct}%;max-height:24px;"></div>
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="grid grid-cols-6 gap-1 text-center text-[9px] font-mono text-[#b5a289] leading-none">${bucketLabels.map(l => `<span>${l}</span>`).join('')}</div>
+    <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 pt-1 border-t border-[#4c2f25]/60 text-[10px] text-[#d6c6af] tabular-nums">
+      <span><span class="inline-block w-1.5 h-1.5 rounded-full bg-[#7bc4a5] mr-1"></span>神話 <b>${tMyth}</b></span>
+      <span><span class="inline-block w-1.5 h-1.5 rounded-full bg-[#e0b760] mr-1"></span>探索 <b>${tExp}</b></span>
+      <span><span class="inline-block w-1.5 h-1.5 rounded-full bg-[#e36d73] mr-1"></span>呪文 <b>${tSpell}</b></span>
+      <span><span class="inline-block w-1.5 h-1.5 rounded-full bg-[#c48da8] mr-1"></span>陣・他 <b>${tOther}</b></span>
+    </div>`;
+  }
+
   const hint = document.getElementById('builder-deck-hint');
   const bCpu = document.getElementById('btn-builder-play-cpu');
   const bOnl = document.getElementById('btn-builder-play-online');
@@ -8851,14 +9354,54 @@ function renderBuilder() {
   if (bCpu) bCpu.disabled = (total !== 50);
   if (bOnl) bOnl.disabled = (total !== 50);
 
-  const sorted = [...customDeck.cards].sort((a, b) => (CARD_MAP[a[0]].cost || 0) - (CARD_MAP[b[0]].cost || 0));
-  document.getElementById('builder-list').innerHTML = sorted.map(([cid, cnt]) => {
+  const listSortBtn = document.getElementById('btn-builder-list-sort');
+  if (listSortBtn) listSortBtn.textContent = builderListSort === 'type' ? '種別順' : 'コスト順';
+
+  const listEl = document.getElementById('builder-list');
+  if (!listEl) return;
+  const prevListScroll = listEl.scrollTop;
+  const sorted = [...customDeck.cards].sort((a, b) => {
+    const ca = CARD_MAP[a[0]], cb = CARD_MAP[b[0]];
+    if (builderListSort === 'type') {
+      return ((BUILDER_TYPE_ORDER[ca.type] ?? 9) - (BUILDER_TYPE_ORDER[cb.type] ?? 9)) || ((ca.cost ?? 99) - (cb.cost ?? 99)) || ca.id.localeCompare(cb.id);
+    }
+    return ((ca.cost ?? 99) - (cb.cost ?? 99)) || ((BUILDER_TYPE_ORDER[ca.type] ?? 9) - (BUILDER_TYPE_ORDER[cb.type] ?? 9)) || ca.id.localeCompare(cb.id);
+  });
+  listEl.innerHTML = sorted.map(([cid, cnt]) => {
     const c = CARD_MAP[cid];
-    const safeName = c.name.replace(/"/g, '&quot;');
-    return `<div class="flex items-center justify-between gap-1.5 px-2 py-1 rounded bg-[#120b09] border border-[#4c2f25]"><div class="truncate"><span class="text-[#e8c476] font-bold mr-1">[${c.cost ?? '-'}]</span>${c.name}</div><div class="flex items-center gap-1 shrink-0"><button type="button" data-ldec="${cid}" aria-label="${safeName}を1枚減らす" class="w-6 h-6 rounded bg-[#241713] hover:bg-[#33211b]">-</button><span class="w-4 text-center font-bold tabular-nums">${cnt}</span><button type="button" data-linc="${cid}" aria-label="${safeName}を1枚追加" class="w-6 h-6 rounded bg-[#241713] hover:bg-[#33211b]">+</button></div></div>`;
+    const safeName = escHtml(c.name);
+    const dotColor = BUILDER_TYPE_DOT[c.type] || '#b5a289';
+    const maxC = cardMaxCopies(cid);
+    return `<div data-list-cid="${cid}" class="flex items-center justify-between gap-1.5 px-2 py-1 rounded bg-[#120b09] hover:bg-[#1a110e] border border-[#4c2f25] cursor-pointer transition">
+      <div class="min-w-0 flex-1 flex items-center gap-1.5">
+        <span class="inline-block w-1.5 h-1.5 rounded-full shrink-0" style="background:${dotColor};"></span>
+        <span class="text-[#e8c476] font-mono font-bold shrink-0 tabular-nums">[${c.cost ?? '-'}]</span>
+        <span class="truncate text-[#ece0cb]">${safeName}</span>
+      </div>
+      <div class="flex items-center gap-0.5 shrink-0">
+        <button type="button" data-ldec="${cid}" aria-label="${safeName}を1枚減らす" class="w-6 h-6 rounded bg-[#241713] hover:bg-[#33211b] text-[#ece0cb] font-bold">-</button>
+        <span class="w-4 text-center font-bold tabular-nums">${cnt}</span>
+        <button type="button" data-linc="${cid}" ${cnt >= maxC ? 'disabled' : ''} aria-label="${safeName}を1枚追加" class="w-6 h-6 rounded bg-[#241713] hover:bg-[#33211b] disabled:opacity-30 text-[#ece0cb] font-bold">+</button>
+        <button type="button" data-lrem="${cid}" aria-label="${safeName}をすべて外す" class="w-5 h-6 rounded text-[#b5a289] hover:text-[#f0959a] hover:bg-[#421317]/60 text-xs font-bold">×</button>
+      </div>
+    </div>`;
   }).join('') || '<p class="text-[#b5a289] text-center py-4">カードを追加してください</p>';
-  document.querySelectorAll('[data-linc]').forEach(b => b.addEventListener('click', () => changeDeckCard(b.dataset.linc, 1)));
-  document.querySelectorAll('[data-ldec]').forEach(b => b.addEventListener('click', () => changeDeckCard(b.dataset.ldec, -1)));
+  listEl.querySelectorAll('[data-list-cid]').forEach(rowEl => {
+    const cid = rowEl.dataset.listCid;
+    bindDetailEvents(rowEl, cid);
+    rowEl.addEventListener('click', (e) => {
+      if (e.target.closest('button')) return;
+      showFloatingInspector(cid, null, e.clientX, true);
+    });
+  });
+  listEl.querySelectorAll('[data-linc]').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); changeDeckCard(b.dataset.linc, 1); }));
+  listEl.querySelectorAll('[data-ldec]').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); changeDeckCard(b.dataset.ldec, -1); }));
+  listEl.querySelectorAll('[data-lrem]').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); removeDeckCard(b.dataset.lrem); }));
+  listEl.scrollTop = prevListScroll;
+}
+function renderBuilder() {
+  renderBuilderCatalog();
+  renderBuilderDeckPane();
 }
 
 function setBuilderGod(newGodId) {
@@ -8868,8 +9411,19 @@ function setBuilderGod(newGodId) {
   if (customDeck.cards.length < before) {
     showToast(`ゴッドと同名不可のカード ${before - customDeck.cards.length}種を外しました`, 'warn');
   }
+  builderHasUnsavedEdits = true;
   saveCustomDeck();
+  populateDeckSelects();
   renderBuilder();
+}
+function afterBuilderCardCountChange(cid) {
+  builderHasUnsavedEdits = true;
+  saveCustomDeck();
+  populateDeckSelects();
+  const sortMode = document.getElementById('db-sort')?.value || 'cost_asc';
+  if (builderFilterInDeckOnly || sortMode === 'count_desc') renderBuilderCatalog();
+  else syncBuilderCatalogCard(cid);
+  renderBuilderDeckPane();
 }
 function changeDeckCard(cid, delta) {
   if (delta > 0 && isForbiddenByGod(cid, customDeck.god_id)) {
@@ -8878,9 +9432,32 @@ function changeDeckCard(cid, delta) {
   }
   const map = new Map(customDeck.cards);
   const maxC = cardMaxCopies(cid);
-  const next = Math.max(0, Math.min(maxC, (map.get(cid) || 0) + delta));
+  const cur = map.get(cid) || 0;
+  const next = Math.max(0, Math.min(maxC, cur + delta));
+  if (next === cur) return;
   if (next === 0) map.delete(cid); else map.set(cid, next);
-  customDeck.cards = Array.from(map.entries()); saveCustomDeck(); renderBuilder();
+  customDeck.cards = Array.from(map.entries());
+  afterBuilderCardCountChange(cid);
+}
+function toggleMaxDeckCard(cid) {
+  if (isForbiddenByGod(cid, customDeck.god_id)) {
+    showToast('ゴッドと同名のカードはデッキに入れられません', 'warn');
+    return;
+  }
+  const map = new Map(customDeck.cards);
+  const maxC = cardMaxCopies(cid);
+  const cur = map.get(cid) || 0;
+  const next = (maxC >= 50) ? (cur + 4) : (cur >= maxC ? 0 : maxC);
+  if (next === 0) map.delete(cid); else map.set(cid, next);
+  customDeck.cards = Array.from(map.entries());
+  afterBuilderCardCountChange(cid);
+}
+function removeDeckCard(cid) {
+  const map = new Map(customDeck.cards);
+  if (!map.has(cid)) return;
+  map.delete(cid);
+  customDeck.cards = Array.from(map.entries());
+  afterBuilderCardCountChange(cid);
 }
 function updateLobbyActiveDeckUI() {
   const sel = document.getElementById('p2p-deck');
@@ -9015,7 +9592,7 @@ function openDeckImportModal(target = 'builder') {
   const body = `
     <div class="space-y-2.5 text-xs">
       <p class="text-[11px] text-[#b5a289] leading-relaxed">
-        <strong class="text-[#ece0cb]">デッキコード（Base64）</strong>・<strong class="text-[#ece0cb]">JSON</strong>・<strong class="text-[#ece0cb]">テキストリスト</strong>（例：<code class="text-[#e8c476]">S1-001</code> / <code class="text-[#e8c476]">S1-020 x4</code>）のすべてに対応しています。
+        <strong class="text-[#ece0cb]">デッキコード（Base64）</strong>・<strong class="text-[#ece0cb]">JSON</strong>・<strong class="text-[#ece0cb]">一括バックアップJSON</strong>・<strong class="text-[#ece0cb]">テキストリスト</strong>（例：<code class="text-[#e8c476]">S1-001</code> / <code class="text-[#e8c476]">S1-020 x4</code>）のすべてに対応しています。
       </p>
       <div class="flex items-center gap-2">
         <label class="px-3 py-1.5 rounded-lg bg-white/[0.07] hover:bg-white/[0.13] border border-[#6b4535] text-[11px] font-semibold text-[#ece0cb] cursor-pointer transition">
@@ -9047,7 +9624,26 @@ function openDeckImportModal(target = 'builder') {
 
   document.getElementById('btn-do-import-deck')?.addEventListener('click', () => {
     try {
-      const parsed = parseDeckImportPayload(document.getElementById('import-deck-ta')?.value || '');
+      const rawVal = document.getElementById('import-deck-ta')?.value || '';
+      const backupDecks = parseDeckBackupPayload(rawVal);
+      if (backupDecks) {
+        if (!backupDecks.length) { showToast('バックアップ内に有効なデッキがありません', 'warn'); return; }
+        backupDecks.forEach(bd => {
+          const idIdx = savedDecks.findIndex(d => d.id === bd.id);
+          const nameIdx = savedDecks.findIndex(d => d.name === bd.name);
+          const tIdx = idIdx !== -1 ? idIdx : nameIdx;
+          if (tIdx !== -1) savedDecks[tIdx] = { ...bd, id: savedDecks[tIdx].id };
+          else savedDecks.unshift(bd);
+        });
+        persistSavedDecks();
+        populateDeckSelects();
+        renderSavedDecks();
+        renderBuilderDeckPane();
+        closeGenericModal();
+        showToast(`${backupDecks.length}件の保存済みデッキを復元しました！`);
+        return;
+      }
+      const parsed = parseDeckImportPayload(rawVal);
       const total = parsed.cards.reduce((s, [, n]) => s + n, 0);
       const autoSave = document.getElementById('import-deck-autosave')?.checked;
       let savedId = null;
@@ -9055,7 +9651,7 @@ function openDeckImportModal(target = 'builder') {
       if (autoSave && total === 50) {
         const existingIdx = savedDecks.findIndex(d => d.name === parsed.name);
         const snap = {
-          id: existingIdx !== -1 ? savedDecks[existingIdx].id : ('DK-' + Date.now().toString(36)),
+          id: existingIdx !== -1 ? savedDecks[existingIdx].id : makeDeckSlotId(),
           name: parsed.name,
           god_id: parsed.god_id,
           cards: parsed.cards.map(x => [...x]),
@@ -9075,6 +9671,7 @@ function openDeckImportModal(target = 'builder') {
         populateDeckSelects(null, savedId ? `saved:${savedId}` : null);
         if (!savedId) {
           customDeck = parsed;
+          builderHasUnsavedEdits = true;
           saveCustomDeck();
           populateDeckSelects(null, 'custom');
         }
@@ -9082,7 +9679,8 @@ function openDeckImportModal(target = 'builder') {
         closeGenericModal();
         showToast(`CPUデッキに「${parsed.name}」をセットしました！`);
       } else {
-        customDeck = parsed;
+        customDeck = { ...parsed, id: savedId || null };
+        builderHasUnsavedEdits = !savedId;
         saveCustomDeck();
         const nameInp = document.getElementById('builder-deck-name');
         if (nameInp) nameInp.value = customDeck.name;
@@ -9895,32 +10493,78 @@ window.addEventListener('DOMContentLoaded', () => {
     document.getElementById('btn-load-state').addEventListener('click', () => { try { G = JSON.parse(decodeURIComponent(escape(atob(document.getElementById('share-state-ta').value.trim())))); closeGenericModal(); renderAll(); showToast('盤面を復元しました！'); } catch (e) { showToast('コードが不正です', 'danger'); } });
   });
 
-  ['db-search', 'db-type', 'db-cost', 'db-set'].forEach(id => document.getElementById(id)?.addEventListener('input', renderBuilder));
+  ['db-search', 'db-type', 'db-cost', 'db-set', 'db-sort', 'db-kw'].forEach(id => document.getElementById(id)?.addEventListener('input', renderBuilderCatalog));
+  ['db-type', 'db-cost', 'db-set', 'db-sort', 'db-kw'].forEach(id => document.getElementById(id)?.addEventListener('change', renderBuilderCatalog));
+  document.getElementById('btn-db-search-clear')?.addEventListener('click', () => {
+    const sEl = document.getElementById('db-search');
+    if (sEl) { sEl.value = ''; sEl.focus(); }
+    renderBuilderCatalog();
+  });
+  document.getElementById('btn-filter-usable')?.addEventListener('click', () => {
+    builderFilterUsableOnly = !builderFilterUsableOnly;
+    renderBuilderCatalog();
+  });
+  document.getElementById('btn-filter-indeck')?.addEventListener('click', () => {
+    builderFilterInDeckOnly = !builderFilterInDeckOnly;
+    renderBuilderCatalog();
+  });
+  document.getElementById('btn-db-reset-filters')?.addEventListener('click', resetBuilderFilters);
+  document.getElementById('btn-sd-tab-saved')?.addEventListener('click', () => setBuilderSavedTab('saved'));
+  document.getElementById('btn-sd-tab-starters')?.addEventListener('click', () => setBuilderSavedTab('starters'));
+  document.getElementById('btn-backup-all-decks')?.addEventListener('click', exportAllSavedDecksJson);
+  document.getElementById('btn-builder-inspect-god')?.addEventListener('click', (e) => {
+    showFloatingInspector(customDeck.god_id, null, e.clientX, true);
+  });
+  document.getElementById('btn-builder-list-sort')?.addEventListener('click', () => {
+    builderListSort = builderListSort === 'cost' ? 'type' : 'cost';
+    renderBuilderDeckPane();
+  });
   document.getElementById('builder-god-select').addEventListener('change', (e) => { setBuilderGod(e.target.value); });
   document.querySelectorAll('.btn-load-starter').forEach(b => b.addEventListener('click', () => {
-    const st = STARTER_DECKS[Number(b.dataset.loadStarter)]; customDeck.god_id = st.god_id; customDeck.cards = st.cards.map(x => [...x]); saveCustomDeck(); renderBuilder(); showToast(`${st.name} を読み込みました`);
+    const st = STARTER_DECKS[Number(b.dataset.loadStarter)];
+    if (!st) return;
+    confirmUnsavedBuilderSwitch(() => {
+      customDeck = { id: null, name: makeUniqueDeckName(`${st.name}（改）`), god_id: st.god_id, cards: st.cards.map(x => [...x]) };
+      builderHasUnsavedEdits = false;
+      saveCustomDeck();
+      populateDeckSelects();
+      renderBuilder();
+      showToast(`${st.name} を新規下書きとして読み込みました`);
+    });
   }));
   document.getElementById('btn-save-deck')?.addEventListener('click', saveCurrentDeckToSlot);
-  document.getElementById('builder-deck-name')?.addEventListener('input', (e) => { customDeck.name = e.target.value; saveCustomDeck(); });
+  document.getElementById('btn-save-as-deck')?.addEventListener('click', () => saveCurrentDeckAsNew());
+  document.getElementById('btn-new-deck')?.addEventListener('click', startNewEmptyDeck);
+  document.getElementById('builder-deck-name')?.addEventListener('input', (e) => {
+    customDeck.name = e.target.value;
+    builderHasUnsavedEdits = true;
+    saveCustomDeck();
+    renderBuilderDeckPane();
+  });
+  document.getElementById('builder-deck-name')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); saveCurrentDeckToSlot(); }
+  });
   document.getElementById('btn-clear-deck').addEventListener('click', () => {
     const total = customDeck.cards.reduce((s, [, n]) => s + n, 0);
     if (total === 0) return;
     openGenericModal(
       '編集中のデッキをクリアしますか？',
-      `<p class="text-xs text-[#d6c6af] leading-relaxed">現在編成中の <strong class="text-[#ece0cb]">${customDeck.name || 'カスタムデッキ'}</strong>（計${total}枚）を空にします。保存済みデッキは残ります。</p>`,
+      `<p class="text-xs text-[#d6c6af] leading-relaxed">現在編成中の <strong class="text-[#ece0cb]">${escHtml(customDeck.name || 'カスタムデッキ')}</strong>（計${total}枚）を空にします。保存済みデッキは残ります。</p>`,
       `<button id="btn-clear-cancel" type="button" class="px-3 py-1.5 rounded bg-white/[0.06] hover:bg-white/[0.12] border border-[#5c3b2e] text-xs font-semibold text-[#ece0cb]">キャンセル</button><button id="btn-clear-ok" type="button" class="px-3.5 py-1.5 rounded bg-[#9e1d24] hover:bg-[#b5252d] text-xs font-bold text-[#ece0cb]">デッキをクリア</button>`,
       { mandatory: false }
     );
     document.getElementById('btn-clear-cancel')?.addEventListener('click', closeGenericModal);
     document.getElementById('btn-clear-ok')?.addEventListener('click', () => {
       customDeck.cards = [];
+      builderHasUnsavedEdits = true;
       saveCustomDeck();
+      populateDeckSelects();
       renderBuilder();
       closeGenericModal();
       showToast('編成中のデッキをクリアしました', 'info');
     });
   });
-  document.getElementById('btn-export-deck').addEventListener('click', () => copyText(btoa(unescape(encodeURIComponent(JSON.stringify(customDeck))))));
+  document.getElementById('btn-export-deck').addEventListener('click', (e) => copyText(encodeDeckCode(customDeck), e.currentTarget));
   document.getElementById('btn-download-deck')?.addEventListener('click', () => {
     const safeName = (customDeck.name || 'custom_deck').replace(/[\\\/:*?"<>|]/g, '_');
     const blob = new Blob([JSON.stringify(customDeck, null, 2)], { type: 'application/json' });
@@ -9967,8 +10611,9 @@ window.addEventListener('DOMContentLoaded', () => {
     const oppDeck = resolveDeckSpec(oppVal);
     const oppCnt = oppDeck.cards.reduce((s, [, n]) => s + n, 0);
     if (oppCnt !== 50) { showToast(`CPU使用デッキはちょうど50枚にしてください（現在${oppCnt}枚）`, 'warn'); return; }
+    const selVal = (getLinkedSavedDeck() && !isBuilderDirty()) ? `saved:${customDeck.id}` : 'custom';
     saveCustomDeck();
-    populateDeckSelects('custom', oppVal);
+    populateDeckSelects(selVal, oppVal);
     const myName = document.getElementById('p2p-name').value.trim() || 'あなた';
     const oppLabel = oppVal === 'random' ? 'CPU' : `CPU（${oppDeck.name || 'カスタム'}）`;
     initGame('cpu', customDeck, oppDeck, myName, oppLabel, false);
@@ -9978,16 +10623,25 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btn-builder-play-online').addEventListener('click', () => {
     const total = customDeck.cards.reduce((s, [, n]) => s + n, 0);
     if (total !== 50) { showToast(`デッキはちょうど50枚にしてください（現在${total}枚）`, 'warn'); return; }
+    const selVal = (getLinkedSavedDeck() && !isBuilderDirty()) ? `saved:${customDeck.id}` : 'custom';
     saveCustomDeck();
-    populateDeckSelects('custom');
+    populateDeckSelects(selVal);
     switchTab('lobby');
     setLobbyMode('online');
     document.getElementById('lobby-match-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    showToast('カスタムデッキを使用デッキにセットしました！そのままルーム作成・参加できます');
+    showToast('デッキを使用デッキにセットしました！そのままルーム作成・参加できます');
   });
 });
 
 document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+    const bv = document.getElementById('view-builder');
+    if (bv && !bv.classList.contains('hidden')) {
+      e.preventDefault();
+      saveCurrentDeckToSlot();
+      return;
+    }
+  }
   if (e.key === 'Escape') {
     const leaveM = document.getElementById('modal-leave-duel');
     if (leaveM && !leaveM.classList.contains('hidden')) { leaveM.classList.add('hidden'); return; }
